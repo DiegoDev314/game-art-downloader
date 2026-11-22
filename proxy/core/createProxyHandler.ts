@@ -42,8 +42,11 @@ const DEFAULT_MAX_REDIRECTS = 5;
 const DEFAULT_TIMEOUT_MS = 60_000;
 const REDIRECT_STATUSES: ReadonlySet<number> = new Set([301, 302, 303, 307, 308]);
 
+/** Only simple ranges such as `bytes=0-131071` are forwarded. */
+const SINGLE_BYTE_RANGE = /^bytes=\d+-\d*$/;
+
 /** Response headers worth relaying. Encoding and length are dropped: `fetch` already decoded the body. */
-const RELAYED_HEADERS: readonly string[] = ['cache-control', 'etag', 'last-modified', 'expires'];
+const RELAYED_HEADERS: readonly string[] = ['cache-control', 'etag', 'last-modified', 'expires', 'accept-ranges', 'content-range'];
 
 /** Browser-like identity: some sites reject requests that do not look like they come from a browser. */
 const UPSTREAM_USER_AGENT =
@@ -94,12 +97,17 @@ export function createProxyHandler(options: ProxyHandlerOptions): ProxyHandler {
   };
 }
 
-/** Headers sent upstream: a browser-like identity plus the client's language and format preferences. */
+/**
+ * Headers sent upstream: a browser-like identity, the client's language and format preferences,
+ * and a byte range when the client only needs the start of a file (e.g. to read an image size).
+ */
 function upstreamHeaders(request: Request): Headers {
   const headers = new Headers({ 'user-agent': UPSTREAM_USER_AGENT });
   headers.set('accept', request.headers.get('accept') ?? '*/*');
   const language = request.headers.get('accept-language');
   if (language) headers.set('accept-language', language);
+  const range = request.headers.get('range');
+  if (range && SINGLE_BYTE_RANGE.test(range)) headers.set('range', range);
   return headers;
 }
 
@@ -134,6 +142,8 @@ function corsHeaders(request: Request, allowedOrigins: readonly string[] | '*' =
     return headers;
   }
   headers.set('access-control-allow-methods', 'GET, HEAD, OPTIONS');
+  headers.set('access-control-allow-headers', 'range');
+  headers.set('access-control-expose-headers', 'content-range, accept-ranges');
   headers.set('access-control-max-age', '86400');
   return headers;
 }

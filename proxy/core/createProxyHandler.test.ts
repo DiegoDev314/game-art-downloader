@@ -39,6 +39,24 @@ describe('createProxyHandler', () => {
     expect(response.status).toBe(405);
   });
 
+  it('forwards simple byte ranges and relays partial responses', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(
+      async () => new Response('part', { status: 206, headers: { 'content-type': 'image/png', 'content-range': 'bytes 0-3/100' } }),
+    );
+    const response = await setup(fetchImpl)(
+      new Request(proxyUrl('https://image.api.playstation.com/a.png'), { headers: { range: 'bytes=0-3' } }),
+    );
+    expect(new Headers(fetchImpl.mock.calls[0]?.[1]?.headers).get('range')).toBe('bytes=0-3');
+    expect(response.status).toBe(206);
+    expect(response.headers.get('content-range')).toBe('bytes 0-3/100');
+  });
+
+  it('ignores multi-part or malformed ranges', async () => {
+    const fetchImpl = ok();
+    await setup(fetchImpl)(new Request(proxyUrl('https://image.api.playstation.com/a.png'), { headers: { range: 'bytes=0-3,10-20' } }));
+    expect(new Headers(fetchImpl.mock.calls[0]?.[1]?.headers).has('range')).toBe(false);
+  });
+
   it('relays images with safe headers only', async () => {
     const fetchImpl = vi.fn<typeof fetch>(
       async () =>
