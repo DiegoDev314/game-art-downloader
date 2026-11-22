@@ -146,3 +146,24 @@ export function IconZoomOut(props: IconProps) {
     </Icon>
   );
 }
+
+/** Two equal overlapping frames (identical copies). */
+export function IconCopies(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="8" y="8" width="12" height="12" rx="2" />
+      <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+    </Icon>
+  );
+}
+
+/** A large frame and a small one (copies at a lower resolution). */
+export function IconCopiesSmaller(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="9" y="3" width="12" height="12" rx="2" />
+      <rect x="3" y="14" width="7" height="7" rx="1.5" />
+      <path d="M9.5 14.5l2-2" />
+    </Icon>
+  );
+}

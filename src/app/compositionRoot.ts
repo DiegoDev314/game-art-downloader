@@ -3,12 +3,14 @@ import { CategoryFolderNamingStrategy } from '../core/naming/CategoryFolderNamin
 import type { ProviderDescriptor } from '../core/ports/ImageProvider.ts';
 import type { TextClipboard } from '../core/ports/TextClipboard.ts';
 import { AssetDownloader } from '../core/services/AssetDownloader.ts';
+import { ImageAnalysisService } from '../core/services/ImageAnalysisService.ts';
 import { ImageExtractionService } from '../core/services/ImageExtractionService.ts';
 import { ProviderRegistry } from '../core/services/ProviderRegistry.ts';
 import { SingleImageDownloadService } from '../core/services/SingleImageDownloadService.ts';
 import { ZipExportService } from '../core/services/ZipExportService.ts';
 import { FflateArchiveWriter } from '../infrastructure/archive/FflateArchiveWriter.ts';
 import { AnchorFileSaver } from '../infrastructure/browser/AnchorFileSaver.ts';
+import { CanvasImageInspector } from '../infrastructure/browser/CanvasImageInspector.ts';
 import { NavigatorClipboard } from '../infrastructure/browser/NavigatorClipboard.ts';
 import { FetchHttpClient, createProxyUrlResolver } from '../infrastructure/http/FetchHttpClient.ts';
 import { imageProviders } from '../providers';
@@ -18,6 +20,8 @@ export interface AppServices {
   /** Supported sites, in priority order. */
   readonly providers: readonly ProviderDescriptor[];
   readonly extraction: ImageExtractionService;
+  /** Resolution of each image and detection of copies of the same picture. */
+  readonly analysis: ImageAnalysisService;
   readonly zipExport: ZipExportService;
   readonly singleDownload: SingleImageDownloadService;
   readonly clipboard: TextClipboard;
@@ -30,7 +34,8 @@ export interface AppServices {
  * @param config - Runtime configuration.
  */
 export function createAppServices(config: AppConfig = appConfig): AppServices {
-  const http = new FetchHttpClient({ resolveUrl: createProxyUrlResolver(config.proxyUrl) });
+  const resolveUrl = createProxyUrlResolver(config.proxyUrl);
+  const http = new FetchHttpClient({ resolveUrl });
   const registry = new ProviderRegistry(imageProviders);
   const naming = new CategoryFolderNamingStrategy();
   const downloader = new AssetDownloader({ http });
@@ -39,6 +44,7 @@ export function createAppServices(config: AppConfig = appConfig): AppServices {
   return {
     providers: registry.list(),
     extraction: new ImageExtractionService({ registry, http, naming }),
+    analysis: new ImageAnalysisService({ inspector: new CanvasImageInspector({ resolveUrl }), naming }),
     zipExport: new ZipExportService({ downloader, naming, saver, createArchive: () => new FflateArchiveWriter() }),
     singleDownload: new SingleImageDownloadService({ downloader, naming, saver }),
     clipboard: new NavigatorClipboard(),

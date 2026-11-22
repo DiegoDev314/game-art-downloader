@@ -5,10 +5,12 @@
 import { AppError } from '../core/domain/AppError.ts';
 import type { ProviderResult } from '../core/domain/ExtractionResult.ts';
 import type { DiscoveredImage, ImageAsset } from '../core/domain/ImageAsset.ts';
+import type { ImageInspection } from '../core/domain/ImageInspection.ts';
 import type { ArchiveWriter } from '../core/ports/ArchiveWriter.ts';
 import type { FileSaver } from '../core/ports/FileSaver.ts';
 import type { HttpClient, HttpRequestOptions } from '../core/ports/HttpClient.ts';
 import type { ExtractionContext, ImageProvider } from '../core/ports/ImageProvider.ts';
+import type { ImageInspector } from '../core/ports/ImageInspector.ts';
 
 /** A canned response: text, binary data, or an error to throw. */
 export type FakeResponse = string | Blob | AppError;
@@ -115,4 +117,22 @@ export function makeImage(overrides: Partial<DiscoveredImage> & Pick<DiscoveredI
 /** Builds an image asset (a discovered image with a file stem). */
 export function makeAsset(overrides: Partial<ImageAsset> & Pick<ImageAsset, 'id'>): ImageAsset {
   return { fileStem: 'screenshot-01', ...makeImage(overrides), ...overrides };
+}
+
+/** {@link ImageInspector} answering from a map of asset id → inspection (or an error to throw). */
+export class FakeImageInspector implements ImageInspector {
+  readonly inspected: string[] = [];
+  readonly #inspections: Map<string, ImageInspection | Error>;
+
+  constructor(inspections: Record<string, ImageInspection | Error> = {}) {
+    this.#inspections = new Map(Object.entries(inspections));
+  }
+
+  async inspect(asset: ImageAsset, signal?: AbortSignal): Promise<ImageInspection> {
+    this.inspected.push(asset.id);
+    if (signal?.aborted) throw new AppError('aborted');
+    const inspection = this.#inspections.get(asset.id) ?? {};
+    if (inspection instanceof Error) throw inspection;
+    return inspection;
+  }
 }

@@ -40,6 +40,13 @@ const ruRU: Messages = {
     '{count, plural, one {# изображение} few {# изображения} many {# изображений} other {# изображения}}',
   'results.source': 'Найдено на {provider}',
   'results.openPage': 'Открыть страницу',
+  'results.analyzing': 'Проверка разрешения и дубликатов… {done} из {total}',
+  'results.duplicatesHidden':
+    '{count, plural, one {# дубликат скрыт} few {# дубликата скрыто} many {# дубликатов скрыто} other {# дубликата скрыто}}',
+  'results.duplicatesShown':
+    '{count, plural, one {# дубликат показан} few {# дубликата показано} many {# дубликатов показано} other {# дубликата показано}}',
+  'results.showDuplicates': 'Показать',
+  'results.hideDuplicates': 'Скрыть',
   'results.untitled': 'Игра без названия',
 
   'category.cover': 'Обложки',
@@ -66,8 +73,13 @@ const ruRU: Messages = {
 
   'section.selectAll': 'Выбрать все',
   'section.deselectAll': 'Снять выбор',
+  'section.addOn': 'DLC',
+  'section.duplicates.show': 'Показать: {reasons}',
+  'section.duplicates.hide': 'Скрыть: {reasons}',
+  'section.duplicates.onlyHidden': 'Все изображения в этом разделе — скрытые дубликаты.',
 
   'image.numbered': '{name} {index}',
+  'image.addOnLabel': '{addOn} · {name}',
   'image.select': 'Добавить «{name}» в ZIP',
   'image.preview': 'Увеличить',
   'image.open': 'Открыть оригинал',
@@ -75,6 +87,14 @@ const ruRU: Messages = {
   'image.copied': 'Ссылка скопирована',
   'image.download': 'Скачать',
   'image.unavailable': 'Предпросмотр недоступен',
+  'image.resolution': '{width} × {height}',
+  'image.duplicate': 'Дубликат',
+  'image.duplicateOf.identical': 'Точная копия «{name}»',
+  'image.duplicateOf.lowerResolution': 'Копия «{name}» в меньшем разрешении: {size} вместо {keptSize}',
+  'duplicate.identical':
+    '{count, plural, one {# точная копия} few {# точные копии} many {# точных копий} other {# точной копии}}',
+  'duplicate.lowerResolution':
+    '{count, plural, one {# копия в меньшем разрешении} few {# копии в меньшем разрешении} many {# копий в меньшем разрешении} other {# копии в меньшем разрешении}}',
 
   'preview.close': 'Закрыть',
   'preview.previous': 'Предыдущее',

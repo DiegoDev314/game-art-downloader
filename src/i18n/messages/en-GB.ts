@@ -42,6 +42,11 @@ const enGB = {
   'results.count': '{count, plural, one {# image} other {# images}}',
   'results.source': 'Found on {provider}',
   'results.openPage': 'Open page',
+  'results.analyzing': 'Checking resolutions and duplicates… {done} of {total}',
+  'results.duplicatesHidden': '{count, plural, one {# duplicate hidden} other {# duplicates hidden}}',
+  'results.duplicatesShown': '{count, plural, one {# duplicate shown} other {# duplicates shown}}',
+  'results.showDuplicates': 'Show',
+  'results.hideDuplicates': 'Hide',
   'results.untitled': 'Untitled game',
 
   'category.cover': 'Covers',
@@ -68,8 +73,13 @@ const enGB = {
 
   'section.selectAll': 'Select all',
   'section.deselectAll': 'Deselect all',
+  'section.addOn': 'DLC',
+  'section.duplicates.show': 'Show {reasons}',
+  'section.duplicates.hide': 'Hide {reasons}',
+  'section.duplicates.onlyHidden': 'Every image in this section is a hidden duplicate.',
 
   'image.numbered': '{name} {index}',
+  'image.addOnLabel': '{addOn} · {name}',
   'image.select': 'Include {name} in the ZIP',
   'image.preview': 'Enlarge',
   'image.open': 'Open original',
@@ -77,6 +87,12 @@ const enGB = {
   'image.copied': 'Link copied',
   'image.download': 'Download',
   'image.unavailable': 'Preview unavailable',
+  'image.resolution': '{width} × {height}',
+  'image.duplicate': 'Duplicate',
+  'image.duplicateOf.identical': 'Identical copy of “{name}”',
+  'image.duplicateOf.lowerResolution': 'Copy of “{name}” at a lower resolution: {size} instead of {keptSize}',
+  'duplicate.identical': '{count, plural, one {# identical copy} other {# identical copies}}',
+  'duplicate.lowerResolution': '{count, plural, one {# copy at a lower resolution} other {# copies at a lower resolution}}',
 
   'preview.close': 'Close',
   'preview.previous': 'Previous',
