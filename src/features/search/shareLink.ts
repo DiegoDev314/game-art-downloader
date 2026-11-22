@@ -7,8 +7,8 @@ const PAGE_PARAMETER = 'url';
 
 /** The page given in the address bar, if any. */
 export function readSharedPageUrl(location: Pick<Location, 'search'> | undefined = globalThis.location): string | null {
-  const value = new URLSearchParams(location?.search ?? '').get(PAGE_PARAMETER)?.trim();
-  return value ? value : null;
+	const value = new URLSearchParams(location?.search ?? '').get(PAGE_PARAMETER)?.trim();
+	return value ? value : null;
 }
 
 /**
@@ -17,10 +17,10 @@ export function readSharedPageUrl(location: Pick<Location, 'search'> | undefined
  * @param current - Current address of the app; its path and other parameters are kept.
  */
 export function buildShareUrl(pageUrl: string, current: string = globalThis.location.href): string {
-  const url = new URL(current);
-  url.hash = '';
-  url.searchParams.set(PAGE_PARAMETER, pageUrl);
-  return url.href;
+	const url = new URL(current);
+	url.hash = '';
+	url.searchParams.set(PAGE_PARAMETER, pageUrl);
+	return url.href;
 }
 
 /**
@@ -29,12 +29,12 @@ export function buildShareUrl(pageUrl: string, current: string = globalThis.loca
  * @param pageUrl - Searched page, or `null` to remove it.
  */
 export function writeSharedPageUrl(pageUrl: string | null): void {
-  try {
-    const url = new URL(globalThis.location.href);
-    if (pageUrl) url.searchParams.set(PAGE_PARAMETER, pageUrl);
-    else url.searchParams.delete(PAGE_PARAMETER);
-    if (url.href !== globalThis.location.href) globalThis.history.replaceState(globalThis.history.state, '', url);
-  } catch {
-    // Some embedded browsers forbid changing the address: sharing then needs the share button.
-  }
+	try {
+		const url = new URL(globalThis.location.href);
+		if (pageUrl) url.searchParams.set(PAGE_PARAMETER, pageUrl);
+		else url.searchParams.delete(PAGE_PARAMETER);
+		if (url.href !== globalThis.location.href) globalThis.history.replaceState(globalThis.history.state, '', url);
+	} catch {
+		// Some embedded browsers forbid changing the address: sharing then needs the share button.
+	}
 }

@@ -46,11 +46,11 @@ TypeScript, React and the Fetch API.
 
 ### 1.3 Related documents
 
-| Document        | Contents                                                     |
-| --------------- | ------------------------------------------------------------ |
-| `README.md`     | Short description, quick start and patterns (in Spanish).    |
-| `.env.example`  | The environment variables and their default values.          |
-| `proxy/wrangler.toml` | The configuration of the Cloudflare Worker.            |
+| Document              | Contents                                                  |
+|-----------------------|-----------------------------------------------------------|
+| `README.md`           | Short description, quick start and patterns (in Spanish). |
+| `.env.example`        | The environment variables and their default values.       |
+| `proxy/wrangler.toml` | The configuration of the Cloudflare Worker.               |
 
 ---
 
@@ -80,24 +80,24 @@ flowchart LR
 
 ### 2.2 Run-time environments
 
-| Environment            | Web application           | Proxy                                  |
-| ---------------------- | ------------------------- | -------------------------------------- |
-| `npm run dev`          | Vite development server   | Vite plugin, path `/api/proxy`         |
-| `npm run preview`      | Vite preview server       | Vite plugin, path `/api/proxy`         |
-| GitHub Pages (optional) | Static files             | Cloudflare Worker (`VITE_PROXY_URL`)   |
+| Environment             | Web application         | Proxy                                |
+|-------------------------|-------------------------|--------------------------------------|
+| `npm run dev`           | Vite development server | Vite plugin, path `/api/proxy`       |
+| `npm run preview`       | Vite preview server     | Vite plugin, path `/api/proxy`       |
+| GitHub Pages (optional) | Static files            | Cloudflare Worker (`VITE_PROXY_URL`) |
 
 ### 2.3 Main technologies
 
-| Item          | Technology                              |
-| ------------- | --------------------------------------- |
-| Language      | TypeScript 7                            |
-| User interface | React 19, CSS Modules                  |
-| Build tool    | Vite 8                                  |
-| Translations  | react-intl (ICU message format)         |
-| ZIP files     | fflate                                  |
-| Tests         | Vitest                                  |
-| Linter        | oxlint                                  |
-| Minimum Node.js version | 20.19                         |
+| Item                    | Technology                      |
+|-------------------------|---------------------------------|
+| Language                | TypeScript 7                    |
+| User interface          | React 19, CSS Modules           |
+| Build tool              | Vite 8                          |
+| Translations            | react-intl (ICU message format) |
+| ZIP files               | fflate                          |
+| Tests                   | Vitest                          |
+| Linter                  | oxlint                          |
+| Minimum Node.js version | 20.19                           |
 
 ---
 
@@ -210,19 +210,19 @@ different origin.
 The application uses a hexagonal architecture (ports and adapters). The domain does not
 depend on React, on the browser or on PlayStation.
 
-| Folder               | Layer            | Contents                                                  |
-| -------------------- | ---------------- | --------------------------------------------------------- |
-| `src/core/domain`    | Domain           | `ImageAsset`, `ExtractionResult`, `AppError`.             |
-| `src/core/ports`     | Domain           | Interfaces that the domain needs.                         |
-| `src/core/services`  | Use cases        | Search, export, download and provider selection.          |
-| `src/core/naming`    | Use cases        | The file-name strategy.                                   |
-| `src/providers`      | Adapters         | One folder for each supported site.                       |
-| `src/infrastructure` | Adapters         | Implementations of the ports (fetch, fflate, DOM).        |
-| `src/features`       | Presentation     | React components and hooks, one folder for each function. |
-| `src/shared/ui`      | Presentation     | Basic components: `Button`, `Alert`, `ProgressBar`…       |
-| `src/i18n`           | Presentation     | Translations and language selection.                      |
-| `src/app`            | Composition      | `compositionRoot.ts`, the services context and `App`.     |
-| `proxy`              | Server           | The CORS proxy and its two adapters.                      |
+| Folder               | Layer        | Contents                                                  |
+|----------------------|--------------|-----------------------------------------------------------|
+| `src/core/domain`    | Domain       | `ImageAsset`, `ExtractionResult`, `AppError`.             |
+| `src/core/ports`     | Domain       | Interfaces that the domain needs.                         |
+| `src/core/services`  | Use cases    | Search, export, download and provider selection.          |
+| `src/core/naming`    | Use cases    | The file-name strategy.                                   |
+| `src/providers`      | Adapters     | One folder for each supported site.                       |
+| `src/infrastructure` | Adapters     | Implementations of the ports (fetch, fflate, DOM).        |
+| `src/features`       | Presentation | React components and hooks, one folder for each function. |
+| `src/shared/ui`      | Presentation | Basic components: `Button`, `Alert`, `ProgressBar`…       |
+| `src/i18n`           | Presentation | Translations and language selection.                      |
+| `src/app`            | Composition  | `compositionRoot.ts`, the services context and `App`.     |
+| `proxy`              | Server       | The CORS proxy and its two adapters.                      |
 
 ### 4.2 Dependency rule
 
@@ -236,16 +236,16 @@ The linter makes sure that there are no import cycles (`import/no-cycle`).
 
 ### 4.3 Ports and adapters
 
-| Port (`src/core/ports`) | Adapter                                  | Function                               |
-| ----------------------- | ---------------------------------------- | -------------------------------------- |
-| `HttpClient`            | `FetchHttpClient`                        | Gets text and binary data through the proxy. |
-| `ImageProvider`         | `PlayStationStoreProvider`, `PlayStationWebsiteProvider` | Reads the pages of one site. |
-| `ArchiveWriter`         | `FflateArchiveWriter`                    | Makes the ZIP file in memory.          |
-| `FileSaver`             | `AnchorFileSaver`                        | Starts a browser download.             |
-| `TextClipboard`         | `NavigatorClipboard`                     | Copies the image URL to the clipboard. |
-| `ImageInspector`        | `CanvasImageInspector`                   | Reads the resolution and the fingerprint of an image. |
-| `InspectionCache`       | `IndexedDbInspectionCache`               | Keeps inspections between searches and visits. |
-| `FileNamingStrategy`    | `CategoryFolderNamingStrategy`           | Gives names to files and folders.      |
+| Port (`src/core/ports`) | Adapter                                                  | Function                                              |
+|-------------------------|----------------------------------------------------------|-------------------------------------------------------|
+| `HttpClient`            | `FetchHttpClient`                                        | Gets text and binary data through the proxy.          |
+| `ImageProvider`         | `PlayStationStoreProvider`, `PlayStationWebsiteProvider` | Reads the pages of one site.                          |
+| `ArchiveWriter`         | `FflateArchiveWriter`                                    | Makes the ZIP file in memory.                         |
+| `FileSaver`             | `AnchorFileSaver`                                        | Starts a browser download.                            |
+| `TextClipboard`         | `NavigatorClipboard`                                     | Copies the image URL to the clipboard.                |
+| `ImageInspector`        | `CanvasImageInspector`                                   | Reads the resolution and the fingerprint of an image. |
+| `InspectionCache`       | `IndexedDbInspectionCache`                               | Keeps inspections between searches and visits.        |
+| `FileNamingStrategy`    | `CategoryFolderNamingStrategy`                           | Gives names to files and folders.                     |
 
 To replace an implementation, change `createAppServices` in `src/app/compositionRoot.ts` only.
 
@@ -254,14 +254,14 @@ To replace an implementation, change `createAppServices` in `src/app/composition
 `createAppServices` makes these services. The React components get them through
 `ServicesContext` and the hook `useServices`.
 
-| Service          | Class                        | Function                                  |
-| ---------------- | ---------------------------- | ----------------------------------------- |
-| `providers`      | (list of descriptors)        | Supported sites, in priority order.       |
-| `extraction`     | `ImageExtractionService`     | Finds the images of a page.               |
-| `analysis`       | `ImageAnalysisService`       | Reads resolutions and finds duplicates.   |
-| `zipExport`      | `ZipExportService`           | Exports images to a ZIP file.             |
-| `singleDownload` | `SingleImageDownloadService` | Downloads one image.                      |
-| `clipboard`      | `NavigatorClipboard`         | Copies text.                              |
+| Service          | Class                        | Function                                |
+|------------------|------------------------------|-----------------------------------------|
+| `providers`      | (list of descriptors)        | Supported sites, in priority order.     |
+| `extraction`     | `ImageExtractionService`     | Finds the images of a page.             |
+| `analysis`       | `ImageAnalysisService`       | Reads resolutions and finds duplicates. |
+| `zipExport`      | `ZipExportService`           | Exports images to a ZIP file.           |
+| `singleDownload` | `SingleImageDownloadService` | Downloads one image.                    |
+| `clipboard`      | `NavigatorClipboard`         | Copies text.                            |
 
 ---
 
@@ -272,30 +272,30 @@ To replace an implementation, change `createAppServices` in `src/app/composition
 A provider returns a `DiscoveredImage` for each image that it finds. After the search,
 `ImageExtractionService` adds a file stem. The result is an `ImageAsset`.
 
-| Field              | Description                                                        |
-| ------------------ | ------------------------------------------------------------------ |
-| `id`               | Unique identifier. Usually it is the canonical URL on the CDN.     |
-| `category`         | One of the categories in [5.2](#52-categories-and-variants).       |
-| `variant`          | Optional. A more specific type in the category.                    |
-| `previewUrl`       | Small image for the gallery.                                       |
-| `previewSrcSet`    | Optional. Responsive candidates for the gallery (`srcset` syntax). |
-| `largePreviewUrl`  | Larger image for the preview dialog.                               |
-| `downloadUrl`      | The best image that is available. The application downloads this file. |
-| `sourceName`       | Name of the image on the CDN.                                      |
-| `altText`          | Optional. Alternative text from the source site.                   |
-| `fileStem`         | `ImageAsset` only. File name without extension, for example `cover-portrait-01`. |
+| Field             | Description                                                                      |
+|-------------------|----------------------------------------------------------------------------------|
+| `id`              | Unique identifier. Usually it is the canonical URL on the CDN.                   |
+| `category`        | One of the categories in [5.2](#52-categories-and-variants).                     |
+| `variant`         | Optional. A more specific type in the category.                                  |
+| `previewUrl`      | Small image for the gallery.                                                     |
+| `previewSrcSet`   | Optional. Responsive candidates for the gallery (`srcset` syntax).               |
+| `largePreviewUrl` | Larger image for the preview dialog.                                             |
+| `downloadUrl`     | The best image that is available. The application downloads this file.           |
+| `sourceName`      | Name of the image on the CDN.                                                    |
+| `altText`         | Optional. Alternative text from the source site.                                 |
+| `fileStem`        | `ImageAsset` only. File name without extension, for example `cover-portrait-01`. |
 
 ### 5.2 Categories and variants
 
 The categories are in this order. The gallery and the ZIP file use the same order.
 
-| Category     | ZIP folder     | Possible variants                                         |
-| ------------ | -------------- | --------------------------------------------------------- |
+| Category     | ZIP folder     | Possible variants                                                |
+|--------------|----------------|------------------------------------------------------------------|
 | `cover`      | `covers/`      | `square`, `portrait`, `wide`, `fourByThree`, `edition`, `mobile` |
-| `screenshot` | `screenshots/` | `mobile`                                                  |
-| `artwork`    | `artwork/`     | `background`, `backgroundLayer`, `character`, `mobile`    |
-| `logo`       | `logos/`       | —                                                         |
-| `other`      | `other/`       | `mobile`                                                  |
+| `screenshot` | `screenshots/` | `mobile`                                                         |
+| `artwork`    | `artwork/`     | `background`, `backgroundLayer`, `character`, `mobile`           |
+| `logo`       | `logos/`       | —                                                                |
+| `other`      | `other/`       | `mobile`                                                         |
 
 Each variant must have a translation (`variant.<value>`) and a slug for the file name.
 
@@ -305,18 +305,18 @@ All the parts of the application use the class `AppError`. Each error has a code
 interface shows the translated message `error.<code>` for that code. The domain does not
 contain text for the user.
 
-| Code              | Cause                                                           |
-| ----------------- | --------------------------------------------------------------- |
-| `invalidUrl`      | The input is not a correct web address.                         |
-| `unsupportedSite` | No provider knows the host.                                     |
-| `unsupportedPage` | A provider knows the host, but it cannot read this page.        |
-| `network`         | The request did not get a response.                             |
-| `httpStatus`      | The server or the proxy sent an HTTP error status.              |
-| `invalidContent`  | The server did not send an image.                               |
-| `noImages`        | The page does not contain images.                               |
-| `exportFailed`    | The application could not download any of the selected images.  |
+| Code              | Cause                                                                     |
+|-------------------|---------------------------------------------------------------------------|
+| `invalidUrl`      | The input is not a correct web address.                                   |
+| `unsupportedSite` | No provider knows the host.                                               |
+| `unsupportedPage` | A provider knows the host, but it cannot read this page.                  |
+| `network`         | The request did not get a response.                                       |
+| `httpStatus`      | The server or the proxy sent an HTTP error status.                        |
+| `invalidContent`  | The server did not send an image.                                         |
+| `noImages`        | The page does not contain images.                                         |
+| `exportFailed`    | The application could not download any of the selected images.            |
 | `aborted`         | The user cancelled the operation. The interface does not show this error. |
-| `unknown`         | An unexpected error occurred.                                   |
+| `unknown`         | An unexpected error occurred.                                             |
 
 `AppError.from` changes any other error into an `AppError`.
 
@@ -345,16 +345,16 @@ priority order.
 
 Each provider has these properties (`ProviderDescriptor`):
 
-| Property       | Description                                                       |
-| -------------- | ----------------------------------------------------------------- |
-| `id`           | Unique identifier in kebab-case.                                  |
-| `displayName`  | Name of the site. It is a brand name, so it has no translation.   |
-| `pageHosts`    | Hosts of the pages that the provider reads.                       |
-| `assetHosts`   | Hosts of the images that the provider returns.                    |
+| Property       | Description                                                        |
+|----------------|--------------------------------------------------------------------|
+| `id`           | Unique identifier in kebab-case.                                   |
+| `displayName`  | Name of the site. It is a brand name, so it has no translation.    |
+| `pageHosts`    | Hosts of the pages that the provider reads.                        |
+| `assetHosts`   | Hosts of the images that the provider returns.                     |
 | `exampleUrl()` | A page for the "Try an example" button, in the interface language. |
 
-The proxy uses `pageHosts` and `assetHosts` to make its list of permitted hosts
-(`collectProxyHosts`). Thus, a new provider automatically gets access through the proxy.
+The proxy uses `pageHosts` and `assetHosts` to make its list of permitted hosts (`collectProxyHosts`). Thus, a new
+provider automatically gets access through the proxy.
 
 > **CAUTION:** Providers must not use DOM APIs or `import.meta.env`. `vite.config.ts` and the
 > Cloudflare Worker also load `src/providers/index.ts`. These environments do not have a DOM.
@@ -372,31 +372,31 @@ You can test `parse()` with HTML fixtures and without a network.
 
 ### 6.4 PlayStation Store provider
 
-| Item            | Value                                                       |
-| --------------- | ----------------------------------------------------------- |
-| Class           | `PlayStationStoreProvider`                                  |
-| `id`            | `playstation-store`                                         |
-| Pages           | `store.playstation.com/<locale>/concept/<id>` and `…/product/<id>` |
-| Image host      | `image.api.playstation.com`                                 |
+| Item       | Value                                                              |
+|------------|--------------------------------------------------------------------|
+| Class      | `PlayStationStoreProvider`                                         |
+| `id`       | `playstation-store`                                                |
+| Pages      | `store.playstation.com/<locale>/concept/<id>` and `…/product/<id>` |
+| Image host | `image.api.playstation.com`                                        |
 
 The Store puts its data in JSON scripts in the page. Each image has the form
 `{ role, type, url }`. The provider finds these objects in all the JSON documents. The position
 of the objects in the JSON is not important. The role gives the category:
 
-| Store role               | Category / variant          |
-| ------------------------ | --------------------------- |
-| `MASTER`                 | `cover` / `square`          |
-| `PORTRAIT_BANNER`        | `cover` / `portrait`        |
-| `GAMEHUB_COVER_ART`      | `cover` / `wide`            |
-| `SIXTEEN_BY_NINE_BANNER` | `cover` / `wide`            |
-| `FOUR_BY_THREE_BANNER`   | `cover` / `fourByThree`     |
-| `EDITION_KEY_ART`        | `cover` / `edition`         |
-| `SCREENSHOT`             | `screenshot`                |
-| `BACKGROUND`             | `artwork` / `background`    |
+| Store role               | Category / variant            |
+|--------------------------|-------------------------------|
+| `MASTER`                 | `cover` / `square`            |
+| `PORTRAIT_BANNER`        | `cover` / `portrait`          |
+| `GAMEHUB_COVER_ART`      | `cover` / `wide`              |
+| `SIXTEEN_BY_NINE_BANNER` | `cover` / `wide`              |
+| `FOUR_BY_THREE_BANNER`   | `cover` / `fourByThree`       |
+| `EDITION_KEY_ART`        | `cover` / `edition`           |
+| `SCREENSHOT`             | `screenshot`                  |
+| `BACKGROUND`             | `artwork` / `background`      |
 | `BACKGROUND_LAYER_ART`   | `artwork` / `backgroundLayer` |
-| `HERO_CHARACTER`         | `artwork` / `character`     |
-| `LOGO`                   | `logo`                      |
-| Other roles              | `other`                     |
+| `HERO_CHARACTER`         | `artwork` / `character`       |
+| `LOGO`                   | `logo`                        |
+| Other roles              | `other`                       |
 
 The provider keeps only entries of type `IMAGE`. It ignores the age-rating badges (path
 `/grc/`).
@@ -409,21 +409,21 @@ The title comes from the JSON-LD data. If there is no JSON-LD title, it comes fr
 
 **Image sizes on `image.api.playstation.com`:**
 
-| URL                                  | Result                              |
-| ------------------------------------ | ----------------------------------- |
-| URL without query string             | Original file (for example 3840×2160). |
-| `?w=440&thumb=false`                 | Gallery image.                      |
-| `?w=880&thumb=false`                 | Gallery image for high-density screens. |
-| `?w=1920&thumb=false`                | Preview dialog image.               |
+| URL                      | Result                                  |
+|--------------------------|-----------------------------------------|
+| URL without query string | Original file (for example 3840×2160).  |
+| `?w=440&thumb=false`     | Gallery image.                          |
+| `?w=880&thumb=false`     | Gallery image for high-density screens. |
+| `?w=1920&thumb=false`    | Preview dialog image.                   |
 
 ### 6.5 PlayStation.com provider
 
-| Item            | Value                                                       |
-| --------------- | ----------------------------------------------------------- |
-| Class           | `PlayStationWebsiteProvider`                                |
-| `id`            | `playstation-website`                                       |
-| Pages           | All pages on `www.playstation.com` and `playstation.com`    |
-| Image hosts     | `gmedia.playstation.com`, `image.api.playstation.com`       |
+| Item        | Value                                                    |
+|-------------|----------------------------------------------------------|
+| Class       | `PlayStationWebsiteProvider`                             |
+| `id`        | `playstation-website`                                    |
+| Pages       | All pages on `www.playstation.com` and `playstation.com` |
+| Image hosts | `gmedia.playstation.com`, `image.api.playstation.com`    |
 
 PlayStation.com keeps its images on Adobe Scene7 (`gmedia.playstation.com`). The provider
 combines three sources:
@@ -438,20 +438,21 @@ ignores the elements of the site design, for example icons, favicons and the Pla
 
 **Scene7 presets:**
 
-| Preset or parameter | Result                                                     |
-| ------------------- | ---------------------------------------------------------- |
-| No preset           | 400 px wide only.                                          |
-| `$400px$`, `$800px$`, `$1600px$` | Image at that width.                          |
-| `$native$`          | Original resolution.                                       |
-| `--t` suffix        | Keeps the transparency (PNG). Logos need this suffix.      |
-| `bfc=off`           | Stops the automatic WebP conversion. The CDN sends the original JPEG or PNG. |
+| Preset or parameter              | Result                                                                       |
+|----------------------------------|------------------------------------------------------------------------------|
+| No preset                        | 400 px wide only.                                                            |
+| `$400px$`, `$800px$`, `$1600px$` | Image at that width.                                                         |
+| `$native$`                       | Original resolution.                                                         |
+| `--t` suffix                     | Keeps the transparency (PNG). Logos need this suffix.                        |
+| `bfc=off`                        | Stops the automatic WebP conversion. The CDN sends the original JPEG or PNG. |
 
 The download URL is `…?$native$&bfc=off`, or `…?$native--t$&bfc=off` for transparent images.
 
 ### 6.6 Duplicate entries
 
 `ImageCollection` keeps one entry for each image `id`. (Copies of the same picture with
-different URLs are found later, by the analysis in [3.5](#35-analyse-the-images).) If a provider finds the same image two
+different URLs are found later, by the analysis in [3.5](#35-analyse-the-images).) If a provider finds the same image
+two
 times, the collection keeps the entry with more data. A known category has priority over
 `other`. An entry with a variant has priority over an entry without a variant. An entry with
 alternative text has priority over an entry without it.
@@ -519,15 +520,15 @@ month.
 
 `CategoryFolderNamingStrategy` gives the names.
 
-| Item               | Format                                        | Example                              |
-| ------------------ | --------------------------------------------- | ------------------------------------ |
-| File stem          | `<category>[-<variant>]-<number>`             | `cover-portrait-01`                  |
-| Path in the ZIP    | `<folder>/<file stem>.<extension>`            | `screenshots/screenshot-03.jpg`      |
-| Add-on in the ZIP | `dlc/<add-on name>/<file stem>.<extension>` | `dlc/Episode Aigis/cover-wide-01.png` |
-| One image          | `<title> - <file stem>.<extension>`           | `God of War - logo-01.png`           |
-| One add-on image  | `<add-on name> - <file stem>.<extension>`    | `Valhalla - cover-square-01.png`     |
-| ZIP file           | `<title>.zip`                                 | `God of War Ragnarök.zip`            |
-| ZIP file, no title | `game-images.zip`                             | —                                    |
+| Item               | Format                                      | Example                               |
+|--------------------|---------------------------------------------|---------------------------------------|
+| File stem          | `<category>[-<variant>]-<number>`           | `cover-portrait-01`                   |
+| Path in the ZIP    | `<folder>/<file stem>.<extension>`          | `screenshots/screenshot-03.jpg`       |
+| Add-on in the ZIP  | `dlc/<add-on name>/<file stem>.<extension>` | `dlc/Episode Aigis/cover-wide-01.png` |
+| One image          | `<title> - <file stem>.<extension>`         | `God of War - logo-01.png`            |
+| One add-on image   | `<add-on name> - <file stem>.<extension>`   | `Valhalla - cover-square-01.png`      |
+| ZIP file           | `<title>.zip`                               | `God of War Ragnarök.zip`             |
+| ZIP file, no title | `game-images.zip`                           | —                                     |
 
 The numbers start at 01 for each category and variant pair. Each add-on has its own numbers,
 because each add-on has its own folder. The strategy gives the numbers
@@ -572,15 +573,15 @@ GET <proxy path>?url=<encoded target URL>
 
 The proxy accepts the methods `GET`, `HEAD` and `OPTIONS`.
 
-`proxy/core/createProxyHandler.ts` contains the handler. It uses the standard Fetch API
-(`Request` → `Response`). Thus, the same handler operates in Node.js and in Cloudflare Workers.
+`proxy/core/createProxyHandler.ts` contains the handler. It uses the standard Fetch API (`Request` → `Response`). Thus,
+the same handler operates in Node.js and in Cloudflare Workers.
 
 ### 8.2 Adapters
 
-| Adapter                         | Use                                                    |
-| ------------------------------- | ------------------------------------------------------ |
-| `proxy/adapters/vitePlugin.ts`  | Development and preview servers. It changes the Node.js request and response to Fetch objects. |
-| `proxy/adapters/cloudflareWorker.ts` | Static hosting, for example GitHub Pages.         |
+| Adapter                              | Use                                                                                            |
+|--------------------------------------|------------------------------------------------------------------------------------------------|
+| `proxy/adapters/vitePlugin.ts`       | Development and preview servers. It changes the Node.js request and response to Fetch objects. |
+| `proxy/adapters/cloudflareWorker.ts` | Static hosting, for example GitHub Pages.                                                      |
 
 ### 8.3 Validation of the target URL
 
@@ -638,7 +639,7 @@ The proxy also stops the upstream request when the browser closes the connection
 The proxy sends errors as JSON, for example `{ "error": "host_not_allowed" }`.
 
 | Status | Code                   | Cause                                               |
-| ------ | ---------------------- | --------------------------------------------------- |
+|--------|------------------------|-----------------------------------------------------|
 | 400    | `missing_url`          | The `url` parameter is missing.                     |
 | 403    | `host_not_allowed`     | The target URL does not agree with the host policy. |
 | 403    | `redirect_not_allowed` | A redirect goes to a URL that is not permitted.     |
@@ -695,8 +696,8 @@ stateDiagram-v2
 - If an image does not load, the gallery shows a message on that image.
 - Each image shows the resolution of its original file, for example `3840 × 2160`. The
   preview dialog also shows it.
-- When the analysis ends, each section shows its images from the widest to the narrowest
-  (16:9, 4:3, 1:1, 2:3…). The application compares the ratios to two decimals. Images with
+- When the analysis ends, each section shows its images from the widest to the narrowest (16:9, 4:3, 1:1, 2:3…). The
+  application compares the ratios to two decimals. Images with
   the same ratio keep the order of the page, and images with an unknown size go last. The
   file numbers and the ZIP file follow this order. During the analysis, the images keep the
   order of the page.
@@ -714,9 +715,9 @@ the other copies and gives the file names again without gaps.
 
 Each copy has a reason (`DuplicateReason`):
 
-| Reason            | Icon                         | Meaning                                                  |
-| ----------------- | ---------------------------- | -------------------------------------------------------- |
-| `identical`       | Two equal frames             | The same picture at the same resolution.                 |
+| Reason            | Icon                            | Meaning                                                 |
+|-------------------|---------------------------------|---------------------------------------------------------|
+| `identical`       | Two equal frames                | The same picture at the same resolution.                |
 | `lowerResolution` | A large frame and a small frame | The same picture with fewer pixels than the kept image. |
 
 To show or hide the copies:
@@ -759,21 +760,21 @@ the user changes the language.
 
 `ResultsToolbar` is below the title of the game. It has these controls:
 
-| Control                  | Function                                                                    |
-| ------------------------ | --------------------------------------------------------------------------- |
-| Game checkbox            | Selects or clears all the images of the game. It is mixed if some are selected. |
-| DLC checkbox             | Selects or clears all the images of the add-ons. It shows only if there are add-ons. |
-| Fold DLC / Unfold DLC    | Folds or unfolds all the sections of the add-ons.                           |
-| Sort by                  | Changes the order of the images (see below). The choice is a preference.    |
-| Share link               | Copies a link that opens the same search (see [9.10](#910-shared-links)).   |
+| Control               | Function                                                                             |
+|-----------------------|--------------------------------------------------------------------------------------|
+| Game checkbox         | Selects or clears all the images of the game. It is mixed if some are selected.      |
+| DLC checkbox          | Selects or clears all the images of the add-ons. It shows only if there are add-ons. |
+| Fold DLC / Unfold DLC | Folds or unfolds all the sections of the add-ons.                                    |
+| Sort by               | Changes the order of the images (see below). The choice is a preference.             |
+| Share link            | Copies a link that opens the same search (see [9.10](#910-shared-links)).            |
 
 The three orders are:
 
-| Order         | Images in each section                                       |
-| ------------- | ------------------------------------------------------------ |
-| `aspectRatio` | From the widest to the narrowest. This is the default.       |
-| `resolution`  | From the most pixels to the fewest pixels.                   |
-| `page`        | In the order of the page.                                    |
+| Order         | Images in each section                                 |
+|---------------|--------------------------------------------------------|
+| `aspectRatio` | From the widest to the narrowest. This is the default. |
+| `resolution`  | From the most pixels to the fewest pixels.             |
+| `page`        | In the order of the page.                              |
 
 The order applies after the analysis (see [3.5](#35-analyse-the-images)). The file names and the
 ZIP file follow the order.
@@ -826,20 +827,21 @@ resolutions.
 
 The preferences dialog opens from the button in the header. Each change applies immediately.
 
-| Preference                | Default         | Function                                              |
-| ------------------------- | --------------- | ----------------------------------------------------- |
-| Order of the images       | `aspectRatio`   | See [9.6](#96-results-toolbar).                       |
-| Fold the DLC sections     | Off             | Add-on sections start folded. By default, every section starts unfolded. |
-| Select the DLC images     | Off             | Add-on images start selected.                         |
-| Show duplicates           | Off             | Copies start visible.                                 |
-| Unfold the index          | On              | Wide screens only. See [9.7](#97-sections-and-index). |
-| Add sources.txt           | On              | The same option as in the export bar.                 |
-| Remember my preferences   | On              | Saves the preferences in this browser.                |
+| Preference              | Default       | Function                                                                 |
+|-------------------------|---------------|--------------------------------------------------------------------------|
+| Order of the images     | `aspectRatio` | See [9.6](#96-results-toolbar).                                          |
+| Fold the DLC sections   | Off           | Add-on sections start folded. By default, every section starts unfolded. |
+| Select the DLC images   | Off           | Add-on images start selected.                                            |
+| Show duplicates         | Off           | Copies start visible.                                                    |
+| Unfold the index        | On            | Wide screens only. See [9.7](#97-sections-and-index).                    |
+| Add sources.txt         | On            | The same option as in the export bar.                                    |
+| Remember my preferences | On            | Saves the preferences in this browser.                                   |
 
 The application keeps the preferences in `localStorage` with the key
 `game-art-downloader.preferences`. `parsePreferences` replaces each missing or incorrect value
 with its default. The stored value has a version (`PREFERENCES_VERSION`). Version 2 changed
-the default of "Fold the DLC sections" to off, so a value stored by an older version is replaced. If "Remember my preferences" is off, the application removes the stored
+the default of "Fold the DLC sections" to off, so a value stored by an older version is replaced. If "Remember my
+preferences" is off, the application removes the stored
 value. The preferences then apply to the current visit only.
 
 ### 9.10 Shared links
@@ -872,15 +874,15 @@ link to a search on PlayStation.com.
 
 ### 10.1 Supported languages
 
-| Code    | Language              |
-| ------- | --------------------- |
+| Code    | Language                                                  |
+|---------|-----------------------------------------------------------|
 | `en-GB` | English (UK). This is the default and reference language. |
-| `en-US` | English (US)          |
-| `es-ES` | Spanish (Spain)       |
-| `pt-BR` | Portuguese (Brazil)   |
-| `ru-RU` | Russian               |
-| `fr-FR` | French (France)       |
-| `ja-JP` | Japanese              |
+| `en-US` | English (US)                                              |
+| `es-ES` | Spanish (Spain)                                           |
+| `pt-BR` | Portuguese (Brazil)                                       |
+| `ru-RU` | Russian                                                   |
+| `fr-FR` | French (France)                                           |
+| `ja-JP` | Japanese                                                  |
 
 Each catalogue is a TypeScript file in `src/i18n/messages`. The application loads each
 catalogue only when it is necessary. The type `Messages` comes from the `en-GB` catalogue.
@@ -914,22 +916,22 @@ The tests in `src/i18n/messages.test.ts` make sure that:
 
 The application reads these Vite environment variables. No variable is necessary for local use.
 
-| Variable         | Default      | Description                                                    |
-| ---------------- | ------------ | -------------------------------------------------------------- |
-| `VITE_PROXY_URL` | `/api/proxy` | URL of the proxy. Set it when you use a static host.           |
+| Variable         | Default      | Description                                                       |
+|------------------|--------------|-------------------------------------------------------------------|
+| `VITE_PROXY_URL` | `/api/proxy` | URL of the proxy. Set it when you use a static host.              |
 | `BASE_PATH`      | `/`          | Public base path of the site. GitHub Pages uses `/<repository>/`. |
 
 The address of the application accepts these parameters:
 
-| Parameter | Example       | Function                                             |
-| --------- | ------------- | ---------------------------------------------------- |
+| Parameter | Example       | Function                                                      |
+|-----------|---------------|---------------------------------------------------------------|
 | `url`     | `?url=https…` | Starts a search of this page (see [9.10](#910-shared-links)). |
-| `lang`    | `?lang=ja-JP` | Selects the language of the interface.               |
+| `lang`    | `?lang=ja-JP` | Selects the language of the interface.                        |
 
 The Cloudflare Worker reads this variable from `proxy/wrangler.toml`:
 
-| Variable          | Description                                                     |
-| ----------------- | --------------------------------------------------------------- |
+| Variable          | Description                                                                                            |
+|-------------------|--------------------------------------------------------------------------------------------------------|
 | `ALLOWED_ORIGINS` | Origins that can use the proxy, with commas between them, or `*`. If it is empty, the Worker uses `*`. |
 
 > **CAUTION:** Do not use `*` for `ALLOWED_ORIGINS` on a public Worker. Other sites can then
@@ -1055,18 +1057,18 @@ Then set the variables.
 
 ## 13. Fault isolation
 
-| Message code      | Possible cause                                              | Corrective action                                         |
-| ----------------- | ----------------------------------------------------------- | --------------------------------------------------------- |
-| `invalidUrl`      | The text is not a web address.                              | Paste the full URL of the game page.                      |
-| `unsupportedSite` | The site has no provider.                                   | Use a PlayStation Store or PlayStation.com page.          |
-| `unsupportedPage` | The page is not a game page, for example a Store category.  | Open the game page and use its URL.                       |
-| `network`         | The proxy is not available.                                 | Make sure that the development server or the Worker runs. Make sure that `VITE_PROXY_URL` is correct. |
-| `httpStatus` 403  | The proxy refused the host or a redirect.                   | Make sure that the provider declares the host in `pageHosts` or `assetHosts`. |
-| `httpStatus` 404  | The page does not exist on PlayStation.                     | Make sure that the URL is correct.                        |
-| `httpStatus` 504  | PlayStation did not reply in 60 seconds.                    | Try again later.                                          |
-| `invalidContent`  | The CDN sent a response that is not an image.               | Examine the `downloadUrl` that the provider makes.        |
-| `noImages`        | PlayStation changed the structure of its pages.             | Examine the page JSON. Update the provider and its fixtures. |
-| `exportFailed`    | All the image downloads failed.                             | Examine the network requests in the browser tools.        |
+| Message code      | Possible cause                                             | Corrective action                                                                                     |
+|-------------------|------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|
+| `invalidUrl`      | The text is not a web address.                             | Paste the full URL of the game page.                                                                  |
+| `unsupportedSite` | The site has no provider.                                  | Use a PlayStation Store or PlayStation.com page.                                                      |
+| `unsupportedPage` | The page is not a game page, for example a Store category. | Open the game page and use its URL.                                                                   |
+| `network`         | The proxy is not available.                                | Make sure that the development server or the Worker runs. Make sure that `VITE_PROXY_URL` is correct. |
+| `httpStatus` 403  | The proxy refused the host or a redirect.                  | Make sure that the provider declares the host in `pageHosts` or `assetHosts`.                         |
+| `httpStatus` 404  | The page does not exist on PlayStation.                    | Make sure that the URL is correct.                                                                    |
+| `httpStatus` 504  | PlayStation did not reply in 60 seconds.                   | Try again later.                                                                                      |
+| `invalidContent`  | The CDN sent a response that is not an image.              | Examine the `downloadUrl` that the provider makes.                                                    |
+| `noImages`        | PlayStation changed the structure of its pages.            | Examine the page JSON. Update the provider and its fixtures.                                          |
+| `exportFailed`    | All the image downloads failed.                            | Examine the network requests in the browser tools.                                                    |
 
 When the browser shows a CORS error on a static host, make sure that `ALLOWED_ORIGINS` contains
 the exact origin of the site.
@@ -1099,19 +1101,19 @@ the exact origin of the site.
 
 ## 15. Glossary
 
-| Term             | Definition                                                               |
-| ---------------- | ------------------------------------------------------------------------ |
-| Adapter          | A class that implements a port with a specific technology.               |
-| Asset host       | A host that sends images, for example a CDN.                             |
-| CDN              | Content delivery network. A server network that sends static files.      |
-| CORS             | Cross-Origin Resource Sharing. The browser rule that controls requests to other origins. |
-| File stem        | A file name without its extension.                                       |
-| Fixture          | A saved copy of a real page that the tests use.                          |
-| ICU              | A message format for translations that supports plurals and parameters.  |
-| Page host        | A host that sends the HTML pages that a provider reads.                  |
-| Port             | An interface that the domain uses to get access to the outer world.      |
-| Preset           | A Scene7 name for a set of image settings, for example `$native$`.       |
-| Provider         | The integration with one website. It finds the images of a page.         |
-| Scene7           | The Adobe image service that `gmedia.playstation.com` uses.              |
-| SSRF             | Server-side request forgery. An attack that uses a server to send requests to other hosts. |
-| Use case         | A service that does one operation for the user, for example the ZIP export. |
+| Term       | Definition                                                                                 |
+|------------|--------------------------------------------------------------------------------------------|
+| Adapter    | A class that implements a port with a specific technology.                                 |
+| Asset host | A host that sends images, for example a CDN.                                               |
+| CDN        | Content delivery network. A server network that sends static files.                        |
+| CORS       | Cross-Origin Resource Sharing. The browser rule that controls requests to other origins.   |
+| File stem  | A file name without its extension.                                                         |
+| Fixture    | A saved copy of a real page that the tests use.                                            |
+| ICU        | A message format for translations that supports plurals and parameters.                    |
+| Page host  | A host that sends the HTML pages that a provider reads.                                    |
+| Port       | An interface that the domain uses to get access to the outer world.                        |
+| Preset     | A Scene7 name for a set of image settings, for example `$native$`.                         |
+| Provider   | The integration with one website. It finds the images of a page.                           |
+| Scene7     | The Adobe image service that `gmedia.playstation.com` uses.                                |
+| SSRF       | Server-side request forgery. An attack that uses a server to send requests to other hosts. |
+| Use case   | A service that does one operation for the user, for example the ZIP export.                |

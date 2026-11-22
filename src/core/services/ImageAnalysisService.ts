@@ -1,24 +1,24 @@
-import { sortImagesByGroup, type ImageAsset } from '../domain/ImageAsset.ts';
-import type { ImageDimensions, ImageInspection } from '../domain/ImageInspection.ts';
-import type { FileNamingStrategy } from '../ports/FileNamingStrategy.ts';
-import type { ImageInspector } from '../ports/ImageInspector.ts';
-import { mapSettledWithConcurrency } from '../utils/concurrency.ts';
-import { fingerprintDistance } from '../utils/fingerprint.ts';
+import {type ImageAsset, sortImagesByGroup} from '../domain/ImageAsset.ts';
+import type {ImageDimensions, ImageInspection} from '../domain/ImageInspection.ts';
+import type {FileNamingStrategy} from '../ports/FileNamingStrategy.ts';
+import type {ImageInspector} from '../ports/ImageInspector.ts';
+import {mapSettledWithConcurrency} from '../utils/concurrency.ts';
+import {fingerprintDistance} from '../utils/fingerprint.ts';
 
 /** Collaborators of {@link ImageAnalysisService}. */
 export interface ImageAnalysisDependencies {
-  readonly inspector: ImageInspector;
-  readonly naming: FileNamingStrategy;
+	readonly inspector: ImageInspector;
+	readonly naming: FileNamingStrategy;
 }
 
 /** Options of {@link ImageAnalysisService.analyze}. */
 export interface ImageAnalysisOptions {
-  /** Cancels the analysis when aborted. */
-  readonly signal?: AbortSignal;
-  /** Maximum number of images inspected at the same time. Defaults to {@link DEFAULT_ANALYSIS_CONCURRENCY}. */
-  readonly concurrency?: number;
-  /** Called as soon as each image has been inspected, so the UI can show results progressively. */
-  readonly onInspected?: (assetId: string, inspection: ImageInspection) => void;
+	/** Cancels the analysis when aborted. */
+	readonly signal?: AbortSignal;
+	/** Maximum number of images inspected at the same time. Defaults to {@link DEFAULT_ANALYSIS_CONCURRENCY}. */
+	readonly concurrency?: number;
+	/** Called as soon as each image has been inspected, so the UI can show results progressively. */
+	readonly onInspected?: (assetId: string, inspection: ImageInspection) => void;
 }
 
 /**
@@ -30,17 +30,17 @@ export type DuplicateReason = 'identical' | 'lowerResolution';
 
 /** A copy of another image. */
 export interface DuplicateInfo {
-  /** Id of the image that is kept instead of this one. */
-  readonly keptId: string;
-  readonly reason: DuplicateReason;
+	/** Id of the image that is kept instead of this one. */
+	readonly keptId: string;
+	readonly reason: DuplicateReason;
 }
 
 /** Outcome of {@link ImageAnalysisService.deduplicate}. */
 export interface DeduplicationResult {
-  /** One image per picture, in display order, with file stems numbered again without gaps. */
-  readonly assets: readonly ImageAsset[];
-  /** The copies, keyed by their own id. */
-  readonly duplicates: ReadonlyMap<string, DuplicateInfo>;
+	/** One image per picture, in display order, with file stems numbered again without gaps. */
+	readonly assets: readonly ImageAsset[];
+	/** The copies, keyed by their own id. */
+	readonly duplicates: ReadonlyMap<string, DuplicateInfo>;
 }
 
 /**
@@ -74,82 +74,82 @@ const ASPECT_RATIO_TOLERANCE = 0.02;
  * URLs cannot reveal these copies, so this service compares the pictures themselves.
  */
 export class ImageAnalysisService {
-  readonly #inspector: ImageInspector;
-  readonly #naming: FileNamingStrategy;
+	readonly #inspector: ImageInspector;
+	readonly #naming: FileNamingStrategy;
 
-  constructor({ inspector, naming }: ImageAnalysisDependencies) {
-    this.#inspector = inspector;
-    this.#naming = naming;
-  }
+	constructor({inspector, naming}: ImageAnalysisDependencies) {
+		this.#inspector = inspector;
+		this.#naming = naming;
+	}
 
-  /**
-   * Inspects every image. An image that cannot be inspected is left out of the result;
-   * it is never treated as a duplicate.
-   * @param assets - Images to inspect.
-   * @param options - Cancellation, concurrency and progress callback.
-   * @returns The inspections, keyed by asset id.
-   * @throws The abort reason when the signal is aborted.
-   */
-  async analyze(assets: readonly ImageAsset[], options: ImageAnalysisOptions = {}): Promise<ReadonlyMap<string, ImageInspection>> {
-    const { signal, onInspected } = options;
-    const inspections = new Map<string, ImageInspection>();
-    await mapSettledWithConcurrency(
-      assets,
-      options.concurrency ?? DEFAULT_ANALYSIS_CONCURRENCY,
-      async (asset) => {
-        const inspection = await this.#inspector.inspect(asset, signal);
-        signal?.throwIfAborted();
-        inspections.set(asset.id, inspection);
-        onInspected?.(asset.id, inspection);
-      },
-      signal,
-    );
-    signal?.throwIfAborted();
-    return inspections;
-  }
+	/**
+	 * Inspects every image. An image that cannot be inspected is left out of the result;
+	 * it is never treated as a duplicate.
+	 * @param assets - Images to inspect.
+	 * @param options - Cancellation, concurrency and progress callback.
+	 * @returns The inspections, keyed by asset id.
+	 * @throws The abort reason when the signal is aborted.
+	 */
+	async analyze(assets: readonly ImageAsset[], options: ImageAnalysisOptions = {}): Promise<ReadonlyMap<string, ImageInspection>> {
+		const {signal, onInspected} = options;
+		const inspections = new Map<string, ImageInspection>();
+		await mapSettledWithConcurrency(
+			assets,
+			options.concurrency ?? DEFAULT_ANALYSIS_CONCURRENCY,
+			async (asset) => {
+				const inspection = await this.#inspector.inspect(asset, signal);
+				signal?.throwIfAborted();
+				inspections.set(asset.id, inspection);
+				onInspected?.(asset.id, inspection);
+			},
+			signal,
+		);
+		signal?.throwIfAborted();
+		return inspections;
+	}
 
-  /**
-   * Keeps one image per picture: the one with the most pixels, or the first one shown when
-   * they are equal (the category order puts the most specific category first).
-   * @param assets - Images in display order.
-   * @param inspections - Result of {@link analyze}.
-   */
-  deduplicate(assets: readonly ImageAsset[], inspections: ReadonlyMap<string, ImageInspection>): DeduplicationResult {
-    const groups = groupSamePictures(assets, inspections);
-    const duplicates = new Map<string, DuplicateInfo>();
-    const pixelsOf = (asset: ImageAsset): number => pixelCount(inspections.get(asset.id)?.dimensions);
-    for (const group of groups) {
-      const kept = group.reduce((best, candidate) => (pixelsOf(candidate) > pixelsOf(best) ? candidate : best));
-      for (const asset of group) {
-        if (asset === kept) continue;
-        const reason: DuplicateReason = pixelsOf(asset) > 0 && pixelsOf(asset) < pixelsOf(kept) ? 'lowerResolution' : 'identical';
-        duplicates.set(asset.id, { keptId: kept.id, reason });
-      }
-    }
-    return { assets: this.arrange(assets, inspections, duplicates, () => false), duplicates };
-  }
+	/**
+	 * Keeps one image per picture: the one with the most pixels, or the first one shown when
+	 * they are equal (the category order puts the most specific category first).
+	 * @param assets - Images in display order.
+	 * @param inspections - Result of {@link analyze}.
+	 */
+	deduplicate(assets: readonly ImageAsset[], inspections: ReadonlyMap<string, ImageInspection>): DeduplicationResult {
+		const groups = groupSamePictures(assets, inspections);
+		const duplicates = new Map<string, DuplicateInfo>();
+		const pixelsOf = (asset: ImageAsset): number => pixelCount(inspections.get(asset.id)?.dimensions);
+		for (const group of groups) {
+			const kept = group.reduce((best, candidate) => (pixelsOf(candidate) > pixelsOf(best) ? candidate : best));
+			for (const asset of group) {
+				if (asset === kept) continue;
+				const reason: DuplicateReason = pixelsOf(asset) > 0 && pixelsOf(asset) < pixelsOf(kept) ? 'lowerResolution' : 'identical';
+				duplicates.set(asset.id, {keptId: kept.id, reason});
+			}
+		}
+		return {assets: this.arrange(assets, inspections, duplicates, () => false), duplicates};
+	}
 
-  /**
-   * The images to show, in display order: every image that is not a copy, plus the copies
-   * that `isShown` accepts, sorted inside each section by `order` (see {@link sortImages}).
-   * File stems are numbered again, so the names follow the new order and stay unique and
-   * without gaps whatever is shown.
-   * @param assets - Every image, in the order the provider found them.
-   * @param inspections - Result of {@link analyze}; it gives the real sizes.
-   * @param duplicates - Copies found by {@link deduplicate}.
-   * @param isShown - Tells whether a copy must be shown.
-   * @param order - Order of the images inside each section. Defaults to `aspectRatio`.
-   */
-  arrange(
-    assets: readonly ImageAsset[],
-    inspections: ReadonlyMap<string, ImageInspection>,
-    duplicates: ReadonlyMap<string, DuplicateInfo>,
-    isShown: (asset: ImageAsset) => boolean,
-    order: ImageSortOrder = 'aspectRatio',
-  ): readonly ImageAsset[] {
-    const visible = assets.filter((asset) => !duplicates.has(asset.id) || isShown(asset));
-    return this.#naming.assignStems(sortImages(visible, inspections, order));
-  }
+	/**
+	 * The images to show, in display order: every image that is not a copy, plus the copies
+	 * that `isShown` accepts, sorted inside each section by `order` (see {@link sortImages}).
+	 * File stems are numbered again, so the names follow the new order and stay unique and
+	 * without gaps whatever is shown.
+	 * @param assets - Every image, in the order the provider found them.
+	 * @param inspections - Result of {@link analyze}; it gives the real sizes.
+	 * @param duplicates - Copies found by {@link deduplicate}.
+	 * @param isShown - Tells whether a copy must be shown.
+	 * @param order - Order of the images inside each section. Defaults to `aspectRatio`.
+	 */
+	arrange(
+		assets: readonly ImageAsset[],
+		inspections: ReadonlyMap<string, ImageInspection>,
+		duplicates: ReadonlyMap<string, DuplicateInfo>,
+		isShown: (asset: ImageAsset) => boolean,
+		order: ImageSortOrder = 'aspectRatio',
+	): readonly ImageAsset[] {
+		const visible = assets.filter((asset) => !duplicates.has(asset.id) || isShown(asset));
+		return this.#naming.assignStems(sortImages(visible, inspections, order));
+	}
 }
 
 /**
@@ -161,16 +161,16 @@ export class ImageAnalysisService {
  * @param order - See {@link IMAGE_SORT_ORDERS}.
  */
 export function sortImages(
-  assets: readonly ImageAsset[],
-  inspections: ReadonlyMap<string, ImageInspection>,
-  order: ImageSortOrder,
+	assets: readonly ImageAsset[],
+	inspections: ReadonlyMap<string, ImageInspection>,
+	order: ImageSortOrder,
 ): ImageAsset[] {
-  if (order === 'page') return sortImagesByGroup(assets);
-  if (order === 'resolution') {
-    const pixelsOf = (asset: ImageAsset): number => pixelCount(inspections.get(asset.id)?.dimensions);
-    return sortImagesByGroup(assets, (a, b) => pixelsOf(b) - pixelsOf(a));
-  }
-  return sortByAspectRatio(assets, inspections);
+	if (order === 'page') return sortImagesByGroup(assets);
+	if (order === 'resolution') {
+		const pixelsOf = (asset: ImageAsset): number => pixelCount(inspections.get(asset.id)?.dimensions);
+		return sortImagesByGroup(assets, (a, b) => pixelsOf(b) - pixelsOf(a));
+	}
+	return sortByAspectRatio(assets, inspections);
 }
 
 /**
@@ -183,14 +183,14 @@ export function sortImages(
  * @param inspections - Real sizes of the images.
  */
 export function sortByAspectRatio(
-  assets: readonly ImageAsset[],
-  inspections: ReadonlyMap<string, ImageInspection>,
+	assets: readonly ImageAsset[],
+	inspections: ReadonlyMap<string, ImageInspection>,
 ): ImageAsset[] {
-  const ratioOf = (asset: ImageAsset): number => {
-    const dimensions = inspections.get(asset.id)?.dimensions;
-    return dimensions ? Math.round((dimensions.width / dimensions.height) * 100) / 100 : 0;
-  };
-  return sortImagesByGroup(assets, (a, b) => ratioOf(b) - ratioOf(a));
+	const ratioOf = (asset: ImageAsset): number => {
+		const dimensions = inspections.get(asset.id)?.dimensions;
+		return dimensions ? Math.round((dimensions.width / dimensions.height) * 100) / 100 : 0;
+	};
+	return sortImagesByGroup(assets, (a, b) => ratioOf(b) - ratioOf(a));
 }
 
 /**
@@ -198,47 +198,47 @@ export function sortByAspectRatio(
  * relation), in display order. Images without a fingerprint are never grouped.
  */
 function groupSamePictures(assets: readonly ImageAsset[], inspections: ReadonlyMap<string, ImageInspection>): ImageAsset[][] {
-  const parent = assets.map((_, index) => index);
-  const find = (index: number): number => {
-    let root = index;
-    while (parent[root] !== root) root = parent[root];
-    parent[index] = root;
-    return root;
-  };
+	const parent = assets.map((_, index) => index);
+	const find = (index: number): number => {
+		let root = index;
+		while (parent[root] !== root) root = parent[root];
+		parent[index] = root;
+		return root;
+	};
 
-  for (let i = 0; i < assets.length; i += 1) {
-    const a = inspections.get(assets[i].id);
-    if (!a?.fingerprint) continue;
-    for (let j = i + 1; j < assets.length; j += 1) {
-      const b = inspections.get(assets[j].id);
-      if (b?.fingerprint && isSamePicture(a, b)) parent[find(j)] = find(i);
-    }
-  }
+	for (let i = 0; i < assets.length; i += 1) {
+		const a = inspections.get(assets[i].id);
+		if (!a?.fingerprint) continue;
+		for (let j = i + 1; j < assets.length; j += 1) {
+			const b = inspections.get(assets[j].id);
+			if (b?.fingerprint && isSamePicture(a, b)) parent[find(j)] = find(i);
+		}
+	}
 
-  const groups = new Map<number, ImageAsset[]>();
-  assets.forEach((asset, index) => {
-    const root = find(index);
-    const group = groups.get(root);
-    if (group) group.push(asset);
-    else groups.set(root, [asset]);
-  });
-  return [...groups.values()].filter((group) => group.length > 1);
+	const groups = new Map<number, ImageAsset[]>();
+	assets.forEach((asset, index) => {
+		const root = find(index);
+		const group = groups.get(root);
+		if (group) group.push(asset);
+		else groups.set(root, [asset]);
+	});
+	return [...groups.values()].filter((group) => group.length > 1);
 }
 
 /** Close fingerprints and, when both sizes are known, the same shape (a crop is not a copy). */
 function isSamePicture(a: ImageInspection, b: ImageInspection): boolean {
-  if (!a.fingerprint || !b.fingerprint) return false;
-  return fingerprintDistance(a.fingerprint, b.fingerprint) <= DUPLICATE_MAX_DISTANCE && haveSameShape(a, b);
+	if (!a.fingerprint || !b.fingerprint) return false;
+	return fingerprintDistance(a.fingerprint, b.fingerprint) <= DUPLICATE_MAX_DISTANCE && haveSameShape(a, b);
 }
 
 /** Same aspect ratio when both sizes are known; images of unknown size are given the benefit of the doubt. */
 function haveSameShape(a: ImageInspection, b: ImageInspection): boolean {
-  if (!a.dimensions || !b.dimensions) return true;
-  const ratioA = a.dimensions.width / a.dimensions.height;
-  const ratioB = b.dimensions.width / b.dimensions.height;
-  return Math.abs(ratioA - ratioB) / Math.max(ratioA, ratioB) <= ASPECT_RATIO_TOLERANCE;
+	if (!a.dimensions || !b.dimensions) return true;
+	const ratioA = a.dimensions.width / a.dimensions.height;
+	const ratioB = b.dimensions.width / b.dimensions.height;
+	return Math.abs(ratioA - ratioB) / Math.max(ratioA, ratioB) <= ASPECT_RATIO_TOLERANCE;
 }
 
 function pixelCount(dimensions: ImageDimensions | undefined): number {
-  return dimensions ? dimensions.width * dimensions.height : 0;
+	return dimensions ? dimensions.width * dimensions.height : 0;
 }

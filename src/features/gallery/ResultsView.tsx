@@ -1,32 +1,32 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useServices } from '../../app/useServices.ts';
-import type { ExtractionResult, PageSnapshot } from '../../core/domain/ExtractionResult.ts';
-import type { ImageAsset } from '../../core/domain/ImageAsset.ts';
-import type { RelatedProgress } from '../../core/ports/ImageProvider.ts';
-import type { DuplicateInfo } from '../../core/services/ImageAnalysisService.ts';
-import { useTranslation } from '../../i18n/useTranslation.ts';
-import { Button } from '../../shared/ui/Button.tsx';
-import { IconHistory } from '../../shared/ui/icons.tsx';
-import { Spinner } from '../../shared/ui/Spinner.tsx';
-import { StableLabel } from '../../shared/ui/StableLabel.tsx';
-import { ExportBar } from '../export/ExportBar.tsx';
-import { useNotifications } from '../notifications/useNotifications.ts';
-import { usePreferences } from '../preferences/preferencesContext.ts';
-import { buildShareUrl } from '../search/shareLink.ts';
-import { useAssetLabels } from './assetLabels.ts';
-import { CategorySection } from './CategorySection.tsx';
-import { useDuplicateTexts } from './duplicateTexts.ts';
-import { ImagePreviewDialog } from './ImagePreviewDialog.tsx';
-import { relationOf as findRelation } from './relations.ts';
-import { ResultsToolbar } from './ResultsToolbar.tsx';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useServices} from '../../app/useServices.ts';
+import type {ExtractionResult, PageSnapshot} from '../../core/domain/ExtractionResult.ts';
+import type {ImageAsset} from '../../core/domain/ImageAsset.ts';
+import type {RelatedProgress} from '../../core/ports/ImageProvider.ts';
+import type {DuplicateInfo} from '../../core/services/ImageAnalysisService.ts';
+import {useTranslation} from '../../i18n/useTranslation.ts';
+import {Button} from '../../shared/ui/Button.tsx';
+import {IconHistory} from '../../shared/ui/icons.tsx';
+import {Spinner} from '../../shared/ui/Spinner.tsx';
+import {StableLabel} from '../../shared/ui/StableLabel.tsx';
+import {ExportBar} from '../export/ExportBar.tsx';
+import {useNotifications} from '../notifications/useNotifications.ts';
+import {usePreferences} from '../preferences/preferencesContext.ts';
+import {buildShareUrl} from '../search/shareLink.ts';
+import {useAssetLabels} from './assetLabels.ts';
+import {CategorySection} from './CategorySection.tsx';
+import {useDuplicateTexts} from './duplicateTexts.ts';
+import {ImagePreviewDialog} from './ImagePreviewDialog.tsx';
+import {relationOf as findRelation} from './relations.ts';
+import {ResultsToolbar} from './ResultsToolbar.tsx';
 import styles from './ResultsView.module.css';
-import { INDEX_MIN_SECTIONS, SectionIndex } from './SectionIndex.tsx';
-import { buildSections, sectionDomId, sectionKeyOf, type GallerySection } from './sections.ts';
-import { useSelection } from './selection.ts';
-import { useCopyLink } from './useCopyLink.ts';
-import { useImageAnalysis } from './useImageAnalysis.ts';
-import { useSingleDownload } from './useSingleDownload.ts';
-import { useMediaQuery } from '../../shared/ui/useMediaQuery.ts';
+import {INDEX_MIN_SECTIONS, SectionIndex} from './SectionIndex.tsx';
+import {buildSections, type GallerySection, sectionDomId, sectionKeyOf} from './sections.ts';
+import {useSelection} from './selection.ts';
+import {useCopyLink} from './useCopyLink.ts';
+import {useImageAnalysis} from './useImageAnalysis.ts';
+import {useSingleDownload} from './useSingleDownload.ts';
+import {useMediaQuery} from '../../shared/ui/useMediaQuery.ts';
 
 const NO_DUPLICATES: ReadonlyMap<string, DuplicateInfo> = new Map();
 const NO_OVERRIDES: ReadonlyMap<string, boolean> = new Map();
@@ -35,11 +35,11 @@ const WIDE_SCREEN_QUERY = '(min-width: 64rem)';
 
 /** Props of {@link ResultsView}. */
 export interface ResultsViewProps {
-  readonly result: ExtractionResult;
-  /** Progress of the search for add-ons while `result` is still partial. */
-  readonly related?: RelatedProgress | null;
-  /** Stops the search for add-ons, keeping the images already found. */
-  readonly onStopRelated?: () => void;
+	readonly result: ExtractionResult;
+	/** Progress of the search for add-ons while `result` is still partial. */
+	readonly related?: RelatedProgress | null;
+	/** Stops the search for add-ons, keeping the images already found. */
+	readonly onStopRelated?: () => void;
 }
 
 /**
@@ -51,283 +51,298 @@ export interface ResultsViewProps {
  * Copies of the same picture are hidden once the background analysis has found them. Each section can show its own copies again; the heading can show or hide
  * all of them at once. Copies start excluded from the ZIP.
  */
-export function ResultsView({ result, related = null, onStopRelated }: ResultsViewProps) {
-  const { t, intl } = useTranslation();
-  const { analysis: analysisService, clipboard } = useServices();
-  const { notify } = useNotifications();
-  const { preferences, updatePreferences } = usePreferences();
-  const isWideScreen = useMediaQuery(WIDE_SCREEN_QUERY);
-  const [isIndexOpenHere, setIsIndexOpenHere] = useState(false);
-  const analysis = useImageAnalysis(result.assets);
-  const { deduplication, inspections } = analysis;
-  const duplicates = deduplication?.duplicates ?? NO_DUPLICATES;
+export function ResultsView({result, related = null, onStopRelated}: ResultsViewProps) {
+	const {t, intl} = useTranslation();
+	const {analysis: analysisService, clipboard} = useServices();
+	const {notify} = useNotifications();
+	const {preferences, updatePreferences} = usePreferences();
+	const isWideScreen = useMediaQuery(WIDE_SCREEN_QUERY);
+	const [isIndexOpenHere, setIsIndexOpenHere] = useState(false);
+	const analysis = useImageAnalysis(result.assets);
+	const {deduplication, inspections} = analysis;
+	const duplicates = deduplication?.duplicates ?? NO_DUPLICATES;
 
-  // View state: each section follows the preference unless the user changed it for this result.
-  const [copiesShownByDefault, setCopiesShownByDefault] = useState(preferences.showDuplicates);
-  const [copiesOverrides, setCopiesOverrides] = useState(NO_OVERRIDES);
-  const [collapseOverrides, setCollapseOverrides] = useState(NO_OVERRIDES);
-  const areCopiesShown = useCallback(
-    (sectionKey: string) => copiesOverrides.get(sectionKey) ?? copiesShownByDefault,
-    [copiesOverrides, copiesShownByDefault],
-  );
-  const isCollapsed = useCallback(
-    (section: Pick<GallerySection, 'key' | 'addOn'>) => collapseOverrides.get(section.key) ?? (section.addOn ? preferences.collapseAddOns : false),
-    [collapseOverrides, preferences.collapseAddOns],
-  );
+	// View state: each section follows the preference unless the user changed it for this result.
+	const [copiesShownByDefault, setCopiesShownByDefault] = useState(preferences.showDuplicates);
+	const [copiesOverrides, setCopiesOverrides] = useState(NO_OVERRIDES);
+	const [collapseOverrides, setCollapseOverrides] = useState(NO_OVERRIDES);
+	const areCopiesShown = useCallback(
+		(sectionKey: string) => copiesOverrides.get(sectionKey) ?? copiesShownByDefault,
+		[copiesOverrides, copiesShownByDefault],
+	);
+	const isCollapsed = useCallback(
+		(section: Pick<GallerySection, 'key' | 'addOn'>) => collapseOverrides.get(section.key) ?? (section.addOn ? preferences.collapseAddOns : false),
+		[collapseOverrides, preferences.collapseAddOns],
+	);
 
-  const assets = useMemo(
-    () =>
-      deduplication
-        ? analysisService.arrange(result.assets, inspections, duplicates, (asset) => areCopiesShown(sectionKeyOf(asset)), preferences.sortOrder)
-        : result.assets,
-    [analysisService, areCopiesShown, deduplication, duplicates, inspections, preferences.sortOrder, result.assets],
-  );
-  const { short: labels, full: fullLabels } = useAssetLabels(assets);
-  const { selected, toggle, setSelected } = useSelection(result.assets, { includeAddOns: preferences.selectAddOns });
-  // Copies start excluded, so showing them never adds them to the ZIP by surprise.
-  useEffect(() => {
-    if (duplicates.size > 0) setSelected([...duplicates.keys()], false);
-  }, [duplicates, setSelected]);
+	const assets = useMemo(
+		() =>
+			deduplication
+				? analysisService.arrange(result.assets, inspections, duplicates, (asset) => areCopiesShown(sectionKeyOf(asset)), preferences.sortOrder)
+				: result.assets,
+		[analysisService, areCopiesShown, deduplication, duplicates, inspections, preferences.sortOrder, result.assets],
+	);
+	const {short: labels, full: fullLabels} = useAssetLabels(assets);
+	const {selected, toggle, setSelected} = useSelection(result.assets, {includeAddOns: preferences.selectAddOns});
+	// Copies start excluded, so showing them never adds them to the ZIP by surprise.
+	useEffect(() => {
+		if (duplicates.size > 0) setSelected([...duplicates.keys()], false);
+	}, [duplicates, setSelected]);
 
-  const singleDownload = useSingleDownload(result.title);
-  const { copiedId, copy } = useCopyLink();
-  const { describe } = useDuplicateTexts();
-  const relationOf = useCallback(
-    (asset: ImageAsset) =>
-      findRelation(asset.id, duplicates, (info, id) => describe(info, fullLabels, inspections, id)),
-    [describe, duplicates, fullLabels, inspections],
-  );
-  const findAsset = useCallback((id: string) => result.assets.find((asset) => asset.id === id), [result.assets]);
+	const singleDownload = useSingleDownload(result.title);
+	const {copiedId, copy} = useCopyLink();
+	const {describe} = useDuplicateTexts();
+	const relationOf = useCallback(
+		(asset: ImageAsset) =>
+			findRelation(asset.id, duplicates, (info, id) => describe(info, fullLabels, inspections, id)),
+		[describe, duplicates, fullLabels, inspections],
+	);
+	const findAsset = useCallback((id: string) => result.assets.find((asset) => asset.id === id), [result.assets]);
 
-  // The preview follows an image, not a position: the list changes when duplicates are hidden.
-  const [previewId, setPreviewId] = useState<string | null>(null);
-  const previewIndex = previewId === null ? -1 : assets.findIndex(({ id }) => id === previewId);
-  const onPreviewIndexChange = useCallback(
-    (index: number | null) => setPreviewId(index === null ? null : (assets[index]?.id ?? null)),
-    [assets],
-  );
+	// The preview follows an image, not a position: the list changes when duplicates are hidden.
+	const [previewId, setPreviewId] = useState<string | null>(null);
+	const previewIndex = previewId === null ? -1 : assets.findIndex(({id}) => id === previewId);
+	const onPreviewIndexChange = useCallback(
+		(index: number | null) => setPreviewId(index === null ? null : (assets[index]?.id ?? null)),
+		[assets],
+	);
 
-  const sections = useMemo(() => buildSections(result.assets, assets, duplicates), [assets, duplicates, result.assets]);
-  const selectedAssets = useMemo(() => assets.filter(({ id }) => selected.has(id)), [assets, selected]);
-  const hiddenCount = useMemo(
-    () => result.assets.filter((asset) => duplicates.has(asset.id) && !areCopiesShown(sectionKeyOf(asset))).length,
-    [areCopiesShown, duplicates, result.assets],
-  );
-  const groupCount = (inGroup: (asset: ImageAsset) => boolean) => {
-    const members = assets.filter(inGroup);
-    return { selected: members.filter(({ id }) => selected.has(id)).length, total: members.length };
-  };
-  const addOnSections = sections.filter(({ addOn }) => addOn);
+	const sections = useMemo(() => buildSections(result.assets, assets, duplicates), [assets, duplicates, result.assets]);
+	const selectedAssets = useMemo(() => assets.filter(({id}) => selected.has(id)), [assets, selected]);
+	const hiddenCount = useMemo(
+		() => result.assets.filter((asset) => duplicates.has(asset.id) && !areCopiesShown(sectionKeyOf(asset))).length,
+		[areCopiesShown, duplicates, result.assets],
+	);
+	const groupCount = (inGroup: (asset: ImageAsset) => boolean) => {
+		const members = assets.filter(inGroup);
+		return {selected: members.filter(({id}) => selected.has(id)).length, total: members.length};
+	};
+	const addOnSections = sections.filter(({addOn}) => addOn);
 
-  // Shift + click: the images between the last one toggled and this one take its new state.
-  const lastToggled = useRef<string | null>(null);
-  const onToggle = useCallback(
-    (asset: ImageAsset, extendRange: boolean) => {
-      const anchor = lastToggled.current;
-      lastToggled.current = asset.id;
-      const reachable = sections.filter((section) => !isCollapsed(section)).flatMap((section) => section.assets);
-      const from = anchor === null ? -1 : reachable.findIndex(({ id }) => id === anchor);
-      const to = reachable.findIndex(({ id }) => id === asset.id);
-      if (!extendRange || from === -1 || to === -1) {
-        toggle(asset.id);
-        return;
-      }
-      const range = reachable.slice(Math.min(from, to), Math.max(from, to) + 1).map(({ id }) => id);
-      setSelected(range, !selected.has(asset.id));
-    },
-    [isCollapsed, sections, selected, setSelected, toggle],
-  );
-  const onPreview = useCallback((asset: ImageAsset) => setPreviewId(asset.id), []);
-  const onDownload = useCallback(
-    (asset: ImageAsset) => singleDownload.download(asset, fullLabels.get(asset.id) ?? asset.fileStem),
-    [singleDownload, fullLabels],
-  );
-  const onToggleCopies = useCallback(
-    (sectionKey: string) => setCopiesOverrides((current) => new Map(current).set(sectionKey, !areCopiesShown(sectionKey))),
-    [areCopiesShown],
-  );
-  const setAllCopiesShown = (shown: boolean) => {
-    setCopiesShownByDefault(shown);
-    setCopiesOverrides(NO_OVERRIDES);
-  };
-  const onToggleCollapsed = useCallback(
-    (sectionKey: string) => {
-      const section = sections.find(({ key }) => key === sectionKey);
-      if (section) setCollapseOverrides((current) => new Map(current).set(sectionKey, !isCollapsed(section)));
-    },
-    [isCollapsed, sections],
-  );
-  const collapseAddOns = (collapsed: boolean) =>
-    setCollapseOverrides((current) => {
-      const next = new Map(current);
-      for (const { key } of addOnSections) next.set(key, collapsed);
-      return next;
-    });
-  const jumpTo = (sectionKey: string) => {
-    // Over the page, the index would hide the section: it gives way.
-    if (!isWideScreen) setIsIndexOpenHere(false);
-    setCollapseOverrides((current) => new Map(current).set(sectionKey, false));
-    // Wait for the section to unfold before scrolling, so the position is right.
-    requestAnimationFrame(() => document.getElementById(sectionDomId(sectionKey))?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-  };
-  const share = () => {
-    clipboard
-      .writeText(buildShareUrl(result.sourceUrl))
-      .then(() => notify({ tone: 'success', message: { id: 'notify.linkShared' } }))
-      .catch(() => notify({ tone: 'error', message: { id: 'notify.copyFailed' } }));
-  };
+	// Shift + click: the images between the last one toggled and this one take its new state.
+	const lastToggled = useRef<string | null>(null);
+	const onToggle = useCallback(
+		(asset: ImageAsset, extendRange: boolean) => {
+			const anchor = lastToggled.current;
+			lastToggled.current = asset.id;
+			const reachable = sections.filter((section) => !isCollapsed(section)).flatMap((section) => section.assets);
+			const from = anchor === null ? -1 : reachable.findIndex(({id}) => id === anchor);
+			const to = reachable.findIndex(({id}) => id === asset.id);
+			if (!extendRange || from === -1 || to === -1) {
+				toggle(asset.id);
+				return;
+			}
+			const range = reachable.slice(Math.min(from, to), Math.max(from, to) + 1).map(({id}) => id);
+			setSelected(range, !selected.has(asset.id));
+		},
+		[isCollapsed, sections, selected, setSelected, toggle],
+	);
+	const onPreview = useCallback((asset: ImageAsset) => setPreviewId(asset.id), []);
+	const onDownload = useCallback(
+		(asset: ImageAsset) => singleDownload.download(asset, fullLabels.get(asset.id) ?? asset.fileStem),
+		[singleDownload, fullLabels],
+	);
+	const onToggleCopies = useCallback(
+		(sectionKey: string) => setCopiesOverrides((current) => new Map(current).set(sectionKey, !areCopiesShown(sectionKey))),
+		[areCopiesShown],
+	);
+	const setAllCopiesShown = (shown: boolean) => {
+		setCopiesShownByDefault(shown);
+		setCopiesOverrides(NO_OVERRIDES);
+	};
+	const onToggleCollapsed = useCallback(
+		(sectionKey: string) => {
+			const section = sections.find(({key}) => key === sectionKey);
+			if (section) setCollapseOverrides((current) => new Map(current).set(sectionKey, !isCollapsed(section)));
+		},
+		[isCollapsed, sections],
+	);
+	const collapseAddOns = (collapsed: boolean) =>
+		setCollapseOverrides((current) => {
+			const next = new Map(current);
+			for (const {key} of addOnSections) next.set(key, collapsed);
+			return next;
+		});
+	const jumpTo = (sectionKey: string) => {
+		// Over the page, the index would hide the section: it gives way.
+		if (!isWideScreen) setIsIndexOpenHere(false);
+		setCollapseOverrides((current) => new Map(current).set(sectionKey, false));
+		// Wait for the section to unfold before scrolling, so the position is right.
+		requestAnimationFrame(() => document.getElementById(sectionDomId(sectionKey))?.scrollIntoView({
+			behavior: 'smooth',
+			block: 'start'
+		}));
+	};
+	const share = () => {
+		clipboard
+			.writeText(buildShareUrl(result.sourceUrl))
+			.then(() => notify({tone: 'success', message: {id: 'notify.linkShared'}}))
+			.catch(() => notify({tone: 'error', message: {id: 'notify.copyFailed'}}));
+	};
 
-  /**
-   * A full date (8 figures or more) names a capture; a year or a month only asks the archive for
-   * the closest capture, so the text says so and shows no more precision than the user gave.
-   */
-  const describeSnapshot = ({ timestamp, capturedAt }: PageSnapshot) => {
-    if (!capturedAt) return t('results.snapshotNear', { date: timestamp });
-    const date = new Date(capturedAt);
-    if (timestamp.length >= 8) return t('results.snapshot', { date: intl.formatDate(date, { dateStyle: 'long', timeZone: 'UTC' }) });
-    const options: Intl.DateTimeFormatOptions = timestamp.length >= 6 ? { year: 'numeric', month: 'long', timeZone: 'UTC' } : { year: 'numeric', timeZone: 'UTC' };
-    return t('results.snapshotNear', { date: intl.formatDate(date, options) });
-  };
+	/**
+	 * A full date (8 figures or more) names a capture; a year or a month only asks the archive for
+	 * the closest capture, so the text says so and shows no more precision than the user gave.
+	 */
+	const describeSnapshot = ({timestamp, capturedAt}: PageSnapshot) => {
+		if (!capturedAt) return t('results.snapshotNear', {date: timestamp});
+		const date = new Date(capturedAt);
+		if (timestamp.length >= 8) return t('results.snapshot', {
+			date: intl.formatDate(date, {
+				dateStyle: 'long',
+				timeZone: 'UTC'
+			})
+		});
+		const options: Intl.DateTimeFormatOptions = timestamp.length >= 6 ? {
+			year: 'numeric',
+			month: 'long',
+			timeZone: 'UTC'
+		} : {year: 'numeric', timeZone: 'UTC'};
+		return t('results.snapshotNear', {date: intl.formatDate(date, options)});
+	};
 
-  const addOnNotice = result.notices.find(({ code }) => code === 'addOnsNotListed');
-  const showIndex = sections.length >= INDEX_MIN_SECTIONS;
-  // Wide screens dock the index beside the gallery and remember whether it is open; narrow ones
-  // show it over the page, so it starts folded and its state is not a preference.
-  const isIndexOpen = isWideScreen ? preferences.showIndex : isIndexOpenHere;
-  const isIndexDocked = showIndex && isIndexOpen && isWideScreen;
-  const toggleIndex = () => (isWideScreen ? updatePreferences({ showIndex: !preferences.showIndex }) : setIsIndexOpenHere((open) => !open));
+	const addOnNotice = result.notices.find(({code}) => code === 'addOnsNotListed');
+	const showIndex = sections.length >= INDEX_MIN_SECTIONS;
+	// Wide screens dock the index beside the gallery and remember whether it is open; narrow ones
+	// show it over the page, so it starts folded and its state is not a preference.
+	const isIndexOpen = isWideScreen ? preferences.showIndex : isIndexOpenHere;
+	const isIndexDocked = showIndex && isIndexOpen && isWideScreen;
+	const toggleIndex = () => (isWideScreen ? updatePreferences({showIndex: !preferences.showIndex}) : setIsIndexOpenHere((open) => !open));
 
-  return (
-    <div className={styles.results}>
-      <header className={styles.header}>
-        <h2 className={styles.title}>{result.title ?? t('results.untitled')}</h2>
-        <p className={styles.meta}>
-          <span>{t('results.count', { count: assets.length })}</span>
-          {analysis.isRunning && (
-            <span role="status">{t('results.analyzing', { done: analysis.inspectedCount, total: result.assets.length })}</span>
-          )}
-          {duplicates.size > 0 && (
-            <span className={styles.duplicates}>
+	return (
+		<div className={styles.results}>
+			<header className={styles.header}>
+				<h2 className={styles.title}>{result.title ?? t('results.untitled')}</h2>
+				<p className={styles.meta}>
+					<span>{t('results.count', {count: assets.length})}</span>
+					{analysis.isRunning && (
+						<span role="status">{t('results.analyzing', {
+							done: analysis.inspectedCount,
+							total: result.assets.length
+						})}</span>
+					)}
+					{duplicates.size > 0 && (
+						<span className={styles.duplicates}>
               <StableLabel
-                text={hiddenCount > 0 ? t('results.duplicatesHidden', { count: hiddenCount }) : t('results.duplicatesShown', { count: duplicates.size })}
-                variants={[t('results.duplicatesHidden', { count: duplicates.size }), t('results.duplicatesShown', { count: duplicates.size })]}
-              />
+				  text={hiddenCount > 0 ? t('results.duplicatesHidden', {count: hiddenCount}) : t('results.duplicatesShown', {count: duplicates.size})}
+				  variants={[t('results.duplicatesHidden', {count: duplicates.size}), t('results.duplicatesShown', {count: duplicates.size})]}
+			  />
               <button type="button" className={styles.linkButton} onClick={() => setAllCopiesShown(hiddenCount > 0)}>
                 <StableLabel
-                  text={hiddenCount > 0 ? t('results.showDuplicates') : t('results.hideDuplicates')}
-                  variants={[t('results.showDuplicates'), t('results.hideDuplicates')]}
-                />
+					text={hiddenCount > 0 ? t('results.showDuplicates') : t('results.hideDuplicates')}
+					variants={[t('results.showDuplicates'), t('results.hideDuplicates')]}
+				/>
               </button>
             </span>
-          )}
-          <span>{t('results.source', { provider: result.providerName })}</span>
-          <a href={result.sourceUrl} target="_blank" rel="noreferrer noopener">
-            {result.snapshot ? t('results.openSnapshot') : t('results.openPage')}
-          </a>
-        </p>
-        {result.snapshot && (
-          <p className={styles.snapshot}>
-            <IconHistory width={16} height={16} />
-            <span>
+					)}
+					<span>{t('results.source', {provider: result.providerName})}</span>
+					<a href={result.sourceUrl} target="_blank" rel="noreferrer noopener">
+						{result.snapshot ? t('results.openSnapshot') : t('results.openPage')}
+					</a>
+				</p>
+				{result.snapshot && (
+					<p className={styles.snapshot}>
+						<IconHistory width={16} height={16}/>
+						<span>
               {describeSnapshot(result.snapshot)}
             </span>
-            <a href={result.snapshot.originalUrl} target="_blank" rel="noreferrer noopener">
-              {t('results.openCurrentPage')}
-            </a>
-          </p>
-        )}
-        {!result.isComplete && (
-          <p className={styles.related} role="status">
-            <Spinner size={16} />
-            <span>
+						<a href={result.snapshot.originalUrl} target="_blank" rel="noreferrer noopener">
+							{t('results.openCurrentPage')}
+						</a>
+					</p>
+				)}
+				{!result.isComplete && (
+					<p className={styles.related} role="status">
+						<Spinner size={16}/>
+						<span>
               {related && related.total > 0
-                ? t('results.addOnsLoading', { done: related.done, total: related.total })
-                : t('results.addOnsSearching')}
+				  ? t('results.addOnsLoading', {done: related.done, total: related.total})
+				  : t('results.addOnsSearching')}
             </span>
-            {onStopRelated && (
-              <Button variant="ghost" size="sm" onClick={onStopRelated}>
-                {t('results.addOnsStop')}
-              </Button>
-            )}
-          </p>
-        )}
-        {result.isComplete && addOnNotice && (
-          <p className={styles.notice}>
-            {t('results.addOnsNotListed')}{' '}
-            {addOnNotice.alternativeUrl && (
-              <a href={addOnNotice.alternativeUrl} target="_blank" rel="noreferrer noopener">
-                {t('results.addOnsSearchElsewhere')}
-              </a>
-            )}
-          </p>
-        )}
-      </header>
+						{onStopRelated && (
+							<Button variant="ghost" size="sm" onClick={onStopRelated}>
+								{t('results.addOnsStop')}
+							</Button>
+						)}
+					</p>
+				)}
+				{result.isComplete && addOnNotice && (
+					<p className={styles.notice}>
+						{t('results.addOnsNotListed')}{' '}
+						{addOnNotice.alternativeUrl && (
+							<a href={addOnNotice.alternativeUrl} target="_blank" rel="noreferrer noopener">
+								{t('results.addOnsSearchElsewhere')}
+							</a>
+						)}
+					</p>
+				)}
+			</header>
 
-      <ResultsToolbar
-        sortOrder={preferences.sortOrder}
-        onSortOrderChange={(sortOrder) => updatePreferences({ sortOrder })}
-        game={groupCount((asset) => !asset.addOn)}
-        addOns={addOnSections.length > 0 ? groupCount((asset) => Boolean(asset.addOn)) : null}
-        onSelectGroup={(group, value) => setSelected(assets.filter((asset) => Boolean(asset.addOn) === (group === 'addOns')).map(({ id }) => id), value)}
-        areAddOnsCollapsed={addOnSections.length > 0 ? addOnSections.every((section) => isCollapsed(section)) : null}
-        onCollapseAddOns={collapseAddOns}
-        onShare={share}
-      />
+			<ResultsToolbar
+				sortOrder={preferences.sortOrder}
+				onSortOrderChange={(sortOrder) => updatePreferences({sortOrder})}
+				game={groupCount((asset) => !asset.addOn)}
+				addOns={addOnSections.length > 0 ? groupCount((asset) => Boolean(asset.addOn)) : null}
+				onSelectGroup={(group, value) => setSelected(assets.filter((asset) => Boolean(asset.addOn) === (group === 'addOns')).map(({id}) => id), value)}
+				areAddOnsCollapsed={addOnSections.length > 0 ? addOnSections.every((section) => isCollapsed(section)) : null}
+				onCollapseAddOns={collapseAddOns}
+				onShare={share}
+			/>
 
-      <div className={isIndexDocked ? styles.bodyWithIndex : styles.body}>
-        {showIndex && (
-          <div className={isIndexDocked ? styles.indexColumn : undefined}>
-            <SectionIndex
-              sections={sections}
-              selected={selected}
-              isOpen={isIndexOpen}
-              placement={isWideScreen ? 'docked' : 'floating'}
-              onToggleOpen={toggleIndex}
-              onJump={jumpTo}
-            />
-          </div>
-        )}
-        <div className={styles.sections}>
-          {sections.map((section) => (
-            <CategorySection
-              key={section.key}
-              section={section}
-              isCollapsed={isCollapsed(section)}
-              onToggleCollapsed={onToggleCollapsed}
-              areCopiesShown={areCopiesShown(section.key)}
-              onToggleCopies={onToggleCopies}
-              labels={labels}
-              inspections={inspections}
-              duplicates={duplicates}
-              relationOf={relationOf}
-              selected={selected}
-              downloading={singleDownload.pending}
-              onToggle={onToggle}
-              onSetSelected={setSelected}
-              onPreview={onPreview}
-              onDownload={onDownload}
-            />
-          ))}
-        </div>
-      </div>
+			<div className={isIndexDocked ? styles.bodyWithIndex : styles.body}>
+				{showIndex && (
+					<div className={isIndexDocked ? styles.indexColumn : undefined}>
+						<SectionIndex
+							sections={sections}
+							selected={selected}
+							isOpen={isIndexOpen}
+							placement={isWideScreen ? 'docked' : 'floating'}
+							onToggleOpen={toggleIndex}
+							onJump={jumpTo}
+						/>
+					</div>
+				)}
+				<div className={styles.sections}>
+					{sections.map((section) => (
+						<CategorySection
+							key={section.key}
+							section={section}
+							isCollapsed={isCollapsed(section)}
+							onToggleCollapsed={onToggleCollapsed}
+							areCopiesShown={areCopiesShown(section.key)}
+							onToggleCopies={onToggleCopies}
+							labels={labels}
+							inspections={inspections}
+							duplicates={duplicates}
+							relationOf={relationOf}
+							selected={selected}
+							downloading={singleDownload.pending}
+							onToggle={onToggle}
+							onSetSelected={setSelected}
+							onPreview={onPreview}
+							onDownload={onDownload}
+						/>
+					))}
+				</div>
+			</div>
 
-      <ExportBar assets={selectedAssets} total={assets.length} title={result.title} sourceUrl={result.sourceUrl} />
+			<ExportBar assets={selectedAssets} total={assets.length} title={result.title} sourceUrl={result.sourceUrl}/>
 
-      <ImagePreviewDialog
-        assets={assets}
-        index={previewIndex === -1 ? null : previewIndex}
-        labels={fullLabels}
-        inspections={inspections}
-        relationOf={relationOf}
-        findAsset={findAsset}
-        isSelected={(asset) => selected.has(asset.id)}
-        isDownloading={(asset) => singleDownload.pending.has(asset.id)}
-        copiedId={copiedId}
-        onIndexChange={onPreviewIndexChange}
-        onToggle={(asset) => toggle(asset.id)}
-        onDownload={onDownload}
-        onCopyLink={copy}
-      />
-    </div>
-  );
+			<ImagePreviewDialog
+				assets={assets}
+				index={previewIndex === -1 ? null : previewIndex}
+				labels={fullLabels}
+				inspections={inspections}
+				relationOf={relationOf}
+				findAsset={findAsset}
+				isSelected={(asset) => selected.has(asset.id)}
+				isDownloading={(asset) => singleDownload.pending.has(asset.id)}
+				copiedId={copiedId}
+				onIndexChange={onPreviewIndexChange}
+				onToggle={(asset) => toggle(asset.id)}
+				onDownload={onDownload}
+				onCopyLink={copy}
+			/>
+		</div>
+	);
 }

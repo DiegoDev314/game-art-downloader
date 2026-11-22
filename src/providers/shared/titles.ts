@@ -5,8 +5,8 @@
  * @param title - Raw `<title>` or `og:title` value.
  */
 export function stripTitleSuffix(title: string | null): string | null {
-  if (!title) return null;
-  const [beforeBar = ''] = title.split(' | ');
-  const [beforeDash = ''] = beforeBar.split(' - ');
-  return beforeDash.trim() || title.trim() || null;
+	if (!title) return null;
+	const [beforeBar = ''] = title.split(' | ');
+	const [beforeDash = ''] = beforeBar.split(' - ');
+	return beforeDash.trim() || title.trim() || null;
 }

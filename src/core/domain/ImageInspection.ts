@@ -1,7 +1,7 @@
 /** Size of an image in pixels. */
 export interface ImageDimensions {
-  readonly width: number;
-  readonly height: number;
+	readonly width: number;
+	readonly height: number;
 }
 
 /**
@@ -10,11 +10,11 @@ export interface ImageDimensions {
  * check can fail on its own (a slow CDN, an unknown format…).
  */
 export interface ImageInspection {
-  /** Real size of the downloadable file (`downloadUrl`), not of its preview. */
-  readonly dimensions?: ImageDimensions;
-  /**
-   * Perceptual fingerprint of the picture, as a hexadecimal string. Two images with close
-   * fingerprints look the same, even at different resolutions or in different formats.
-   */
-  readonly fingerprint?: string;
+	/** Real size of the downloadable file (`downloadUrl`), not of its preview. */
+	readonly dimensions?: ImageDimensions;
+	/**
+	 * Perceptual fingerprint of the picture, as a hexadecimal string. Two images with close
+	 * fingerprints look the same, even at different resolutions or in different formats.
+	 */
+	readonly fingerprint?: string;
 }

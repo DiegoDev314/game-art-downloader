@@ -1,93 +1,93 @@
 .dialog {
-  width: min(100vw - 2rem, 34rem);
-  max-height: min(100dvh - 2rem, 48rem);
-  padding: 0;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-panel);
-  background: var(--color-surface);
-  color: var(--color-ink);
+	width: min(100vw - 2rem, 34rem);
+	max-height: min(100dvh - 2rem, 48rem);
+	padding: 0;
+	border: 1px solid var(--color-line);
+	border-radius: var(--radius-panel);
+	background: var(--color-surface);
+	color: var(--color-ink);
 }
 
 .dialog::backdrop {
-  background: var(--color-backdrop);
+	background: var(--color-backdrop);
 }
 
 .layout {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  max-height: inherit;
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	max-height: inherit;
 }
 
 .header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
-  border-bottom: 1px solid var(--color-line);
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-3);
+	padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
+	border-bottom: 1px solid var(--color-line);
 }
 
 .title {
-  font-size: var(--text-lg);
-  font-weight: 700;
+	font-size: var(--text-lg);
+	font-weight: 700;
 }
 
 .body {
-  display: grid;
-  gap: var(--space-5);
-  overflow-y: auto;
-  padding: var(--space-5);
+	display: grid;
+	gap: var(--space-5);
+	overflow-y: auto;
+	padding: var(--space-5);
 }
 
 .field {
-  display: grid;
-  gap: var(--space-2);
+	display: grid;
+	gap: var(--space-2);
 }
 
 .fieldLabel {
-  padding: 0;
-  font-size: var(--text-sm);
-  font-weight: 700;
+	padding: 0;
+	font-size: var(--text-sm);
+	font-weight: 700;
 }
 
 .group {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  border: 0;
+	display: grid;
+	gap: var(--space-3);
+	margin: 0;
+	padding: 0;
+	border: 0;
 }
 
 .switch {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-3);
-  cursor: pointer;
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: start;
+	gap: var(--space-3);
+	cursor: pointer;
 }
 
 .switch input {
-  width: 1.125rem;
-  height: 1.125rem;
-  margin-top: 0.15rem;
-  accent-color: var(--color-accent);
+	width: 1.125rem;
+	height: 1.125rem;
+	margin-top: 0.15rem;
+	accent-color: var(--color-accent);
 }
 
 .switchLabel {
-  display: block;
-  font-weight: 600;
+	display: block;
+	font-weight: 600;
 }
 
 .switchHint {
-  display: block;
-  color: var(--color-ink-muted);
-  font-size: var(--text-sm);
+	display: block;
+	color: var(--color-ink-muted);
+	font-size: var(--text-sm);
 }
 
 .footer {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-5) var(--space-4);
-  border-top: 1px solid var(--color-line);
+	display: flex;
+	justify-content: space-between;
+	gap: var(--space-3);
+	padding: var(--space-3) var(--space-5) var(--space-4);
+	border-top: 1px solid var(--color-line);
 }

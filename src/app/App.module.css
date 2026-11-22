@@ -1,15 +1,15 @@
 .app {
-  display: flex;
-  flex-direction: column;
-  min-height: 100dvh;
+	display: flex;
+	flex-direction: column;
+	min-height: 100dvh;
 }
 
 .main {
-  display: grid;
-  align-content: start;
-  gap: var(--space-6);
-  width: 100%;
-  max-width: var(--content-width);
-  margin: 0 auto;
-  padding: 0 var(--gutter) var(--space-8);
+	display: grid;
+	align-content: start;
+	gap: var(--space-6);
+	width: 100%;
+	max-width: var(--content-width);
+	margin: 0 auto;
+	padding: 0 var(--gutter) var(--space-8);
 }

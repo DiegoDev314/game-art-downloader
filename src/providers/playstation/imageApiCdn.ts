@@ -1,7 +1,7 @@
-import type { DiscoveredImage, ImageClassification } from '../../core/domain/ImageAsset.ts';
-import { fileNameWithoutExtension, stripQueryAndHash } from '../../core/utils/url.ts';
-import { unescapeEmbeddedUrls } from '../shared/html.ts';
-import { PLAYSTATION_HOSTS } from './hosts.ts';
+import type {DiscoveredImage, ImageClassification} from '../../core/domain/ImageAsset.ts';
+import {fileNameWithoutExtension, stripQueryAndHash} from '../../core/utils/url.ts';
+import {unescapeEmbeddedUrls} from '../shared/html.ts';
+import {PLAYSTATION_HOSTS} from './hosts.ts';
 
 /**
  * Helpers for `image.api.playstation.com`, the CDN of the PlayStation Store artwork.
@@ -26,17 +26,17 @@ const LARGE_PREVIEW_WIDTH = 1920;
  * @param url - Absolute URL, with or without query string.
  */
 export function isImageApiArtUrl(url: string): boolean {
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return false;
-  }
-  return (
-    parsed.hostname === PLAYSTATION_HOSTS.imageApi &&
-    IMAGE_EXTENSION.test(parsed.pathname) &&
-    !NON_ART_PATH_PREFIXES.some((prefix) => parsed.pathname.startsWith(prefix))
-  );
+	let parsed: URL;
+	try {
+		parsed = new URL(url);
+	} catch {
+		return false;
+	}
+	return (
+		parsed.hostname === PLAYSTATION_HOSTS.imageApi &&
+		IMAGE_EXTENSION.test(parsed.pathname) &&
+		!NON_ART_PATH_PREFIXES.some((prefix) => parsed.pathname.startsWith(prefix))
+	);
 }
 
 /**
@@ -45,7 +45,7 @@ export function isImageApiArtUrl(url: string): boolean {
  * @param width - Requested width in pixels.
  */
 export function imageApiRendition(canonicalUrl: string, width: number): string {
-  return `${canonicalUrl}?w=${width}&thumb=false`;
+	return `${canonicalUrl}?w=${width}&thumb=false`;
 }
 
 /**
@@ -55,19 +55,19 @@ export function imageApiRendition(canonicalUrl: string, width: number): string {
  * @param altText - Alternative text published by the Store, if any.
  */
 export function createImageApiImage(url: string, classification: ImageClassification, altText?: string): DiscoveredImage {
-  const canonical = stripQueryAndHash(url);
-  const preview = imageApiRendition(canonical, PREVIEW_WIDTH);
-  return {
-    id: canonical,
-    category: classification.category,
-    ...(classification.variant ? { variant: classification.variant } : {}),
-    previewUrl: preview,
-    previewSrcSet: `${preview} ${PREVIEW_WIDTH}w, ${imageApiRendition(canonical, PREVIEW_WIDTH * 2)} ${PREVIEW_WIDTH * 2}w`,
-    largePreviewUrl: imageApiRendition(canonical, LARGE_PREVIEW_WIDTH),
-    downloadUrl: canonical,
-    sourceName: fileNameWithoutExtension(canonical),
-    ...(altText ? { altText } : {}),
-  };
+	const canonical = stripQueryAndHash(url);
+	const preview = imageApiRendition(canonical, PREVIEW_WIDTH);
+	return {
+		id: canonical,
+		category: classification.category,
+		...(classification.variant ? {variant: classification.variant} : {}),
+		previewUrl: preview,
+		previewSrcSet: `${preview} ${PREVIEW_WIDTH}w, ${imageApiRendition(canonical, PREVIEW_WIDTH * 2)} ${PREVIEW_WIDTH * 2}w`,
+		largePreviewUrl: imageApiRendition(canonical, LARGE_PREVIEW_WIDTH),
+		downloadUrl: canonical,
+		sourceName: fileNameWithoutExtension(canonical),
+		...(altText ? {altText} : {}),
+	};
 }
 
 /**
@@ -76,10 +76,10 @@ export function createImageApiImage(url: string, classification: ImageClassifica
  * @returns Canonical URLs (without query string), without duplicates, in document order.
  */
 export function scanImageApiArtUrls(html: string): string[] {
-  const urls = new Set<string>();
-  for (const [match] of unescapeEmbeddedUrls(html).matchAll(IMAGE_API_URL_PATTERN)) {
-    const canonical = stripQueryAndHash(match);
-    if (isImageApiArtUrl(canonical)) urls.add(canonical);
-  }
-  return [...urls];
+	const urls = new Set<string>();
+	for (const [match] of unescapeEmbeddedUrls(html).matchAll(IMAGE_API_URL_PATTERN)) {
+		const canonical = stripQueryAndHash(match);
+		if (isImageApiArtUrl(canonical)) urls.add(canonical);
+	}
+	return [...urls];
 }

@@ -1,16 +1,16 @@
-import { AppError, isAbortError } from '../../core/domain/AppError.ts';
-import type { HttpClient, HttpRequestOptions } from '../../core/ports/HttpClient.ts';
-import { hostOf } from '../../core/utils/url.ts';
+import {AppError, isAbortError} from '../../core/domain/AppError.ts';
+import type {HttpClient, HttpRequestOptions} from '../../core/ports/HttpClient.ts';
+import {hostOf} from '../../core/utils/url.ts';
 
 /** Turns the URL of a remote resource into the URL that is actually requested. */
 export type RequestUrlResolver = (targetUrl: string) => string;
 
 /** Options of {@link FetchHttpClient}. */
 export interface FetchHttpClientOptions {
-  /** Rewrites target URLs, e.g. to go through a CORS proxy. Defaults to no rewriting. */
-  readonly resolveUrl?: RequestUrlResolver;
-  /** `fetch` implementation, injectable for tests. Defaults to the global one. */
-  readonly fetchImpl?: typeof fetch;
+	/** Rewrites target URLs, e.g. to go through a CORS proxy. Defaults to no rewriting. */
+	readonly resolveUrl?: RequestUrlResolver;
+	/** `fetch` implementation, injectable for tests. Defaults to the global one. */
+	readonly fetchImpl?: typeof fetch;
 }
 
 /**
@@ -19,8 +19,8 @@ export interface FetchHttpClientOptions {
  * @example createProxyUrlResolver('/api/proxy')('https://a.com/b?c=1') // '/api/proxy?url=https%3A%2F%2Fa.com%2Fb%3Fc%3D1'
  */
 export function createProxyUrlResolver(proxyEndpoint: string): RequestUrlResolver {
-  const separator = proxyEndpoint.includes('?') ? '&' : '?';
-  return (targetUrl) => `${proxyEndpoint}${separator}url=${encodeURIComponent(targetUrl)}`;
+	const separator = proxyEndpoint.includes('?') ? '&' : '?';
+	return (targetUrl) => `${proxyEndpoint}${separator}url=${encodeURIComponent(targetUrl)}`;
 }
 
 const identity: RequestUrlResolver = (url) => url;
@@ -30,48 +30,51 @@ const identity: RequestUrlResolver = (url) => url;
  * Network failures, HTTP errors and cancellations are translated into {@link AppError}s.
  */
 export class FetchHttpClient implements HttpClient {
-  readonly #resolveUrl: RequestUrlResolver;
-  readonly #fetch: typeof fetch;
+	readonly #resolveUrl: RequestUrlResolver;
+	readonly #fetch: typeof fetch;
 
-  constructor({ resolveUrl = identity, fetchImpl }: FetchHttpClientOptions = {}) {
-    this.#resolveUrl = resolveUrl;
-    // Native `fetch` must be called with the global object as `this`.
-    this.#fetch = fetchImpl ?? globalThis.fetch.bind(globalThis);
-  }
+	constructor({resolveUrl = identity, fetchImpl}: FetchHttpClientOptions = {}) {
+		this.#resolveUrl = resolveUrl;
+		// Native `fetch` must be called with the global object as `this`.
+		this.#fetch = fetchImpl ?? globalThis.fetch.bind(globalThis);
+	}
 
-  async getText(url: string, options?: HttpRequestOptions): Promise<string> {
-    const response = await this.#request(url, options);
-    return this.#readBody(url, () => response.text());
-  }
+	async getText(url: string, options?: HttpRequestOptions): Promise<string> {
+		const response = await this.#request(url, options);
+		return this.#readBody(url, () => response.text());
+	}
 
-  async getBlob(url: string, options?: HttpRequestOptions): Promise<Blob> {
-    const response = await this.#request(url, options);
-    return this.#readBody(url, () => response.blob());
-  }
+	async getBlob(url: string, options?: HttpRequestOptions): Promise<Blob> {
+		const response = await this.#request(url, options);
+		return this.#readBody(url, () => response.blob());
+	}
 
-  async #request(url: string, { signal }: HttpRequestOptions = {}): Promise<Response> {
-    let response: Response;
-    try {
-      response = await this.#fetch(this.#resolveUrl(url), { signal, credentials: 'omit' });
-    } catch (error) {
-      throw this.#toAppError(url, error);
-    }
-    if (!response.ok) {
-      throw new AppError('httpStatus', `HTTP ${response.status} for ${url}`, { status: response.status, host: hostOf(url) });
-    }
-    return response;
-  }
+	async #request(url: string, {signal}: HttpRequestOptions = {}): Promise<Response> {
+		let response: Response;
+		try {
+			response = await this.#fetch(this.#resolveUrl(url), {signal, credentials: 'omit'});
+		} catch (error) {
+			throw this.#toAppError(url, error);
+		}
+		if (!response.ok) {
+			throw new AppError('httpStatus', `HTTP ${response.status} for ${url}`, {
+				status: response.status,
+				host: hostOf(url)
+			});
+		}
+		return response;
+	}
 
-  async #readBody<T>(url: string, read: () => Promise<T>): Promise<T> {
-    try {
-      return await read();
-    } catch (error) {
-      throw this.#toAppError(url, error);
-    }
-  }
+	async #readBody<T>(url: string, read: () => Promise<T>): Promise<T> {
+		try {
+			return await read();
+		} catch (error) {
+			throw this.#toAppError(url, error);
+		}
+	}
 
-  #toAppError(url: string, error: unknown): AppError {
-    if (isAbortError(error)) return new AppError('aborted', `Request aborted: ${url}`, {}, { cause: error });
-    return new AppError('network', `Request failed: ${url}`, { host: hostOf(url) }, { cause: error });
-  }
+	#toAppError(url: string, error: unknown): AppError {
+		if (isAbortError(error)) return new AppError('aborted', `Request aborted: ${url}`, {}, {cause: error});
+		return new AppError('network', `Request failed: ${url}`, {host: hostOf(url)}, {cause: error});
+	}
 }

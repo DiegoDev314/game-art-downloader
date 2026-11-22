@@ -1,122 +1,122 @@
 .results {
-  display: grid;
-  gap: var(--space-6);
+	display: grid;
+	gap: var(--space-6);
 }
 
 .header {
-  display: grid;
-  gap: var(--space-2);
+	display: grid;
+	gap: var(--space-2);
 }
 
 .title {
-  font-size: var(--text-xl);
-  font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+	font-size: var(--text-xl);
+	font-weight: 800;
+	line-height: 1.2;
+	letter-spacing: -0.01em;
 }
 
 .meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  color: var(--color-ink-muted);
-  font-size: var(--text-sm);
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2) var(--space-4);
+	color: var(--color-ink-muted);
+	font-size: var(--text-sm);
 }
 
 .meta a {
-  font-weight: 600;
+	font-weight: 600;
 }
 
 .sections {
-  display: grid;
-  gap: var(--space-7);
+	display: grid;
+	gap: var(--space-7);
 }
 
 .duplicates {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-2);
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: var(--space-2);
 }
 
 /* Looks like the other links of the line, but it toggles a view instead of navigating. */
 .linkButton {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-accent);
-  text-underline-offset: 0.18em;
-  font: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  cursor: pointer;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--color-accent);
+	text-underline-offset: 0.18em;
+	font: inherit;
+	font-weight: 600;
+	text-decoration: underline;
+	cursor: pointer;
 }
 
 .related {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  color: var(--color-ink-muted);
-  font-size: var(--text-sm);
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2) var(--space-3);
+	color: var(--color-ink-muted);
+	font-size: var(--text-sm);
 }
 
 /* Information, not an error: the result is fine, but may be incomplete. */
 .notice {
-  max-width: 48rem;
-  padding: var(--space-3) var(--space-4);
-  border-left: 4px solid var(--color-accent);
-  border-radius: var(--radius-control);
-  background: var(--color-accent-soft);
-  font-size: var(--text-sm);
+	max-width: 48rem;
+	padding: var(--space-3) var(--space-4);
+	border-left: 4px solid var(--color-accent);
+	border-radius: var(--radius-control);
+	background: var(--color-accent-soft);
+	font-size: var(--text-sm);
 }
 
 .notice a {
-  font-weight: 600;
+	font-weight: 600;
 }
 
 .body {
-  display: grid;
+	display: grid;
 }
 
 /* An open index on a wide screen gets its own column beside the gallery. */
 .bodyWithIndex {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 15rem;
-  grid-template-areas: 'sections index';
-  gap: var(--space-5);
-  align-items: start;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 15rem;
+	grid-template-areas: 'sections index';
+	gap: var(--space-5);
+	align-items: start;
 }
 
 .bodyWithIndex > .indexColumn {
-  grid-area: index;
-  align-self: stretch;
+	grid-area: index;
+	align-self: stretch;
 }
 
 .bodyWithIndex > .sections {
-  grid-area: sections;
+	grid-area: sections;
 }
 
 /* The result comes from an archived copy of the page: its date matters to the user. */
 .snapshot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
-  width: fit-content;
-  max-width: 100%;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-control);
-  color: var(--color-ink-muted);
-  font-size: var(--text-sm);
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-1) var(--space-3);
+	width: fit-content;
+	max-width: 100%;
+	padding: var(--space-2) var(--space-3);
+	border: 1px solid var(--color-line);
+	border-radius: var(--radius-control);
+	color: var(--color-ink-muted);
+	font-size: var(--text-sm);
 }
 
 .snapshot > svg {
-  flex: none;
-  color: var(--color-accent);
+	flex: none;
+	color: var(--color-accent);
 }
 
 .snapshot a {
-  font-weight: 600;
+	font-weight: 600;
 }

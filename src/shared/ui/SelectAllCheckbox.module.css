@@ -1,62 +1,61 @@
 /* A comfortable target (2.25 rem, like the small buttons) around a mark the size of the image checks. */
 .box {
-  display: inline-grid;
-  place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: var(--radius-control);
-  cursor: pointer;
+	display: inline-grid;
+	place-items: center;
+	width: 2.25rem;
+	height: 2.25rem;
+	border-radius: var(--radius-control);
+	cursor: pointer;
 }
 
 .box:hover {
-  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+	background: color-mix(in srgb, var(--color-ink) 8%, transparent);
 }
 
 .box:has(input:disabled) {
-  cursor: not-allowed;
-  opacity: 0.55;
+	cursor: not-allowed;
+	opacity: 0.55;
 }
 
 .box:has(input:focus-visible) {
-  outline: 3px solid var(--color-accent);
-  outline-offset: 1px;
+	outline: 3px solid var(--color-accent);
+	outline-offset: 1px;
 }
 
 /* Same shape and colours as the check mark of each image. */
 .mark {
-  display: grid;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border: 2px solid var(--color-line-strong);
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--color-accent-ink);
-  transition:
-    background-color 120ms ease,
-    border-color 120ms ease;
+	display: grid;
+	place-items: center;
+	width: 1.5rem;
+	height: 1.5rem;
+	border: 2px solid var(--color-line-strong);
+	border-radius: var(--radius-pill);
+	background: transparent;
+	color: var(--color-accent-ink);
+	transition: background-color 120ms ease,
+	border-color 120ms ease;
 }
 
 .box:hover .mark {
-  border-color: var(--color-ink-muted);
+	border-color: var(--color-ink-muted);
 }
 
 .mark.filled {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
+	border-color: var(--color-accent);
+	background: var(--color-accent);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mark {
-    transition: none;
-  }
+	.mark {
+		transition: none;
+	}
 }
 
 /* With visible text (e.g. "Game 33/33"), the whole row is the target. */
 .withText {
-  display: inline-flex;
-  gap: var(--space-2);
-  width: auto;
-  padding: 0 var(--space-2) 0 calc(var(--space-2) - 0.125rem);
-  font-weight: 600;
+	display: inline-flex;
+	gap: var(--space-2);
+	width: auto;
+	padding: 0 var(--space-2) 0 calc(var(--space-2) - 0.125rem);
+	font-weight: 600;
 }

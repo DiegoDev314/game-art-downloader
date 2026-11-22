@@ -1,6 +1,6 @@
-import type { ImageProvider, ProviderDescriptor } from '../core/ports/ImageProvider.ts';
-import { PlayStationStoreProvider } from './playstation/PlayStationStoreProvider.ts';
-import { PlayStationWebsiteProvider } from './playstation/PlayStationWebsiteProvider.ts';
+import type {ImageProvider, ProviderDescriptor} from '../core/ports/ImageProvider.ts';
+import {PlayStationStoreProvider} from './playstation/PlayStationStoreProvider.ts';
+import {PlayStationWebsiteProvider} from './playstation/PlayStationWebsiteProvider.ts';
 
 /**
  * Every supported website, in priority order. **This is the extension point of the app.**
@@ -20,5 +20,5 @@ export const imageProviders: readonly ImageProvider[] = [new PlayStationStorePro
  * @param providers - Provider descriptors, usually {@link imageProviders}.
  */
 export function collectProxyHosts(providers: readonly ProviderDescriptor[]): string[] {
-  return [...new Set(providers.flatMap(({ pageHosts, assetHosts }) => [...pageHosts, ...assetHosts]))];
+	return [...new Set(providers.flatMap(({pageHosts, assetHosts}) => [...pageHosts, ...assetHosts]))];
 }

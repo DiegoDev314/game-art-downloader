@@ -14,6 +14,6 @@ export type MessageValues = Readonly<Record<string, string | number>>;
  * language changes (e.g. a notification that is already on screen).
  */
 export interface TranslatableText {
-  readonly id: MessageId;
-  readonly values?: MessageValues;
+	readonly id: MessageId;
+	readonly values?: MessageValues;
 }

@@ -1,4 +1,4 @@
-import { AppError } from '../domain/AppError.ts';
+import {AppError} from '../domain/AppError.ts';
 
 const PROTOCOL_PATTERN = /^[a-z][a-z\d+.-]*:\/\//i;
 
@@ -10,25 +10,25 @@ const PROTOCOL_PATTERN = /^[a-z][a-z\d+.-]*:\/\//i;
  * @throws {AppError} `invalidUrl` when the input is not a web address.
  */
 export function parseUserUrl(input: string): URL {
-  const trimmed = input.trim();
-  if (trimmed === '') throw new AppError('invalidUrl', 'Empty URL');
+	const trimmed = input.trim();
+	if (trimmed === '') throw new AppError('invalidUrl', 'Empty URL');
 
-  const candidate = PROTOCOL_PATTERN.test(trimmed) ? trimmed : `https://${trimmed}`;
-  let url: URL;
-  try {
-    url = new URL(candidate);
-  } catch (error) {
-    throw new AppError('invalidUrl', `Malformed URL: ${trimmed}`, {}, { cause: error });
-  }
+	const candidate = PROTOCOL_PATTERN.test(trimmed) ? trimmed : `https://${trimmed}`;
+	let url: URL;
+	try {
+		url = new URL(candidate);
+	} catch (error) {
+		throw new AppError('invalidUrl', `Malformed URL: ${trimmed}`, {}, {cause: error});
+	}
 
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') {
-    throw new AppError('invalidUrl', `Unsupported protocol: ${url.protocol}`);
-  }
-  if (!url.hostname.includes('.')) {
-    throw new AppError('invalidUrl', `Not a public host name: ${url.hostname}`);
-  }
-  url.protocol = 'https:';
-  return url;
+	if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+		throw new AppError('invalidUrl', `Unsupported protocol: ${url.protocol}`);
+	}
+	if (!url.hostname.includes('.')) {
+		throw new AppError('invalidUrl', `Not a public host name: ${url.hostname}`);
+	}
+	url.protocol = 'https:';
+	return url;
 }
 
 /**
@@ -36,8 +36,8 @@ export function parseUserUrl(input: string): URL {
  * @example stripQueryAndHash('https://a.com/b.png?w=10#x') // 'https://a.com/b.png'
  */
 export function stripQueryAndHash(url: string): string {
-  const index = url.search(/[?#]/);
-  return index === -1 ? url : url.slice(0, index);
+	const index = url.search(/[?#]/);
+	return index === -1 ? url : url.slice(0, index);
 }
 
 /**
@@ -45,11 +45,11 @@ export function stripQueryAndHash(url: string): string {
  * @param url - Absolute URL.
  */
 export function hostOf(url: string): string | undefined {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return undefined;
-  }
+	try {
+		return new URL(url).hostname;
+	} catch {
+		return undefined;
+	}
 }
 
 /**
@@ -57,8 +57,8 @@ export function hostOf(url: string): string | undefined {
  * @example fileNameWithoutExtension('https://a.com/x/photo.final.jpg?w=1') // 'photo.final'
  */
 export function fileNameWithoutExtension(url: string): string {
-  const path = stripQueryAndHash(url);
-  const segment = path.slice(path.lastIndexOf('/') + 1);
-  const dot = segment.lastIndexOf('.');
-  return dot > 0 ? segment.slice(0, dot) : segment;
+	const path = stripQueryAndHash(url);
+	const segment = path.slice(path.lastIndexOf('/') + 1);
+	const dot = segment.lastIndexOf('.');
+	return dot > 0 ? segment.slice(0, dot) : segment;
 }

@@ -1,80 +1,85 @@
-import { describe, expect, it } from 'vitest';
-import { FakeHttpClient, InMemoryArchiveWriter, RecordingFileSaver, makeAsset } from '../../testing/fakes.ts';
-import { AppError } from '../domain/AppError.ts';
-import { CategoryFolderNamingStrategy } from '../naming/CategoryFolderNamingStrategy.ts';
-import { AssetDownloader } from './AssetDownloader.ts';
-import { SOURCE_LIST_FILE_NAME, ZipExportService, type ExportProgress } from './ZipExportService.ts';
+import {describe, expect, it} from 'vitest';
+import {FakeHttpClient, InMemoryArchiveWriter, makeAsset, RecordingFileSaver} from '../../testing/fakes.ts';
+import {AppError} from '../domain/AppError.ts';
+import {CategoryFolderNamingStrategy} from '../naming/CategoryFolderNamingStrategy.ts';
+import {AssetDownloader} from './AssetDownloader.ts';
+import {type ExportProgress, SOURCE_LIST_FILE_NAME, ZipExportService} from './ZipExportService.ts';
 
-const png = (bytes: number) => new Blob([new Uint8Array(bytes)], { type: 'image/png' });
-const jpeg = (bytes: number) => new Blob([new Uint8Array(bytes)], { type: 'image/jpeg' });
+const png = (bytes: number) => new Blob([new Uint8Array(bytes)], {type: 'image/png'});
+const jpeg = (bytes: number) => new Blob([new Uint8Array(bytes)], {type: 'image/jpeg'});
 
-const cover = makeAsset({ id: 'https://cdn.example.com/cover', category: 'cover', variant: 'square', fileStem: 'cover-square-01' });
-const shot = makeAsset({ id: 'https://cdn.example.com/shot.jpg', category: 'screenshot', fileStem: 'screenshot-01' });
-const logo = makeAsset({ id: 'https://cdn.example.com/logo', category: 'logo', fileStem: 'logo-01' });
+const cover = makeAsset({
+	id: 'https://cdn.example.com/cover',
+	category: 'cover',
+	variant: 'square',
+	fileStem: 'cover-square-01'
+});
+const shot = makeAsset({id: 'https://cdn.example.com/shot.jpg', category: 'screenshot', fileStem: 'screenshot-01'});
+const logo = makeAsset({id: 'https://cdn.example.com/logo', category: 'logo', fileStem: 'logo-01'});
 
 function setup(responses: ConstructorParameters<typeof FakeHttpClient>[0]) {
-  const archive = new InMemoryArchiveWriter();
-  const saver = new RecordingFileSaver();
-  const service = new ZipExportService({
-    downloader: new AssetDownloader({ http: new FakeHttpClient(responses) }),
-    naming: new CategoryFolderNamingStrategy(),
-    createArchive: () => archive,
-    saver,
-  });
-  return { archive, saver, service };
+	const archive = new InMemoryArchiveWriter();
+	const saver = new RecordingFileSaver();
+	const service = new ZipExportService({
+		downloader: new AssetDownloader({http: new FakeHttpClient(responses)}),
+		naming: new CategoryFolderNamingStrategy(),
+		createArchive: () => archive,
+		saver,
+	});
+	return {archive, saver, service};
 }
 
 describe('ZipExportService', () => {
-  it('packs the images in display order with their real extension and saves the archive', async () => {
-    const { archive, saver, service } = setup({ [cover.downloadUrl]: png(10), [shot.downloadUrl]: jpeg(20) });
-    const progress: ExportProgress[] = [];
+	it('packs the images in display order with their real extension and saves the archive', async () => {
+		const {archive, saver, service} = setup({[cover.downloadUrl]: png(10), [shot.downloadUrl]: jpeg(20)});
+		const progress: ExportProgress[] = [];
 
-    const report = await service.export([cover, shot], {
-      title: 'Game X',
-      sourcePageUrl: 'https://games.example.com/game/1',
-      includeSourceList: true,
-      onProgress: (value) => progress.push(value),
-    });
+		const report = await service.export([cover, shot], {
+			title: 'Game X',
+			sourcePageUrl: 'https://games.example.com/game/1',
+			includeSourceList: true,
+			onProgress: (value) => progress.push(value),
+		});
 
-    expect([...archive.files.keys()]).toEqual(['covers/cover-square-01.png', 'screenshots/screenshot-01.jpg', SOURCE_LIST_FILE_NAME]);
-    expect(report).toEqual({ fileName: 'Game X.zip', savedCount: 2, failures: [], bytes: 30 });
-    expect(saver.saved.map(({ fileName }) => fileName)).toEqual(['Game X.zip']);
-    expect(progress.at(0)).toMatchObject({ phase: 'downloading', completed: 0, total: 2 });
-    expect(progress.at(-1)).toMatchObject({ phase: 'packing', completed: 2, failed: 0, bytes: 30 });
+		expect([...archive.files.keys()]).toEqual(['covers/cover-square-01.png', 'screenshots/screenshot-01.jpg', SOURCE_LIST_FILE_NAME]);
+		expect(report).toEqual({fileName: 'Game X.zip', savedCount: 2, failures: [], bytes: 30});
+		expect(saver.saved.map(({fileName}) => fileName)).toEqual(['Game X.zip']);
+		expect(progress.at(0)).toMatchObject({phase: 'downloading', completed: 0, total: 2});
+		expect(progress.at(-1)).toMatchObject({phase: 'packing', completed: 2, failed: 0, bytes: 30});
 
-    const sources = new TextDecoder().decode(archive.files.get(SOURCE_LIST_FILE_NAME));
-    expect(sources).toContain('# Page: https://games.example.com/game/1');
-    expect(sources).toContain(`covers/cover-square-01.png\t${cover.downloadUrl}`);
-  });
+		const sources = new TextDecoder().decode(archive.files.get(SOURCE_LIST_FILE_NAME));
+		expect(sources).toContain('# Page: https://games.example.com/game/1');
+		expect(sources).toContain(`covers/cover-square-01.png\t${cover.downloadUrl}`);
+	});
 
-  it('skips images that fail and reports them', async () => {
-    const { archive, service } = setup({
-      [cover.downloadUrl]: png(10),
-      [shot.downloadUrl]: new AppError('httpStatus', 'Gone', { status: 410 }),
-      [logo.downloadUrl]: new Blob(['<html lang="en">'], { type: 'text/html' }),
-    });
-    const report = await service.export([cover, shot, logo], { title: null });
-    expect([...archive.files.keys()]).toEqual(['covers/cover-square-01.png']);
-    expect(report.fileName).toBe('game-images.zip');
-    expect(report.failures.map(({ asset, error }) => `${asset.fileStem}:${error.code}`)).toEqual([
-      'screenshot-01:httpStatus',
-      'logo-01:invalidContent',
-    ]);
-  });
+	it('skips images that fail and reports them', async () => {
+		const {archive, service} = setup({
+			[cover.downloadUrl]: png(10),
+			[shot.downloadUrl]: new AppError('httpStatus', 'Gone', {status: 410}),
+			[logo.downloadUrl]: new Blob(['<html lang="en">'], {type: 'text/html'}),
+		});
+		const report = await service.export([cover, shot, logo], {title: null});
+		expect([...archive.files.keys()]).toEqual(['covers/cover-square-01.png']);
+		expect(report.fileName).toBe('game-images.zip');
+		expect(report.failures.map(({asset, error}) => `${asset.fileStem}:${error.code}`)).toEqual([
+			'screenshot-01:httpStatus',
+			'logo-01:invalidContent',
+		]);
+	});
 
-  it('fails without saving anything when no image can be downloaded', async () => {
-    const { saver, service } = setup({});
-    await expect(service.export([cover], { title: 'Game X' })).rejects.toMatchObject({ code: 'exportFailed' });
-    expect(saver.saved).toHaveLength(0);
-  });
+	it('fails without saving anything when no image can be downloaded', async () => {
+		const {saver, service} = setup({});
+		await expect(service.export([cover], {title: 'Game X'})).rejects.toMatchObject({code: 'exportFailed'});
+		expect(saver.saved).toHaveLength(0);
+	});
 
-  it('stops when aborted', async () => {
-    const { saver, service } = setup({ [cover.downloadUrl]: png(1) });
-    const controller = new AbortController();
-    controller.abort();
-    await expect(service.export([cover], { title: 'Game X', signal: controller.signal })).rejects.toMatchObject({
-      name: 'AbortError',
-    });
-    expect(saver.saved).toHaveLength(0);
-  });
+	it('stops when aborted', async () => {
+		const {saver, service} = setup({[cover.downloadUrl]: png(1)});
+		const controller = new AbortController();
+		controller.abort();
+		await expect(service.export([cover], {title: 'Game X', signal: controller.signal})).rejects.toMatchObject({
+			name: 'AbortError',
+		});
+		expect(saver.saved).toHaveLength(0);
+	});
 });
