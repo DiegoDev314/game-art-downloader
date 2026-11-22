@@ -38,6 +38,11 @@ const ptBR: Messages = {
   'results.count': '{count, plural, one {# imagem} other {# imagens}}',
   'results.source': 'Encontradas em {provider}',
   'results.openPage': 'Abrir página',
+  'results.analyzing': 'Verificando resoluções e duplicatas… {done} de {total}',
+  'results.duplicatesHidden': '{count, plural, one {# duplicata oculta} other {# duplicatas ocultas}}',
+  'results.duplicatesShown': '{count, plural, one {# duplicata visível} other {# duplicatas visíveis}}',
+  'results.showDuplicates': 'Mostrar',
+  'results.hideDuplicates': 'Ocultar',
   'results.untitled': 'Jogo sem título',
 
   'category.cover': 'Capas',
@@ -64,8 +69,13 @@ const ptBR: Messages = {
 
   'section.selectAll': 'Selecionar todas',
   'section.deselectAll': 'Desmarcar todas',
+  'section.addOn': 'DLC',
+  'section.duplicates.show': 'Mostrar {reasons}',
+  'section.duplicates.hide': 'Ocultar {reasons}',
+  'section.duplicates.onlyHidden': 'Todas as imagens desta seção são duplicatas ocultas.',
 
   'image.numbered': '{name} {index}',
+  'image.addOnLabel': '{addOn} · {name}',
   'image.select': 'Incluir {name} no ZIP',
   'image.preview': 'Ampliar',
   'image.open': 'Abrir original',
@@ -73,6 +83,12 @@ const ptBR: Messages = {
   'image.copied': 'Link copiado',
   'image.download': 'Baixar',
   'image.unavailable': 'Prévia indisponível',
+  'image.resolution': '{width} × {height}',
+  'image.duplicate': 'Duplicata',
+  'image.duplicateOf.identical': 'Cópia idêntica de “{name}”',
+  'image.duplicateOf.lowerResolution': 'Cópia de “{name}” em resolução menor: {size} em vez de {keptSize}',
+  'duplicate.identical': '{count, plural, one {# cópia idêntica} other {# cópias idênticas}}',
+  'duplicate.lowerResolution': '{count, plural, one {# cópia em resolução menor} other {# cópias em resolução menor}}',
 
   'preview.close': 'Fechar',
   'preview.previous': 'Anterior',

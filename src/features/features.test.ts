@@ -4,6 +4,8 @@ import { makeAsset } from '../testing/fakes.ts';
 import { estimateAspectRatio, clampAspectRatio } from './gallery/aspectRatio.ts';
 import { buildAssetLabels } from './gallery/assetLabels.ts';
 import { defaultSelection, selectionReducer } from './gallery/selection.ts';
+import { buildSections } from './gallery/sections.ts';
+import { sortImagesByGroup } from '../core/domain/ImageAsset.ts';
 import { initialSearchState, searchReducer } from './search/searchReducer.ts';
 
 describe('selectionReducer', () => {
@@ -72,5 +74,39 @@ describe('searchReducer', () => {
   it('ignores cancellations when nothing is running', () => {
     const error = { status: 'error', error: new AppError('unknown') } as const;
     expect(searchReducer(error, { type: 'cancelled' })).toBe(error);
+  });
+});
+
+describe('gallery sections', () => {
+  const expansion = { id: 'ADD1', name: 'Expansion' };
+  const costume = { id: 'ADD2', name: 'Costume' };
+  const assets = [
+    makeAsset({ id: 'shot', category: 'screenshot' }),
+    makeAsset({ id: 'cover', category: 'cover' }),
+    makeAsset({ id: 'costume', category: 'cover', addOn: costume }),
+    makeAsset({ id: 'expansion', category: 'cover', addOn: expansion }),
+    makeAsset({ id: 'copy', category: 'logo' }),
+  ];
+
+  it('lists the categories of the game, then one section per add-on, keeping sections that only have copies', () => {
+    const copies = new Map([['copy', { keptId: 'cover', reason: 'identical' as const }]]);
+    const sections = buildSections(assets, assets.filter(({ id }) => id !== 'copy'), copies);
+    expect(sections.map(({ key, assets: visible, copies: hidden }) => [key, visible.map(({ id }) => id), hidden.map(({ id }) => id)])).toEqual([
+      ['cover', ['cover'], []],
+      ['screenshot', ['shot'], []],
+      ['logo', [], ['copy']],
+      ['addOn:ADD2', ['costume'], []],
+      ['addOn:ADD1', ['expansion'], []],
+    ]);
+  });
+
+  it('sorts the game before its add-ons and numbers labels per add-on', () => {
+    expect(sortImagesByGroup(assets).map(({ id }) => id)).toEqual(['cover', 'shot', 'copy', 'costume', 'expansion']);
+    const labels = buildAssetLabels(
+      [makeAsset({ id: 'a', category: 'cover' }), makeAsset({ id: 'b', category: 'cover', addOn: expansion }), makeAsset({ id: 'c', category: 'cover', addOn: expansion })],
+      () => 'Cover',
+      (name, index) => `${name} ${index}`,
+    );
+    expect([...labels.values()]).toEqual(['Cover', 'Cover 1', 'Cover 2']);
   });
 });

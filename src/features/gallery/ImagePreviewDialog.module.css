@@ -47,6 +47,7 @@
   text-overflow: ellipsis;
 }
 
+.resolution,
 .position {
   color: #a9b1c0;
   font-size: var(--text-sm);
@@ -262,4 +263,25 @@
 .dialog .zoomLevel {
   min-width: 4.5rem;
   font-variant-numeric: tabular-nums;
+}
+
+.titleGroup {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.duplicateNote {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  overflow: hidden;
+  color: #c9d1ff;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.duplicateNote > svg {
+  flex: none;
 }

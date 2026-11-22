@@ -39,6 +39,11 @@ const frFR: Messages = {
   'results.count': '{count, plural, one {# image} other {# images}}',
   'results.source': 'Trouvées sur {provider}',
   'results.openPage': 'Ouvrir la page',
+  'results.analyzing': 'Vérification des résolutions et des doublons… {done} sur {total}',
+  'results.duplicatesHidden': '{count, plural, one {# doublon masqué} other {# doublons masqués}}',
+  'results.duplicatesShown': '{count, plural, one {# doublon affiché} other {# doublons affichés}}',
+  'results.showDuplicates': 'Afficher',
+  'results.hideDuplicates': 'Masquer',
   'results.untitled': 'Jeu sans titre',
 
   'category.cover': 'Jaquettes',
@@ -65,8 +70,13 @@ const frFR: Messages = {
 
   'section.selectAll': 'Tout sélectionner',
   'section.deselectAll': 'Tout désélectionner',
+  'section.addOn': 'DLC',
+  'section.duplicates.show': 'Afficher : {reasons}',
+  'section.duplicates.hide': 'Masquer : {reasons}',
+  'section.duplicates.onlyHidden': 'Toutes les images de cette section sont des doublons masqués.',
 
   'image.numbered': '{name} {index}',
+  'image.addOnLabel': '{addOn} · {name}',
   'image.select': 'Inclure {name} dans le ZIP',
   'image.preview': 'Agrandir',
   'image.open': 'Ouvrir l’original',
@@ -74,6 +84,12 @@ const frFR: Messages = {
   'image.copied': 'Lien copié',
   'image.download': 'Télécharger',
   'image.unavailable': 'Aperçu indisponible',
+  'image.resolution': '{width} × {height}',
+  'image.duplicate': 'Doublon',
+  'image.duplicateOf.identical': 'Copie identique de « {name} »',
+  'image.duplicateOf.lowerResolution': 'Copie de « {name} » en résolution inférieure : {size} au lieu de {keptSize}',
+  'duplicate.identical': '{count, plural, one {# copie identique} other {# copies identiques}}',
+  'duplicate.lowerResolution': '{count, plural, one {# copie en résolution inférieure} other {# copies en résolution inférieure}}',
 
   'preview.close': 'Fermer',
   'preview.previous': 'Précédente',

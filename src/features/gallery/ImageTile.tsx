@@ -1,10 +1,13 @@
 import { useState, type CSSProperties } from 'react';
 import type { ImageAsset } from '../../core/domain/ImageAsset.ts';
+import type { ImageDimensions } from '../../core/domain/ImageInspection.ts';
+import type { DuplicateReason } from '../../core/services/ImageAnalysisService.ts';
 import { useTranslation } from '../../i18n/useTranslation.ts';
 import { classNames } from '../../shared/ui/classNames.ts';
 import { IconCheck, IconDownload, IconEnlarge } from '../../shared/ui/icons.tsx';
 import { Spinner } from '../../shared/ui/Spinner.tsx';
 import { clampAspectRatio, estimateAspectRatio } from './aspectRatio.ts';
+import { DuplicateIcon } from './DuplicateIcon.tsx';
 import styles from './ImageTile.module.css';
 
 /** Props of {@link ImageTile}. */
@@ -12,6 +15,10 @@ export interface ImageTileProps {
   readonly asset: ImageAsset;
   /** Readable name, e.g. "Screenshot 3". */
   readonly label: string;
+  /** Real size of the original file, once it is known. */
+  readonly dimensions?: ImageDimensions;
+  /** Set for a copy of another image (shown only when the user shows duplicates): why it is a copy. */
+  readonly duplicate?: { readonly reason: DuplicateReason; readonly description: string };
   readonly isSelected: boolean;
   readonly isDownloading: boolean;
   readonly onToggle: (asset: ImageAsset) => void;
@@ -28,7 +35,7 @@ const TILE_SIZES = '(max-width: 40rem) 50vw, 360px';
  * Clicking the picture toggles whether it goes into the ZIP; excluded images fade back.
  * The tile grows in proportion to its aspect ratio, which justifies each row of the grid.
  */
-export function ImageTile({ asset, label, isSelected, isDownloading, onToggle, onPreview, onDownload }: ImageTileProps) {
+export function ImageTile({ asset, label, dimensions, duplicate, isSelected, isDownloading, onToggle, onPreview, onDownload }: ImageTileProps) {
   const { t } = useTranslation();
   const [ratio, setRatio] = useState(() => estimateAspectRatio(asset));
   const [hasFailed, setHasFailed] = useState(false);
@@ -55,6 +62,12 @@ export function ImageTile({ asset, label, isSelected, isDownloading, onToggle, o
           onError={() => setHasFailed(true)}
         />
         {hasFailed && <span className={styles.unavailable}>{t('image.unavailable')}</span>}
+        {duplicate && (
+          <span className={styles.duplicateBadge} title={duplicate.description}>
+            <DuplicateIcon reasons={[duplicate.reason]} width={14} height={14} />
+            {t('image.duplicate')}
+          </span>
+        )}
 
         <label className={styles.selectArea}>
           <input
@@ -91,8 +104,14 @@ export function ImageTile({ asset, label, isSelected, isDownloading, onToggle, o
           </button>
         </div>
       </div>
-      <p className={styles.caption} title={asset.altText ?? label}>
-        {label}
+      <p className={styles.caption} title={duplicate?.description ?? asset.altText ?? label}>
+        <span className={styles.label}>{label}</span>
+        {duplicate && <span className="visually-hidden">{duplicate.description}</span>}
+        {dimensions && (
+          <span className={styles.resolution}>
+            {t('image.resolution', { width: String(dimensions.width), height: String(dimensions.height) })}
+          </span>
+        )}
       </p>
     </li>
   );

@@ -31,3 +31,23 @@
   display: grid;
   gap: var(--space-7);
 }
+
+.duplicates {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+/* Looks like the other links of the line, but it toggles a view instead of navigating. */
+.linkButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  text-underline-offset: 0.18em;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}

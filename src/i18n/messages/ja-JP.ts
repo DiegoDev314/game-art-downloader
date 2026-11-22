@@ -38,6 +38,11 @@ const jaJP: Messages = {
   'results.count': '{count, plural, other {#枚の画像}}',
   'results.source': '{provider} で見つかりました',
   'results.openPage': 'ページを開く',
+  'results.analyzing': '解像度と重複を確認中… {done} / {total}',
+  'results.duplicatesHidden': '{count, plural, other {#件の重複を非表示}}',
+  'results.duplicatesShown': '{count, plural, other {#件の重複を表示中}}',
+  'results.showDuplicates': '表示',
+  'results.hideDuplicates': '非表示',
   'results.untitled': 'タイトル不明のゲーム',
 
   'category.cover': 'カバー',
@@ -64,8 +69,13 @@ const jaJP: Messages = {
 
   'section.selectAll': 'すべて選択',
   'section.deselectAll': '選択を解除',
+  'section.addOn': 'DLC',
+  'section.duplicates.show': '{reasons}を表示',
+  'section.duplicates.hide': '{reasons}を非表示',
+  'section.duplicates.onlyHidden': 'このセクションの画像はすべて非表示の重複です。',
 
   'image.numbered': '{name} {index}',
+  'image.addOnLabel': '{addOn} · {name}',
   'image.select': '{name}をZIPに含める',
   'image.preview': '拡大表示',
   'image.open': '元画像を開く',
@@ -73,6 +83,12 @@ const jaJP: Messages = {
   'image.copied': 'コピーしました',
   'image.download': 'ダウンロード',
   'image.unavailable': 'プレビューを表示できません',
+  'image.resolution': '{width} × {height}',
+  'image.duplicate': '重複',
+  'image.duplicateOf.identical': '「{name}」と同一のコピー',
+  'image.duplicateOf.lowerResolution': '「{name}」の低解像度コピー：{keptSize}ではなく{size}',
+  'duplicate.identical': '{count, plural, other {同一のコピー#件}}',
+  'duplicate.lowerResolution': '{count, plural, other {低解像度のコピー#件}}',
 
   'preview.close': '閉じる',
   'preview.previous': '前へ',

@@ -39,6 +39,11 @@ const esES: Messages = {
   'results.count': '{count, plural, one {# imagen} other {# imágenes}}',
   'results.source': 'Encontradas en {provider}',
   'results.openPage': 'Abrir página',
+  'results.analyzing': 'Comprobando resoluciones y duplicados… {done} de {total}',
+  'results.duplicatesHidden': '{count, plural, one {# duplicado oculto} other {# duplicados ocultos}}',
+  'results.duplicatesShown': '{count, plural, one {# duplicado visible} other {# duplicados visibles}}',
+  'results.showDuplicates': 'Mostrar',
+  'results.hideDuplicates': 'Ocultar',
   'results.untitled': 'Juego sin título',
 
   'category.cover': 'Portadas',
@@ -65,8 +70,13 @@ const esES: Messages = {
 
   'section.selectAll': 'Seleccionar todas',
   'section.deselectAll': 'Deseleccionar todas',
+  'section.addOn': 'DLC',
+  'section.duplicates.show': 'Mostrar {reasons}',
+  'section.duplicates.hide': 'Ocultar {reasons}',
+  'section.duplicates.onlyHidden': 'Todas las imágenes de esta sección son duplicados ocultos.',
 
   'image.numbered': '{name} {index}',
+  'image.addOnLabel': '{addOn} · {name}',
   'image.select': 'Incluir {name} en el ZIP',
   'image.preview': 'Ampliar',
   'image.open': 'Abrir original',
@@ -74,6 +84,12 @@ const esES: Messages = {
   'image.copied': 'Enlace copiado',
   'image.download': 'Descargar',
   'image.unavailable': 'Vista previa no disponible',
+  'image.resolution': '{width} × {height}',
+  'image.duplicate': 'Duplicado',
+  'image.duplicateOf.identical': 'Copia idéntica de «{name}»',
+  'image.duplicateOf.lowerResolution': 'Copia de «{name}» a menor resolución: {size} en lugar de {keptSize}',
+  'duplicate.identical': '{count, plural, one {# copia idéntica} other {# copias idénticas}}',
+  'duplicate.lowerResolution': '{count, plural, one {# copia a menor resolución} other {# copias a menor resolución}}',
 
   'preview.close': 'Cerrar',
   'preview.previous': 'Anterior',

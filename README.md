@@ -8,6 +8,8 @@ ilustraciones y logotipos, en su resolución original y empaquetados en un ZIP.
 
 - Detecta automáticamente todas las imágenes de la página (no hay que guardarlas una a una).
 - Las clasifica por tipo y muestra cada una con sus proporciones reales.
+- Muestra la resolución real de cada original y oculta las copias de una misma imagen (aunque
+  tengan otro enlace, formato o resolución), conservando la de mayor resolución.
 - Permite elegir cuáles descargar, ampliarlas, copiar su enlace directo o descargarlas sueltas.
 - Incluye las imágenes de los DLC del juego, cada uno en su propia sección.
 - Genera un ZIP ordenado por carpetas (`covers/`, `screenshots/`, `dlc/<nombre del DLC>/`…) con un `sources.txt` opcional

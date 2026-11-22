@@ -1,9 +1,12 @@
 import { useEffect, useId, useRef, type KeyboardEvent } from 'react';
 import type { ImageAsset } from '../../core/domain/ImageAsset.ts';
+import type { ImageInspection } from '../../core/domain/ImageInspection.ts';
+import type { DuplicateReason } from '../../core/services/ImageAnalysisService.ts';
 import { useTranslation } from '../../i18n/useTranslation.ts';
 import { Button } from '../../shared/ui/Button.tsx';
 import { IconChevronLeft, IconChevronRight, IconClose, IconDownload, IconLink, IconOpen } from '../../shared/ui/icons.tsx';
 import { Spinner } from '../../shared/ui/Spinner.tsx';
+import { DuplicateIcon } from './DuplicateIcon.tsx';
 import { ZoomableImage } from './ZoomableImage.tsx';
 import styles from './ImagePreviewDialog.module.css';
 
@@ -14,6 +17,10 @@ export interface ImagePreviewDialogProps {
   /** Position of the asset to show, or `null` to keep the dialog closed. */
   readonly index: number | null;
   readonly labels: ReadonlyMap<string, string>;
+  /** Inspections received so far, keyed by asset id; used to show the real resolution. */
+  readonly inspections: ReadonlyMap<string, ImageInspection>;
+  /** Why the image is a copy of another one, or `undefined` when it is not a copy. */
+  readonly describeDuplicate?: (asset: ImageAsset) => { readonly reason: DuplicateReason; readonly description: string } | undefined;
   readonly isSelected: (asset: ImageAsset) => boolean;
   readonly isDownloading: (asset: ImageAsset) => boolean;
   readonly copiedId: string | null;
@@ -32,6 +39,8 @@ export function ImagePreviewDialog({
   assets,
   index,
   labels,
+  inspections,
+  describeDuplicate,
   isSelected,
   isDownloading,
   copiedId,
@@ -64,6 +73,8 @@ export function ImagePreviewDialog({
   };
 
   const label = asset ? (labels.get(asset.id) ?? asset.fileStem) : '';
+  const dimensions = asset ? inspections.get(asset.id)?.dimensions : undefined;
+  const duplicate = asset ? describeDuplicate?.(asset) : undefined;
 
   return (
     <dialog
@@ -80,9 +91,22 @@ export function ImagePreviewDialog({
       {asset && index !== null && (
         <div className={styles.layout}>
           <header className={styles.top}>
-            <p id={titleId} className={styles.title}>
-              {label}
-            </p>
+            <div className={styles.titleGroup}>
+              <p id={titleId} className={styles.title}>
+                {label}
+              </p>
+              {duplicate && (
+                <p className={styles.duplicateNote}>
+                  <DuplicateIcon reasons={[duplicate.reason]} width={16} height={16} />
+                  {duplicate.description}
+                </p>
+              )}
+            </div>
+            {dimensions && (
+              <p className={styles.resolution}>
+                {t('image.resolution', { width: String(dimensions.width), height: String(dimensions.height) })}
+              </p>
+            )}
             <p className={styles.position}>{t('preview.position', { current: index + 1, total: assets.length })}</p>
             <Button
               variant="ghost"
