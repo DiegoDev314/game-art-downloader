@@ -43,6 +43,17 @@ export interface DeduplicationResult {
   readonly duplicates: ReadonlyMap<string, DuplicateInfo>;
 }
 
+/**
+ * Orders of the images inside each section:
+ * - `aspectRatio`: from the widest to the narrowest picture (16:9, 4:3, 1:1, 2:3…);
+ * - `resolution`: from the most to the fewest pixels;
+ * - `page`: the order of the page.
+ */
+export const IMAGE_SORT_ORDERS = ['aspectRatio', 'resolution', 'page'] as const;
+
+/** One of {@link IMAGE_SORT_ORDERS}. */
+export type ImageSortOrder = (typeof IMAGE_SORT_ORDERS)[number];
+
 /** Parallel inspections: they only read small files, so a few more than the ZIP export. */
 export const DEFAULT_ANALYSIS_CONCURRENCY = 6;
 
@@ -120,23 +131,46 @@ export class ImageAnalysisService {
 
   /**
    * The images to show, in display order: every image that is not a copy, plus the copies
-   * that `isShown` accepts, sorted by aspect ratio inside each category (see
-   * {@link sortByAspectRatio}). File stems are numbered again, so the names follow the new
-   * order and stay unique and without gaps whatever is shown.
+   * that `isShown` accepts, sorted inside each section by `order` (see {@link sortImages}).
+   * File stems are numbered again, so the names follow the new order and stay unique and
+   * without gaps whatever is shown.
    * @param assets - Every image, in the order the provider found them.
    * @param inspections - Result of {@link analyze}; it gives the real sizes.
    * @param duplicates - Copies found by {@link deduplicate}.
    * @param isShown - Tells whether a copy must be shown.
+   * @param order - Order of the images inside each section. Defaults to `aspectRatio`.
    */
   arrange(
     assets: readonly ImageAsset[],
     inspections: ReadonlyMap<string, ImageInspection>,
     duplicates: ReadonlyMap<string, DuplicateInfo>,
     isShown: (asset: ImageAsset) => boolean,
+    order: ImageSortOrder = 'aspectRatio',
   ): readonly ImageAsset[] {
     const visible = assets.filter((asset) => !duplicates.has(asset.id) || isShown(asset));
-    return this.#naming.assignStems(sortByAspectRatio(visible, inspections));
+    return this.#naming.assignStems(sortImages(visible, inspections, order));
   }
+}
+
+/**
+ * Sorts images by group and category (see {@link sortImagesByGroup}) and, inside each category,
+ * by the chosen order. The sort is stable: equal images keep the order of the page, and images
+ * of unknown size go last in their category.
+ * @param assets - Images in the order they were found.
+ * @param inspections - Real sizes of the images.
+ * @param order - See {@link IMAGE_SORT_ORDERS}.
+ */
+export function sortImages(
+  assets: readonly ImageAsset[],
+  inspections: ReadonlyMap<string, ImageInspection>,
+  order: ImageSortOrder,
+): ImageAsset[] {
+  if (order === 'page') return sortImagesByGroup(assets);
+  if (order === 'resolution') {
+    const pixelsOf = (asset: ImageAsset): number => pixelCount(inspections.get(asset.id)?.dimensions);
+    return sortImagesByGroup(assets, (a, b) => pixelsOf(b) - pixelsOf(a));
+  }
+  return sortByAspectRatio(assets, inspections);
 }
 
 /**
@@ -194,7 +228,11 @@ function groupSamePictures(assets: readonly ImageAsset[], inspections: ReadonlyM
 /** Close fingerprints and, when both sizes are known, the same shape (a crop is not a copy). */
 function isSamePicture(a: ImageInspection, b: ImageInspection): boolean {
   if (!a.fingerprint || !b.fingerprint) return false;
-  if (fingerprintDistance(a.fingerprint, b.fingerprint) > DUPLICATE_MAX_DISTANCE) return false;
+  return fingerprintDistance(a.fingerprint, b.fingerprint) <= DUPLICATE_MAX_DISTANCE && haveSameShape(a, b);
+}
+
+/** Same aspect ratio when both sizes are known; images of unknown size are given the benefit of the doubt. */
+function haveSameShape(a: ImageInspection, b: ImageInspection): boolean {
   if (!a.dimensions || !b.dimensions) return true;
   const ratioA = a.dimensions.width / a.dimensions.height;
   const ratioB = b.dimensions.width / b.dimensions.height;
