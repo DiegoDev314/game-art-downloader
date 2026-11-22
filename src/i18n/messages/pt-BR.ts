@@ -118,6 +118,9 @@ const ptBR: Messages = {
 
   'footer.disclaimer':
     'Ferramenta não oficial, sem vínculo com a Sony Interactive Entertainment. As imagens pertencem aos seus respectivos proprietários.',
+  'results.addOnsLoading': 'Procurando DLC… {done} de {total}',
+  'results.addOnsSearching': 'Procurando DLC…',
+  'results.addOnsStop': 'Parar',
 };
 
 export default ptBR;

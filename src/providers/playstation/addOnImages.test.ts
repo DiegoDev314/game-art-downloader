@@ -126,3 +126,15 @@ describe('collectAddOnImages', () => {
     });
   });
 });
+
+describe('collectAddOnImages progress', () => {
+  it('reports every add-on page read', async () => {
+    const pageUrl = new URL(`https://store.playstation.com/ja-jp/product/${GAME_ID}`);
+    const progress: string[] = [];
+    await collectAddOnImages([addOnListCache], pageUrl, {
+      http: new FakeHttpClient(),
+      onRelatedProgress: ({ done, total }) => progress.push(`${done}/${total}`),
+    });
+    expect(progress).toEqual(['0/2', '1/2', '2/2']);
+  });
+});

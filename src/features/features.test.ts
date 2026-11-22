@@ -110,3 +110,22 @@ describe('gallery sections', () => {
     expect([...labels.values()]).toEqual(['Cover', 'Cover 1', 'Cover 2']);
   });
 });
+
+describe('progressive search', () => {
+  const partial = { providerId: 'p', providerName: 'P', sourceUrl: 'https://a.com/', title: 'Game', assets: [], notices: [], isComplete: false };
+
+  it('shows the partial result, tracks the add-on progress and keeps the images when stopped', () => {
+    const loading = searchReducer(initialSearchState, { type: 'started', host: 'a.com' });
+    const shown = searchReducer(loading, { type: 'partial', result: partial });
+    expect(shown).toEqual({ status: 'success', result: partial, related: null });
+    const progressing = searchReducer(shown, { type: 'progress', progress: { done: 2, total: 5 } });
+    expect(progressing).toMatchObject({ related: { done: 2, total: 5 } });
+    expect(searchReducer(progressing, { type: 'cancelled' })).toEqual({
+      status: 'success',
+      result: { ...partial, isComplete: true },
+      related: null,
+    });
+    const complete = { ...partial, isComplete: true };
+    expect(searchReducer(progressing, { type: 'succeeded', result: complete })).toEqual({ status: 'success', result: complete, related: null });
+  });
+});

@@ -28,12 +28,12 @@ const FALLBACK_LOCALE = 'en-us';
  * smaller. Only a cancellation is passed on.
  * @param documents - Parsed JSON scripts of the page the user asked for.
  * @param pageUrl - URL of that page; its locale (`/ja-jp/…`) is reused for the Store pages.
- * @param context - HTTP client and cancellation signal.
+ * @param context - HTTP client, cancellation signal and progress callback.
  */
 export async function collectAddOnImages(
   documents: readonly unknown[],
   pageUrl: URL,
-  { http, signal }: ExtractionContext,
+  { http, signal, onRelatedProgress }: ExtractionContext,
 ): Promise<DiscoveredImage[]> {
   const locale = localeOf(pageUrl);
   let addOns = findAddOnProducts(documents);
@@ -47,18 +47,25 @@ export async function collectAddOnImages(
     addOns = findAddOnProducts(productDocuments);
   }
 
+  let done = 0;
+  if (addOns.length > 0) onRelatedProgress?.({ done, total: addOns.length });
   const results = await mapSettledWithConcurrency(
     addOns,
     ADD_ON_CONCURRENCY,
     async (addOn) => {
-      const reference = toReference(addOn);
-      const addOnDocuments = await readStorePage(storeProductUrl(locale, addOn.productId), { http, signal });
-      const images = addOnDocuments ? storeMediaToImages(findProductMedia(addOnDocuments, addOn.productId)) : [];
-      const fallback =
-        images.length === 0 && addOn.boxArtUrl && isImageApiArtUrl(addOn.boxArtUrl)
-          ? [createImageApiImage(addOn.boxArtUrl, { category: 'cover', variant: 'square' })]
-          : [];
-      return [...images, ...fallback].map((image) => ({ ...image, addOn: reference }));
+      try {
+        const reference = toReference(addOn);
+        const addOnDocuments = await readStorePage(storeProductUrl(locale, addOn.productId), { http, signal });
+        const images = addOnDocuments ? storeMediaToImages(findProductMedia(addOnDocuments, addOn.productId)) : [];
+        const fallback =
+          images.length === 0 && addOn.boxArtUrl && isImageApiArtUrl(addOn.boxArtUrl)
+            ? [createImageApiImage(addOn.boxArtUrl, { category: 'cover', variant: 'square' })]
+            : [];
+        return [...images, ...fallback].map((image) => ({ ...image, addOn: reference }));
+      } finally {
+        done += 1;
+        if (!signal?.aborted) onRelatedProgress?.({ done, total: addOns.length });
+      }
     },
     signal,
   );

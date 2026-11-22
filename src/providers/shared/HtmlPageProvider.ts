@@ -8,8 +8,9 @@ import type { ExtractionContext, ImageProvider } from '../../core/ports/ImagePro
  * {@link extract} downloads the page and hands its HTML to {@link parse}, which subclasses
  * implement as a pure function; this keeps I/O out of the parsing logic and makes it easy
  * to test with fixtures. Pages that point to more images on other pages (for example the
- * add-ons of a game) can read them in {@link extractRelated}. Providers backed by an API can
- * implement `ImageProvider` directly.
+ * add-ons of a game) can read them in {@link extractRelated}: the images of the page itself
+ * are handed over first (`onPartialResult`), so the user does not wait for the other pages.
+ * Providers backed by an API can implement `ImageProvider` directly.
  */
 export abstract class HtmlPageProvider implements ImageProvider {
   abstract readonly id: string;
@@ -25,6 +26,7 @@ export abstract class HtmlPageProvider implements ImageProvider {
   async extract(url: URL, context: ExtractionContext): Promise<ProviderResult> {
     const html = await context.http.getText(this.pageUrl(url), { signal: context.signal });
     const result = this.parse(html, url);
+    context.onPartialResult?.(result);
     const related = await this.extractRelated(html, url, context);
     return related.length === 0 ? result : { ...result, images: [...result.images, ...related] };
   }
@@ -34,7 +36,7 @@ export abstract class HtmlPageProvider implements ImageProvider {
    * It must not throw for a missing or broken page: a smaller result is better than no result.
    * @param _html - Downloaded HTML document.
    * @param _url - URL of the page.
-   * @param _context - HTTP client and cancellation signal.
+   * @param _context - HTTP client, cancellation signal and progress callback.
    */
   protected extractRelated(_html: string, _url: URL, _context: ExtractionContext): Promise<DiscoveredImage[]> {
     return Promise.resolve([]);

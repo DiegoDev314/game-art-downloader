@@ -8,7 +8,7 @@ export interface ProviderResult {
   readonly images: readonly DiscoveredImage[];
 }
 
-/** Final, UI-ready outcome of an extraction. */
+/** UI-ready outcome of an extraction. */
 export interface ExtractionResult {
   /** Identifier of the provider that read the page. */
   readonly providerId: string;
@@ -18,6 +18,11 @@ export interface ExtractionResult {
   readonly sourceUrl: string;
   /** Game title, or `null` when the page does not expose one. */
   readonly title: string | null;
-  /** Images sorted by category, each one with a unique file stem. */
+  /** Images sorted by group and category, each one with a stable file stem. */
   readonly assets: readonly ImageAsset[];
+  /**
+   * `false` for the first, partial result: the images of the game itself, shown while the
+   * related images (add-ons) are still being found. `true` for the final result.
+   */
+  readonly isComplete: boolean;
 }
