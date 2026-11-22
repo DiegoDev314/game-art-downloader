@@ -112,8 +112,8 @@ When the user starts a search, this sequence occurs:
    changes `http:` to `https:`.
 3. `ProviderRegistry` finds the provider that can read the page (see [6.1](#61-provider-selection)).
 4. The provider downloads the HTML page through the proxy.
-5. The provider reads the HTML and returns the game title and a list of images. It also
-   finds the images of the add-ons of the game (see [6.7](#67-add-ons-dlc)).
+5. The provider reads the HTML and sends the images of the game at once. Then it finds the
+   images of the add-ons of the game (see [6.7](#67-add-ons-dlc) and [9.11](#911-progressive-results)).
 6. `ImageExtractionService` removes duplicate images. It sorts the images by category.
 7. `CategoryFolderNamingStrategy` gives a file name to each image.
 8. The user interface shows the images in groups: one group for each category of the game,
@@ -190,8 +190,13 @@ available during the analysis. This sequence occurs:
 4. The gallery shows the resolution of each image when it is available.
 5. When all the images are inspected, `ImageAnalysisService.deduplicate` finds the copies of
    the same picture (see [9.3](#93-gallery)).
-6. `ImageAnalysisService.arrange` sorts the images of each category by aspect ratio and gives
-   the file names again in the new order (see [9.3](#93-gallery)).
+6. `ImageAnalysisService.arrange` sorts the images of each section in the order that the user
+   selected and gives the file names again in the new order (see [9.6](#96-results-toolbar)).
+
+**Cache:** `CachingImageInspector` (a decorator) answers from `IndexedDbInspectionCache` first.
+The key is the URL of the original and the URL of the preview. The cache keeps complete
+inspections only, for a maximum of 30 days. Thus, a second search of the same game, or of
+the same art from another link, does not download the images again.
 
 The preview image goes through the proxy. A canvas cannot read the pixels of an image from a
 different origin.
@@ -239,6 +244,7 @@ The linter makes sure that there are no import cycles (`import/no-cycle`).
 | `FileSaver`             | `AnchorFileSaver`                        | Starts a browser download.             |
 | `TextClipboard`         | `NavigatorClipboard`                     | Copies the image URL to the clipboard. |
 | `ImageInspector`        | `CanvasImageInspector`                   | Reads the resolution and the fingerprint of an image. |
+| `InspectionCache`       | `IndexedDbInspectionCache`               | Keeps inspections between searches and visits. |
 | `FileNamingStrategy`    | `CategoryFolderNamingStrategy`           | Gives names to files and folders.      |
 
 To replace an implementation, change `createAppServices` in `src/app/compositionRoot.ts` only.
@@ -477,6 +483,36 @@ URL has no locale, the provider uses `en-us`.
 > example, the add-ons of Persona 5 Royal are attached to the PS4 product, and the page of the
 > PS5 product does not list them. In this case, use the PlayStation.com page of the game.
 
+### 6.8 Archived pages (Wayback Machine)
+
+The user can also search a snapshot of a supported page on the Wayback Machine of the
+Internet Archive, for example:
+
+```text
+https://web.archive.org/web/20230121145624/https://store.playstation.com/es-es/concept/228748
+```
+
+This is useful for games that change their art regularly. The application uses this procedure:
+
+1. `parseArchivedUrl` (`src/core/utils/archive.ts`) reads the original URL and the capture
+   timestamp (`YYYYMMDDhhmmss`, or shorter) from the snapshot URL.
+2. `ProviderRegistry` selects the provider of the original URL.
+3. `ArchivedHttpClient` (a decorator of `HttpClient`) reads every page from the archive, at the
+   same time, with the `id_` modifier: `https://web.archive.org/web/<timestamp>id_/<url>`. This
+   modifier returns the original HTML, without the archive toolbar. The pages of the add-ons and
+   of the main product also come from the archive.
+4. The images keep their CDN URLs. The image CDNs give each version of a picture its own URL, so
+   old art stays available.
+
+The result has the field `snapshot` (timestamp, date and original URL). The heading shows the
+date of the snapshot and a link to the current page. If the timestamp has only a year or a month,
+the archive gives the closest capture, and the heading says "snapshot closest to" that year or
+month.
+
+> **NOTE:** The archive does not have a capture of every page. For the add-ons, it gives the
+> closest capture, which can be from a different time. A page that the archive does not have
+> gives fewer images or no images.
+
 ---
 
 ## 7. File names
@@ -555,6 +591,10 @@ The proxy accepts the methods `GET`, `HEAD` and `OPTIONS`.
 - The port is empty or 443.
 - The host is in the list of permitted hosts. The host must be an exact match.
 
+The proxy also accepts snapshots of the Wayback Machine (`web.archive.org/web/<time>/<url>`), but
+only if the archived page is on a permitted host. Thus, the proxy cannot get other content from
+the archive.
+
 The proxy does not follow redirects automatically. It examines each redirect with the same
 rules. The maximum number of redirects is 5.
 
@@ -630,6 +670,8 @@ The proxy sends errors as JSON, for example `{ "error": "host_not_allowed" }`.
 stateDiagram-v2
     [*] --> idle
     idle --> loading: started
+    loading --> success: partial
+    success --> success: progress, succeeded
     loading --> success: succeeded
     loading --> error: failed
     loading --> idle: cancelled
@@ -713,6 +755,117 @@ The text of a notification is a `TranslatableText` (a message identifier and val
 application translates the text when it shows the notification. Thus, the text changes when
 the user changes the language.
 
+### 9.6 Results toolbar
+
+`ResultsToolbar` is below the title of the game. It has these controls:
+
+| Control                  | Function                                                                    |
+| ------------------------ | --------------------------------------------------------------------------- |
+| Game checkbox            | Selects or clears all the images of the game. It is mixed if some are selected. |
+| DLC checkbox             | Selects or clears all the images of the add-ons. It shows only if there are add-ons. |
+| Fold DLC / Unfold DLC    | Folds or unfolds all the sections of the add-ons.                           |
+| Sort by                  | Changes the order of the images (see below). The choice is a preference.    |
+| Share link               | Copies a link that opens the same search (see [9.10](#910-shared-links)).   |
+
+The three orders are:
+
+| Order         | Images in each section                                       |
+| ------------- | ------------------------------------------------------------ |
+| `aspectRatio` | From the widest to the narrowest. This is the default.       |
+| `resolution`  | From the most pixels to the fewest pixels.                   |
+| `page`        | In the order of the page.                                    |
+
+The order applies after the analysis (see [3.5](#35-analyse-the-images)). The file names and the
+ZIP file follow the order.
+
+### 9.7 Sections and index
+
+Each section can fold. To fold or unfold a section, click its title. The sections of the
+add-ons are folded at the start, if the preference "Fold the DLC sections" is on.
+
+The heading of each section shows the number of images. When some images are selected, it
+shows the selected number and the total, for example `3/12`.
+
+`SectionIndex` shows when the result has 6 sections or more. It lists the sections of the game,
+then the add-ons, each with the selected number and the total. A click on an entry unfolds the
+section and scrolls to it.
+
+- When the index is folded, it is a round icon on the right edge of the window, half-way down.
+  The icon shows the number of sections. A click on the icon opens the index.
+- On wide screens (64 rem or more), the open index is a column on the right side. It stays
+  visible during the scroll. The application remembers if the index is open or folded.
+- On narrow screens, the index starts folded. It opens over the page, next to the icon, and
+  folds again after a click on an entry.
+
+Each section of an add-on has a link icon. It opens the page of the add-on in the Store, in a
+new tab (`AddOnReference.pageUrl`).
+
+**Select a section:** the checkbox at the right of each section heading (`SelectAllCheckbox`) has
+the same look as the check mark of each image. It is checked when all the images of the section
+are selected, empty when no image is selected, and it shows a dash when only some images are
+selected. A click selects all the images, or clears them if all the images are selected.
+The "Game" and "DLC" checkboxes of the toolbar use the same component, with their name and count
+next to the mark.
+
+**Stable layout:** the counts use the form "selected/total" (`Fraction`) and keep the width of
+"total/total". The buttons that change their text (`StableLabel`), for example "Fold DLC" and
+"Unfold DLC", keep the width of their longest text. Thus, a selection never moves the other
+controls. The drop-down lists use the shared component `Select`.
+
+**Range selection:** Shift + click on an image applies the new state of that image to all the
+images between it and the last image that the user clicked. Images in folded sections do not
+change.
+
+### 9.8 Comparison of copies
+
+In the preview dialog, a copy has a compare button. The comparison shows the
+two images side by side (one above the other on narrow screens), with their names and
+resolutions.
+
+### 9.9 Preferences
+
+The preferences dialog opens from the button in the header. Each change applies immediately.
+
+| Preference                | Default         | Function                                              |
+| ------------------------- | --------------- | ----------------------------------------------------- |
+| Order of the images       | `aspectRatio`   | See [9.6](#96-results-toolbar).                       |
+| Fold the DLC sections     | Off             | Add-on sections start folded. By default, every section starts unfolded. |
+| Select the DLC images     | Off             | Add-on images start selected.                         |
+| Show duplicates           | Off             | Copies start visible.                                 |
+| Unfold the index          | On              | Wide screens only. See [9.7](#97-sections-and-index). |
+| Add sources.txt           | On              | The same option as in the export bar.                 |
+| Remember my preferences   | On              | Saves the preferences in this browser.                |
+
+The application keeps the preferences in `localStorage` with the key
+`game-art-downloader.preferences`. `parsePreferences` replaces each missing or incorrect value
+with its default. The stored value has a version (`PREFERENCES_VERSION`). Version 2 changed
+the default of "Fold the DLC sections" to off, so a value stored by an older version is replaced. If "Remember my preferences" is off, the application removes the stored
+value. The preferences then apply to the current visit only.
+
+### 9.10 Shared links
+
+The parameter `url` of the address of the application contains the page to search, for
+example `?url=https%3A%2F%2Fstore.playstation.com%2F…`. When the application opens with this
+parameter, it starts the search immediately. During each search, the application writes the
+page to the address bar (`history.replaceState`). Thus, a reload repeats the search. The
+parameter `lang` stays in the address if it is there.
+
+### 9.11 Progressive results
+
+The images of the game show before the images of the add-ons:
+
+1. The provider reads the page and sends the images of the game (`onPartialResult`).
+2. The gallery shows these images. The analysis starts.
+3. The line below the title shows the progress of the add-ons, for example "Looking for
+   DLC… 12 of 48", and a stop button.
+4. When the add-ons are ready, the complete result replaces the partial result. The analysis
+   continues from the cache, so the images of the game are not analysed again.
+
+The stop button keeps the images that the application found before the stop.
+
+If a Store page does not list add-ons, the result shows a notice (`addOnsNotListed`) with a
+link to a search on PlayStation.com.
+
 ---
 
 ## 10. Languages
@@ -765,6 +918,13 @@ The application reads these Vite environment variables. No variable is necessary
 | ---------------- | ------------ | -------------------------------------------------------------- |
 | `VITE_PROXY_URL` | `/api/proxy` | URL of the proxy. Set it when you use a static host.           |
 | `BASE_PATH`      | `/`          | Public base path of the site. GitHub Pages uses `/<repository>/`. |
+
+The address of the application accepts these parameters:
+
+| Parameter | Example       | Function                                             |
+| --------- | ------------- | ---------------------------------------------------- |
+| `url`     | `?url=https…` | Starts a search of this page (see [9.10](#910-shared-links)). |
+| `lang`    | `?lang=ja-JP` | Selects the language of the interface.               |
 
 The Cloudflare Worker reads this variable from `proxy/wrangler.toml`:
 
@@ -924,6 +1084,8 @@ the exact origin of the site.
   can show the hidden copies to examine them.
 - **Add-ons.** The add-on search downloads one Store page for each add-on. A game with 48
   add-ons makes the search slower (about 15 seconds) and gives hundreds of images.
+- **Archived pages.** The Internet Archive can be slow (20 seconds or more for a page with many
+  add-ons) and does not have a capture of every page.
 - **Memory use.** The application makes the ZIP file in the memory of the browser. A very large
   export needs much memory.
 - **fflate vulnerability.** fflate 0.8.3 has a known vulnerability in `unzipSync`. There is no
