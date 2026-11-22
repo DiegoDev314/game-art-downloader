@@ -74,3 +74,27 @@
 .notice a {
   font-weight: 600;
 }
+
+/* The result comes from an archived copy of the page: its date matters to the user. */
+.snapshot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.snapshot > svg {
+  flex: none;
+  color: var(--color-accent);
+}
+
+.snapshot a {
+  font-weight: 600;
+}

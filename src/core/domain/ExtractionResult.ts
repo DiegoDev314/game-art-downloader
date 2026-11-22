@@ -35,9 +35,21 @@ export interface ExtractionResult {
   readonly assets: readonly ImageAsset[];
   /** Information for the user about the result. */
   readonly notices: readonly ProviderNotice[];
+  /** Set when the page was read from a Wayback Machine snapshot (`sourceUrl` is then the snapshot). */
+  readonly snapshot?: PageSnapshot;
   /**
    * `false` for the first, partial result: the images of the game itself, shown while the
    * related images (add-ons) are still being found. `true` for the final result.
    */
   readonly isComplete: boolean;
+}
+
+/** A page read as the Internet Archive captured it. */
+export interface PageSnapshot {
+  /** Capture timestamp, `YYYYMMDDhhmmss` (possibly shorter). */
+  readonly timestamp: string;
+  /** Capture date as ISO 8601, or `null` when the timestamp is not a valid date. */
+  readonly capturedAt: string | null;
+  /** URL of the page on its own site. */
+  readonly originalUrl: string;
 }

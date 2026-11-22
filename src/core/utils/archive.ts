@@ -1,0 +1,83 @@
+/**
+ * Helpers for the Wayback Machine of the Internet Archive (`web.archive.org`).
+ *
+ * A snapshot URL has the form `https://web.archive.org/web/<timestamp>[<modifier>]/<original URL>`,
+ * where the timestamp is `YYYYMMDDhhmmss` (it may be shorter) and the optional modifier (`id_`,
+ * `im_`…) chooses how the archive serves the page. The `id_` modifier returns the original bytes,
+ * without the archive toolbar and without rewritten links, which is what a parser needs.
+ *
+ * This module is dependency-free: the proxy uses it too, to accept only snapshots of allowed sites.
+ */
+
+/** Host of the Wayback Machine. */
+export const WAYBACK_HOST = 'web.archive.org';
+
+/** A page as the Wayback Machine archived it. */
+export interface ArchivedPage {
+  /** URL of the page on its own site, e.g. `https://store.playstation.com/es-es/concept/228748`. */
+  readonly originalUrl: URL;
+  /** Capture timestamp, `YYYYMMDDhhmmss` (possibly shorter). */
+  readonly timestamp: string;
+}
+
+const SNAPSHOT_PATH = /^\/web\/(\d{1,14})(?:[a-z]{2}_)?\/(.+)$/i;
+
+/**
+ * Reads a Wayback Machine snapshot URL.
+ * @param url - Any URL.
+ * @returns The archived page, or `null` when the URL is not a snapshot of a web page.
+ */
+export function parseArchivedUrl(url: URL): ArchivedPage | null {
+  if (url.hostname.toLowerCase() !== WAYBACK_HOST) return null;
+  const match = SNAPSHOT_PATH.exec(url.pathname);
+  if (!match) return null;
+  const [, timestamp = '', rest = ''] = match;
+  // The archive keeps the query of the original URL in its own query string.
+  const original = normalizeOriginal(`${decodeURIComponentSafe(rest)}${url.search}`);
+  try {
+    const originalUrl = new URL(original);
+    if (originalUrl.protocol !== 'https:' && originalUrl.protocol !== 'http:') return null;
+    originalUrl.protocol = 'https:';
+    return { originalUrl, timestamp };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * URL of the raw snapshot of a page (`id_` modifier). The archive redirects to the closest
+ * capture when there is none at that exact time.
+ * @param timestamp - Capture timestamp, `YYYYMMDDhhmmss` (possibly shorter).
+ * @param url - Original URL of the page.
+ */
+export function rawSnapshotUrl(timestamp: string, url: string): string {
+  return `https://${WAYBACK_HOST}/web/${timestamp}id_/${url}`;
+}
+
+/**
+ * Date of a capture timestamp, in UTC (the archive uses UTC).
+ * @returns An ISO 8601 date, or `null` when the timestamp is not a valid date.
+ */
+export function snapshotDate(timestamp: string): string | null {
+  const padded = timestamp.padEnd(14, '0');
+  const [year, month, day, hour, minute, second] = [0, 4, 6, 8, 10, 12].map((start, index) =>
+    Number(padded.slice(start, index === 0 ? 4 : start + 2)),
+  );
+  const date = new Date(Date.UTC(year, Math.max(0, month - 1), Math.max(1, day), hour, minute, second));
+  return Number.isNaN(date.getTime()) || year < 1990 ? null : date.toISOString();
+}
+
+/** The archive turns `https://` into `https:/` in some links; it may also drop the protocol. */
+function normalizeOriginal(value: string): string {
+  if (/^https?:\/\//i.test(value)) return value;
+  if (/^https?:\//i.test(value)) return value.replace(/^(https?):\//i, '$1://');
+  return `https://${value}`;
+}
+
+function decodeURIComponentSafe(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}

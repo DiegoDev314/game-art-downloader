@@ -4,7 +4,9 @@ import { sortImagesByGroup, type DiscoveredImage } from '../domain/ImageAsset.ts
 import type { FileNamingStrategy } from '../ports/FileNamingStrategy.ts';
 import type { HttpClient } from '../ports/HttpClient.ts';
 import type { RelatedProgress } from '../ports/ImageProvider.ts';
+import { parseArchivedUrl, snapshotDate } from '../utils/archive.ts';
 import { parseUserUrl } from '../utils/url.ts';
+import { ArchivedHttpClient } from './ArchivedHttpClient.ts';
 import type { ProviderRegistry } from './ProviderRegistry.ts';
 
 /** Collaborators of {@link ImageExtractionService}. */
@@ -25,7 +27,8 @@ export interface ExtractionListener {
 /**
  * Use case: "find every image of the game shown at this URL".
  *
- * It validates the URL, delegates the extraction to the matching provider and normalises
+ * It validates the URL (a Wayback Machine snapshot of a supported page is read as that page,
+ * at the time of the capture), delegates the extraction to the matching provider and normalises
  * the result (no duplicates, category order and stable file names), so every provider
  * behaves the same from the UI's point of view.
  */
@@ -48,18 +51,24 @@ export class ImageExtractionService {
    * @throws {AppError} With a code describing what went wrong.
    */
   async extract(input: string, signal?: AbortSignal, listener: ExtractionListener = {}): Promise<ExtractionResult> {
-    const url = parseUserUrl(input);
+    const inputUrl = parseUserUrl(input);
+    // A Wayback Machine snapshot is read like the page it archives, from that point in time.
+    const archived = parseArchivedUrl(inputUrl);
+    const url = archived?.originalUrl ?? inputUrl;
+    const http = archived ? new ArchivedHttpClient(this.#http, archived.timestamp) : this.#http;
     const resolution = this.#registry.resolve(url);
     if (resolution.kind !== 'supported') {
       throw new AppError(resolution.kind, `No provider can read ${url.href}`, { host: url.hostname });
     }
+    const snapshot = archived && { timestamp: archived.timestamp, capturedAt: snapshotDate(archived.timestamp), originalUrl: url.href };
 
     const { provider } = resolution;
     const normalise = (result: ProviderResult, isComplete: boolean): ExtractionResult => ({
       providerId: provider.id,
       providerName: provider.displayName,
-      sourceUrl: url.href,
+      sourceUrl: inputUrl.href,
       title: result.title?.trim() || null,
+      ...(snapshot ? { snapshot } : {}),
       assets: this.#naming.assignStems(sortImagesByGroup(uniqueById(result.images))),
       notices: result.notices ?? [],
       isComplete,
@@ -68,7 +77,7 @@ export class ImageExtractionService {
     let result: ProviderResult;
     try {
       result = await provider.extract(url, {
-        http: this.#http,
+        http,
         signal,
         onPartialResult: (partial) => {
           if (partial.images.length > 0 && !signal?.aborted) listener.onPartialResult?.(normalise(partial, false));

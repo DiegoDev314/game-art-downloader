@@ -40,6 +40,10 @@ const ruRU: Messages = {
     '{count, plural, one {# изображение} few {# изображения} many {# изображений} other {# изображения}}',
   'results.source': 'Найдено на {provider}',
   'results.openPage': 'Открыть страницу',
+  'results.openSnapshot': 'Открыть снимок',
+  'results.snapshot': 'Снимок от {date} из Internet Archive',
+  'results.snapshotNear': 'Ближайший к {date} снимок из Internet Archive',
+  'results.openCurrentPage': 'Открыть текущую страницу',
   'results.analyzing': 'Проверка разрешения и дубликатов… {done} из {total}',
   'results.duplicatesHidden':
     '{count, plural, one {# дубликат скрыт} few {# дубликата скрыто} many {# дубликатов скрыто} other {# дубликата скрыто}}',

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useServices } from '../../app/useServices.ts';
-import type { ExtractionResult } from '../../core/domain/ExtractionResult.ts';
+import type { ExtractionResult, PageSnapshot } from '../../core/domain/ExtractionResult.ts';
 import type { ImageAsset } from '../../core/domain/ImageAsset.ts';
 import type { RelatedProgress } from '../../core/ports/ImageProvider.ts';
 import type { DuplicateInfo } from '../../core/services/ImageAnalysisService.ts';
 import { useTranslation } from '../../i18n/useTranslation.ts';
 import { Button } from '../../shared/ui/Button.tsx';
+import { IconHistory } from '../../shared/ui/icons.tsx';
 import { Spinner } from '../../shared/ui/Spinner.tsx';
 import { ExportBar } from '../export/ExportBar.tsx';
 import { useAssetLabels } from './assetLabels.ts';
@@ -41,7 +42,7 @@ export interface ResultsViewProps {
  * Copies start excluded from the ZIP.
  */
 export function ResultsView({ result, related = null, onStopRelated }: ResultsViewProps) {
-  const { t } = useTranslation();
+  const { t, intl } = useTranslation();
   const { analysis: analysisService } = useServices();
   const analysis = useImageAnalysis(result.assets);
   const { deduplication, inspections } = analysis;
@@ -102,6 +103,18 @@ export function ResultsView({ result, related = null, onStopRelated }: ResultsVi
   const setAllCopiesShown = (shown: boolean) =>
     setShownSections(shown ? new Set(sections.filter(({ copies }) => copies.length > 0).map(({ key }) => key)) : NO_SECTIONS);
 
+  /**
+   * A full date (8 figures or more) names a capture; a year or a month only asks the archive for
+   * the closest capture, so the text says so and shows no more precision than the user gave.
+   */
+  const describeSnapshot = ({ timestamp, capturedAt }: PageSnapshot) => {
+    if (!capturedAt) return t('results.snapshotNear', { date: timestamp });
+    const date = new Date(capturedAt);
+    if (timestamp.length >= 8) return t('results.snapshot', { date: intl.formatDate(date, { dateStyle: 'long', timeZone: 'UTC' }) });
+    const options: Intl.DateTimeFormatOptions = timestamp.length >= 6 ? { year: 'numeric', month: 'long', timeZone: 'UTC' } : { year: 'numeric', timeZone: 'UTC' };
+    return t('results.snapshotNear', { date: intl.formatDate(date, options) });
+  };
+
   const addOnNotice = result.notices.find(({ code }) => code === 'addOnsNotListed');
 
   return (
@@ -125,9 +138,20 @@ export function ResultsView({ result, related = null, onStopRelated }: ResultsVi
           )}
           <span>{t('results.source', { provider: result.providerName })}</span>
           <a href={result.sourceUrl} target="_blank" rel="noreferrer noopener">
-            {t('results.openPage')}
+            {result.snapshot ? t('results.openSnapshot') : t('results.openPage')}
           </a>
         </p>
+        {result.snapshot && (
+          <p className={styles.snapshot}>
+            <IconHistory width={16} height={16} />
+            <span>
+              {describeSnapshot(result.snapshot)}
+            </span>
+            <a href={result.snapshot.originalUrl} target="_blank" rel="noreferrer noopener">
+              {t('results.openCurrentPage')}
+            </a>
+          </p>
+        )}
         {!result.isComplete && (
           <p className={styles.related} role="status">
             <Spinner size={16} />
