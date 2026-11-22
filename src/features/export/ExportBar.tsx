@@ -1,9 +1,9 @@
-import { useState } from 'react';
 import type { ImageAsset } from '../../core/domain/ImageAsset.ts';
 import { useTranslation } from '../../i18n/useTranslation.ts';
 import { Button } from '../../shared/ui/Button.tsx';
 import { IconDownload } from '../../shared/ui/icons.tsx';
 import { ProgressBar } from '../../shared/ui/ProgressBar.tsx';
+import { usePreferences } from '../preferences/preferencesContext.ts';
 import styles from './ExportBar.module.css';
 import { useZipExport } from './useZipExport.ts';
 
@@ -23,7 +23,9 @@ const BYTES_PER_MEGABYTE = 1_000_000;
 export function ExportBar({ assets, total, title, sourceUrl }: ExportBarProps) {
   const { t, intl } = useTranslation();
   const { state, start, cancel } = useZipExport();
-  const [includeSourceList, setIncludeSourceList] = useState(true);
+  // The choice is a preference: it is remembered for the next exports.
+  const { preferences, updatePreferences } = usePreferences();
+  const { includeSourceList } = preferences;
   const isRunning = state.status === 'running';
 
   const status = (() => {
@@ -60,7 +62,7 @@ export function ExportBar({ assets, total, title, sourceUrl }: ExportBarProps) {
           type="checkbox"
           checked={includeSourceList}
           disabled={isRunning}
-          onChange={(event) => setIncludeSourceList(event.target.checked)}
+          onChange={(event) => updatePreferences({ includeSourceList: event.target.checked })}
         />
         {t('export.includeSources')}
       </label>

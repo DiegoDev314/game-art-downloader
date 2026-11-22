@@ -75,6 +75,28 @@
   font-weight: 600;
 }
 
+.body {
+  display: grid;
+}
+
+/* An open index on a wide screen gets its own column beside the gallery. */
+.bodyWithIndex {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15rem;
+  grid-template-areas: 'sections index';
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.bodyWithIndex > .indexColumn {
+  grid-area: index;
+  align-self: stretch;
+}
+
+.bodyWithIndex > .sections {
+  grid-area: sections;
+}
+
 /* The result comes from an archived copy of the page: its date matters to the user. */
 .snapshot {
   display: flex;

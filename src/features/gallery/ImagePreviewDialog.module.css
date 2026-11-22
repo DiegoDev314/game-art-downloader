@@ -285,3 +285,65 @@
 .duplicateNote > svg {
   flex: none;
 }
+
+/* Side by side on wide screens, one above the other on narrow ones. */
+.compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--space-3);
+  height: 100%;
+  min-height: 0;
+}
+
+@media (max-width: 40rem) {
+  .compare {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.comparedFigure {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+}
+
+.comparedFrame {
+  display: flex;
+  min-height: 0;
+}
+
+.comparedImage {
+  max-width: 100%;
+  max-height: 100%;
+  margin: auto;
+  object-fit: contain;
+  border-radius: var(--radius-frame);
+  background: repeating-conic-gradient(#2b3039 0 25%, #23272f 0 50%) 0 0 / 20px 20px;
+}
+
+.comparedCaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.comparedRole {
+  color: #c9d1ff;
+  font-weight: 700;
+}
+
+.comparedName {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

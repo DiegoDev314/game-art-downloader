@@ -168,6 +168,65 @@ export function IconCopiesSmaller(props: IconProps) {
   );
 }
 
+/** Sliders (preferences). */
+export function IconSettings(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+      <circle cx="16" cy="7" r="2" />
+      <circle cx="10" cy="17" r="2" />
+    </Icon>
+  );
+}
+
+/** Chevron pointing down (an unfolded section). */
+export function IconChevronDown(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M5 9l7 7 7-7" />
+    </Icon>
+  );
+}
+
+/** Arrow leaving a box (share a link). */
+export function IconShare(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 3v12M7 8l5-5 5 5" />
+      <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+    </Icon>
+  );
+}
+
+/** Two panels side by side (compare). */
+export function IconCompare(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="5" width="7.5" height="14" rx="1.5" />
+      <rect x="13.5" y="5" width="7.5" height="14" rx="1.5" />
+    </Icon>
+  );
+}
+
+/** List with bullets (index of sections). */
+export function IconList(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M9 6h11M9 12h11M9 18h11" />
+      <path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" strokeWidth="3" />
+    </Icon>
+  );
+}
+
+/** Horizontal line (a group partly selected). */
+export function IconMinus(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6 12h12" />
+    </Icon>
+  );
+}
+
 /** Clock with a backwards arrow (an archived version of a page). */
 export function IconHistory(props: IconProps) {
   return (

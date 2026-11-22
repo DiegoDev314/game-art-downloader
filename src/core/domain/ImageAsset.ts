@@ -41,6 +41,8 @@ export interface AddOnReference {
   readonly name: string;
   /** Kind of add-on as the store calls it in the page language, e.g. "Costume" or "Expansion pass". */
   readonly kind?: string;
+  /** Page of the add-on in its store, to open it from the gallery. */
+  readonly pageUrl?: string;
 }
 
 /** An image found by a provider on a web page, before it is given a file name. */

@@ -1,0 +1,9 @@
+/* Two numbers of `--digits` figures and the slash, in figures of equal width. */
+.fraction {
+  --digits: 1; /* Overridden inline with the number of figures of the total. */
+
+  display: inline-block;
+  min-width: calc(var(--digits) * 2ch + 1ch);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

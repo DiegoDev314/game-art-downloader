@@ -25,14 +25,22 @@ export function selectionReducer(state: Selection, action: SelectionAction): Sel
   }
 }
 
+/** Options of {@link defaultSelection}. */
+export interface DefaultSelectionOptions {
+  /** Also selects the art of the add-ons (DLC). */
+  readonly includeAddOns?: boolean;
+}
+
 /**
  * Images selected when results appear: everything except uncategorised images (more likely
- * to be unrelated to the game), mobile crops (duplicates of the desktop artwork) and the art of
- * the add-ons (a game can have dozens of DLC; the user adds them section by section).
+ * to be unrelated to the game), mobile crops (duplicates of the desktop artwork) and, unless
+ * asked, the art of the add-ons (a game can have dozens of DLC; the user adds them by section).
  */
-export function defaultSelection(assets: readonly ImageAsset[]): Selection {
+export function defaultSelection(assets: readonly ImageAsset[], { includeAddOns = false }: DefaultSelectionOptions = {}): Selection {
   return new Set(
-    assets.filter(({ category, variant, addOn }) => category !== 'other' && variant !== 'mobile' && !addOn).map(({ id }) => id),
+    assets
+      .filter(({ category, variant, addOn }) => category !== 'other' && variant !== 'mobile' && (includeAddOns || !addOn))
+      .map(({ id }) => id),
   );
 }
 
@@ -49,17 +57,18 @@ export interface SelectionState {
  * (the add-ons, which arrive after the images of the game) get the default selection too;
  * the choices already made by the user are kept.
  */
-export function useSelection(assets: readonly ImageAsset[]): SelectionState {
-  const [selected, dispatch] = useReducer(selectionReducer, assets, defaultSelection);
+export function useSelection(assets: readonly ImageAsset[], options: DefaultSelectionOptions = {}): SelectionState {
+  const { includeAddOns = false } = options;
+  const [selected, dispatch] = useReducer(selectionReducer, assets, (initial) => defaultSelection(initial, { includeAddOns }));
   const known = useRef<ReadonlySet<string>>(new Set(assets.map(({ id }) => id)));
 
   useEffect(() => {
     const added = assets.filter(({ id }) => !known.current.has(id));
     if (added.length === 0) return;
     known.current = new Set(assets.map(({ id }) => id));
-    const ids = [...defaultSelection(added)];
+    const ids = [...defaultSelection(added, { includeAddOns })];
     if (ids.length > 0) dispatch({ type: 'set', ids, selected: true });
-  }, [assets]);
+  }, [assets, includeAddOns]);
 
   const toggle = useCallback((id: string) => dispatch({ type: 'toggle', id }), []);
   const setSelected = useCallback(

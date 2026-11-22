@@ -84,7 +84,7 @@ describe('collectAddOnImages', () => {
       ['pass-shot.jpg', 'screenshot', undefined, PASS_ID],
       ['costume.png', 'cover', 'square', COSTUME_ID],
     ]);
-    expect(images[0]?.addOn).toEqual({ id: PASS_ID, name: 'Expansion Pass', kind: 'Add-on' });
+    expect(images[0]?.addOn).toEqual({ id: PASS_ID, name: 'Expansion Pass', kind: 'Add-on', pageUrl: storeProductUrl('ja-jp', PASS_ID) });
     // The art of the game, also embedded in those pages, is not taken.
     expect(images.some(({ downloadUrl }) => downloadUrl.endsWith('game-shot.jpg'))).toBe(false);
   });

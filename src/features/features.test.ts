@@ -5,6 +5,7 @@ import { estimateAspectRatio, clampAspectRatio } from './gallery/aspectRatio.ts'
 import { buildAssetLabels } from './gallery/assetLabels.ts';
 import { defaultSelection, selectionReducer } from './gallery/selection.ts';
 import { buildSections } from './gallery/sections.ts';
+import { DEFAULT_PREFERENCES, PREFERENCES_VERSION, parsePreferences } from './preferences/preferences.ts';
 import { buildShareUrl, readSharedPageUrl } from './search/shareLink.ts';
 import { sortImagesByGroup } from '../core/domain/ImageAsset.ts';
 import { initialSearchState, searchReducer } from './search/searchReducer.ts';
@@ -140,5 +141,28 @@ describe('shared links', () => {
     expect(buildShareUrl('https://store.playstation.com/x', 'https://app.example/base/?lang=ja-JP#top')).toBe(
       'https://app.example/base/?lang=ja-JP&url=https%3A%2F%2Fstore.playstation.com%2Fx',
     );
+  });
+});
+
+describe('preferences', () => {
+  it('keeps valid stored values and replaces the rest with defaults', () => {
+    expect(parsePreferences({ sortOrder: 'resolution', selectAddOns: true, collapseAddOns: 'yes', extra: 1 })).toEqual({
+      ...DEFAULT_PREFERENCES,
+      sortOrder: 'resolution',
+      selectAddOns: true,
+    });
+    expect(parsePreferences({ sortOrder: 'random' }).sortOrder).toBe(DEFAULT_PREFERENCES.sortOrder);
+    expect(parsePreferences(null)).toEqual(DEFAULT_PREFERENCES);
+  });
+
+  it('unfolds every section by default and drops the folding saved by older versions', () => {
+    expect(DEFAULT_PREFERENCES.collapseAddOns).toBe(false);
+    expect(parsePreferences({ collapseAddOns: true }).collapseAddOns).toBe(false);
+    expect(parsePreferences({ collapseAddOns: true, version: PREFERENCES_VERSION }).collapseAddOns).toBe(true);
+  });
+
+  it('selects the add-ons when asked', () => {
+    const assets = [makeAsset({ id: 'a', category: 'cover' }), makeAsset({ id: 'd', category: 'cover', addOn: { id: 'X', name: 'X' } })];
+    expect([...defaultSelection(assets, { includeAddOns: true })]).toEqual(['a', 'd']);
   });
 });
