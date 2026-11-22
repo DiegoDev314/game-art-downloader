@@ -14,10 +14,10 @@ describe('createProxyUrlResolver', () => {
 
 describe('FetchHttpClient', () => {
   it('requests the resolved URL without credentials', async () => {
-    const fetchImpl = vi.fn<typeof fetch>(async () => new Response('<html>'));
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response('<html lang="en">'));
     const client = new FetchHttpClient({ resolveUrl: createProxyUrlResolver('/api/proxy'), fetchImpl });
 
-    await expect(client.getText('https://a.com/page')).resolves.toBe('<html>');
+    await expect(client.getText('https://a.com/page')).resolves.toBe('<html lang="en">');
     expect(fetchImpl).toHaveBeenCalledWith('/api/proxy?url=https%3A%2F%2Fa.com%2Fpage', expect.objectContaining({ credentials: 'omit' }));
   });
 

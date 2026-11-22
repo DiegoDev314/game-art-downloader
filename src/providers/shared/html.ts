@@ -91,6 +91,7 @@ export function decodeHtmlEntities(text: string): string {
 
 /**
  * Reads the content of a `<meta property="…">` or `<meta name="…">` tag.
+ * @param html - HTML source of the page.
  * @param key - Value of the `property` or `name` attribute, e.g. `og:title`.
  * @returns The decoded content, or `null` when the tag is missing.
  */

@@ -79,9 +79,9 @@ describe('PlayStationStoreProvider', () => {
   });
 
   it('falls back to scanning the HTML when there is no structured media', async () => {
-    const html = `<html><head><title>Some Game | PlayStation Store</title></head><body>
-      <img src="${CDN}/202401/0101/cover.jpg?w=54&amp;thumb=true">
-      <img src="https://image.api.playstation.com/grc/images/ratings/4k/pegi/12.png">
+    const html = `<html lang="en"><head><title>Some Game | PlayStation Store</title></head><body>
+      <img src="${CDN}/202401/0101/cover.jpg?w=54&amp;thumb=true" alt="">
+      <img src="https://image.api.playstation.com/grc/images/ratings/4k/pegi/12.png" alt="">
     </body></html>`;
     const { result } = await extractFrom(html);
     expect(result.title).toBe('Some Game');

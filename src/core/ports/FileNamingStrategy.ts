@@ -10,12 +10,14 @@ export interface FileNamingStrategy {
 
   /**
    * Path of an image inside the ZIP archive, e.g. `screenshots/screenshot-03.jpg`.
+   * @param asset - Image to place in the archive.
    * @param extension - File extension without the dot.
    */
   archivePath(asset: ImageAsset, extension: string): string;
 
   /**
    * Name of an image downloaded on its own.
+   * @param asset - Image being downloaded.
    * @param extension - File extension without the dot.
    * @param title - Game title, if known.
    */

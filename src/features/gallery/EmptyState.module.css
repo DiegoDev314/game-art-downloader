@@ -20,12 +20,14 @@
 }
 
 .ghost {
+  --ratio: 1; /* Overridden inline with the aspect ratio of each placeholder. */
   flex: none;
   display: grid;
   place-items: end start;
   height: var(--ghost-height);
   aspect-ratio: var(--ratio);
   padding: var(--space-2) var(--space-3);
+  /*noinspection CssNonIntegerLengthInPixels*/
   border: 1.5px dashed var(--color-line-strong);
   border-radius: var(--radius-frame);
   list-style: none;

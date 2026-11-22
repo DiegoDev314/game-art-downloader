@@ -6,7 +6,7 @@
 
 .title {
   max-width: 22ch;
-  font-family: var(--font-display);
+  font-family: var(--font-display), serif;
   font-size: var(--text-hero);
   font-weight: 700;
   line-height: 1.12;
@@ -16,7 +16,7 @@
 
 /* Japanese has no glyphs in the display face; give it the native font a matching weight. */
 .title:lang(ja) {
-  font-family: var(--font-ui);
+  font-family: var(--font-ui), serif;
   font-weight: 800;
   letter-spacing: 0;
 }

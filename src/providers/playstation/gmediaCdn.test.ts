@@ -4,7 +4,7 @@ import { classifyGmediaAsset, createGmediaImage, gmediaRendition, scanGmediaAsse
 describe('scanGmediaAssets', () => {
   it('groups the presets requested for each asset', () => {
     const html = `
-      <img src="https://gmedia.playstation.com/is/image/SIEPDC/key-art-01?$800px$">
+      <img src="https://gmedia.playstation.com/is/image/SIEPDC/key-art-01?$800px$" alt="">
       <source srcset="https://gmedia.playstation.com/is/image/SIEPDC/key-art-01?$1600px$ 1600w, https://gmedia.playstation.com/is/image/SIEPDC/logo-02$fr?$native--t$ 1x">
       <div data-src="https://gmedia.playstation.com/is/image/SIEPDC/key-art-01"></div>`;
     expect(scanGmediaAssets(html)).toEqual([
