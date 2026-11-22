@@ -46,3 +46,8 @@ export function buildSections(
   }));
   return sections.filter((section) => section.assets.length > 0 || section.copies.length > 0);
 }
+
+/** `id` of the element of a section, used by the index to jump to it. */
+export function sectionDomId(sectionKey: string): string {
+  return `section-${sectionKey.replace(/[^\w-]/g, '_')}`;
+}

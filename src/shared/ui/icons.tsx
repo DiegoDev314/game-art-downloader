@@ -177,6 +177,36 @@ export function IconChevronDown(props: IconProps) {
   );
 }
 
+/** Arrow leaving a box (share a link). */
+export function IconShare(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 3v12M7 8l5-5 5 5" />
+      <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+    </Icon>
+  );
+}
+
+/** Two panels side by side (compare). */
+export function IconCompare(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="5" width="7.5" height="14" rx="1.5" />
+      <rect x="13.5" y="5" width="7.5" height="14" rx="1.5" />
+    </Icon>
+  );
+}
+
+/** List with bullets (index of sections). */
+export function IconList(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M9 6h11M9 12h11M9 18h11" />
+      <path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" strokeWidth="3" />
+    </Icon>
+  );
+}
+
 /** Horizontal line (a group partly selected). */
 export function IconMinus(props: IconProps) {
   return (

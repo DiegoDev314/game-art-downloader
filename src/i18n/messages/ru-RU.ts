@@ -75,9 +75,9 @@ const ruRU: Messages = {
   'variant.character': 'Персонаж',
   'variant.mobile': 'Мобильная версия',
 
-  'section.selectAll': 'Выбрать все',
-  'section.deselectAll': 'Снять выбор',
+  'section.selectAllOf': 'Выбрать все изображения раздела «{name}»',
   'section.addOn': 'DLC',
+  'section.addOnPage': 'Открыть страницу {name} в Store',
   'section.duplicates.show': 'Показать: {reasons}',
   'section.duplicates.hide': 'Скрыть: {reasons}',
   'section.duplicates.onlyHidden': 'Все изображения в этом разделе — скрытые дубликаты.',
@@ -128,11 +128,34 @@ const ruRU: Messages = {
 
   'footer.disclaimer':
     'Неофициальный инструмент, не связан с Sony Interactive Entertainment. Изображения принадлежат их правообладателям.',
+
+  'section.selectedCount': 'Выбрано {selected} из {total}',
+  'section.selectedFraction': '{selected}/{total}',
+  'preview.compare.this': 'Это изображение',
+  'preview.compare.kept': 'Оставленное изображение',
+  'preview.compare.stop': 'Вернуться к изображению',
+  'preview.compare.kept.action': 'Сравнить с оставленным',
+  'toolbar.game': 'Игра',
+  'toolbar.addOns': 'DLC',
+  'toolbar.expandAddOns': 'Развернуть DLC',
+  'toolbar.collapseAddOns': 'Свернуть DLC',
+  'toolbar.sortBy': 'Сортировка',
+  'toolbar.share': 'Поделиться ссылкой',
+  'sort.aspectRatio': 'Пропорции (сначала широкие)',
+  'sort.resolution': 'Разрешение (сначала большие)',
+  'sort.page': 'Порядок страницы',
+  'notify.linkShared': 'Ссылка на этот результат скопирована',
   'results.addOnsLoading': 'Поиск DLC… {done} из {total}',
   'results.addOnsSearching': 'Поиск DLC…',
   'results.addOnsStop': 'Остановить',
   'results.addOnsNotListed': 'На этой странице Store нет списка DLC. Если у игры есть DLC, их может показать её страница на PlayStation.com.',
   'results.addOnsSearchElsewhere': 'Искать на PlayStation.com',
+  'index.label': 'Разделы результата',
+  'index.title': 'Оглавление ({count})',
+  'index.game': 'Игра',
+  'index.addOns': 'DLC',
+  'index.open': 'Показать оглавление (разделов: {count})',
+  'index.close': 'Свернуть оглавление',
 };
 
 export default ruRU;

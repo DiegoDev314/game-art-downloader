@@ -81,3 +81,66 @@
   font-weight: 700;
   letter-spacing: 0.02em;
 }
+
+/* The title is the fold button: a large, obvious target that keeps the heading semantics. */
+.foldButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.foldButton:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: var(--radius-control);
+}
+
+.chevron {
+  flex: none;
+  align-self: center;
+  color: var(--color-ink-muted);
+  transition: transform 120ms ease;
+}
+
+.chevronCollapsed {
+  transform: rotate(-90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}
+
+/* Scrolling to a section from the index leaves room for the sticky header. */
+.section {
+  scroll-margin-top: var(--space-4);
+}
+
+/* Link to the page of an add-on: the same size as the small buttons of the header. */
+.pageLink {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-control);
+  color: var(--color-ink-muted);
+}
+
+.pageLink:hover {
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+  color: var(--color-accent);
+}
+
+.pageLink:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 1px;
+}

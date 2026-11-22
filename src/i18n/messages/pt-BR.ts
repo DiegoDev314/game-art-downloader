@@ -71,9 +71,9 @@ const ptBR: Messages = {
   'variant.character': 'Personagem',
   'variant.mobile': 'Recorte para celular',
 
-  'section.selectAll': 'Selecionar todas',
-  'section.deselectAll': 'Desmarcar todas',
+  'section.selectAllOf': 'Selecionar todas as imagens de {name}',
   'section.addOn': 'DLC',
+  'section.addOnPage': 'Abrir a página de {name} na Store',
   'section.duplicates.show': 'Mostrar {reasons}',
   'section.duplicates.hide': 'Ocultar {reasons}',
   'section.duplicates.onlyHidden': 'Todas as imagens desta seção são duplicatas ocultas.',
@@ -122,11 +122,34 @@ const ptBR: Messages = {
 
   'footer.disclaimer':
     'Ferramenta não oficial, sem vínculo com a Sony Interactive Entertainment. As imagens pertencem aos seus respectivos proprietários.',
+
+  'section.selectedCount': '{selected} de {total} selecionadas',
+  'section.selectedFraction': '{selected}/{total}',
+  'preview.compare.this': 'Esta imagem',
+  'preview.compare.kept': 'Imagem mantida',
+  'preview.compare.stop': 'Voltar à imagem',
+  'preview.compare.kept.action': 'Comparar com a mantida',
+  'toolbar.game': 'Jogo',
+  'toolbar.addOns': 'DLC',
+  'toolbar.expandAddOns': 'Expandir DLC',
+  'toolbar.collapseAddOns': 'Recolher DLC',
+  'toolbar.sortBy': 'Ordenar por',
+  'toolbar.share': 'Compartilhar link',
+  'sort.aspectRatio': 'Proporção (mais largas primeiro)',
+  'sort.resolution': 'Resolução (maior primeiro)',
+  'sort.page': 'Ordem da página',
+  'notify.linkShared': 'Link para este resultado copiado',
   'results.addOnsLoading': 'Procurando DLC… {done} de {total}',
   'results.addOnsSearching': 'Procurando DLC…',
   'results.addOnsStop': 'Parar',
   'results.addOnsNotListed': 'Esta página da Store não lista DLC. Se o jogo tiver DLC, a página dele na PlayStation.com pode listá-los.',
   'results.addOnsSearchElsewhere': 'Pesquisar na PlayStation.com',
+  'index.label': 'Seções do resultado',
+  'index.title': 'Índice ({count})',
+  'index.game': 'Jogo',
+  'index.addOns': 'DLC',
+  'index.open': 'Mostrar o índice ({count} seções)',
+  'index.close': 'Recolher o índice',
 };
 
 export default ptBR;

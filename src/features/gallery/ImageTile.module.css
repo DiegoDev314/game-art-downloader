@@ -68,6 +68,8 @@
   inset: 0;
   z-index: 1;
   cursor: pointer;
+  /* Shift + click selects a range: it must not select text too. */
+  user-select: none;
 }
 
 .checkmark {

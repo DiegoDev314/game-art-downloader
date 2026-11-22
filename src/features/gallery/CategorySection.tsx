@@ -4,50 +4,63 @@ import type { ImageInspection } from '../../core/domain/ImageInspection.ts';
 import type { DuplicateInfo } from '../../core/services/ImageAnalysisService.ts';
 import { useTranslation } from '../../i18n/useTranslation.ts';
 import { Button } from '../../shared/ui/Button.tsx';
+import { Fraction } from '../../shared/ui/Fraction.tsx';
+import { classNames } from '../../shared/ui/classNames.ts';
+import { IconChevronDown, IconOpen } from '../../shared/ui/icons.tsx';
+import { SelectAllCheckbox } from '../../shared/ui/SelectAllCheckbox.tsx';
 import styles from './CategorySection.module.css';
 import { DuplicateIcon } from './DuplicateIcon.tsx';
 import { useDuplicateTexts } from './duplicateTexts.ts';
 import { ImageTile } from './ImageTile.tsx';
-import type { GallerySection } from './sections.ts';
+import type { ImageRelation } from './relations.ts';
+import { sectionDomId, type GallerySection } from './sections.ts';
 import type { Selection } from './selection.ts';
 
 /** Props of {@link CategorySection}. */
 export interface CategorySectionProps {
   /** A category of the game or an add-on, with its visible images and its copies. */
   readonly section: GallerySection;
+  /** Whether the images of the section are hidden behind its heading. */
+  readonly isCollapsed: boolean;
+  /** Folds or unfolds the section. */
+  readonly onToggleCollapsed: (sectionKey: string) => void;
   /** Whether the copies of the section are currently visible. */
   readonly areCopiesShown: boolean;
   /** Shows or hides the copies of the section. */
   readonly onToggleCopies: (sectionKey: string) => void;
   /** Short labels of the visible images, shown under each tile. */
   readonly labels: ReadonlyMap<string, string>;
-  /** Labels that also name the add-on, used to name the image a copy duplicates. */
-  readonly fullLabels: ReadonlyMap<string, string>;
   /** Inspections received so far, keyed by asset id. */
   readonly inspections: ReadonlyMap<string, ImageInspection>;
   /** Every copy of the result, keyed by its id. */
   readonly duplicates: ReadonlyMap<string, DuplicateInfo>;
+  /** Relation of an image (copy or doubtful case), if any. */
+  readonly relationOf: (asset: ImageAsset) => ImageRelation | undefined;
   readonly selected: Selection;
   readonly downloading: ReadonlySet<string>;
-  readonly onToggle: (asset: ImageAsset) => void;
+  readonly onToggle: (asset: ImageAsset, extendRange: boolean) => void;
   readonly onSetSelected: (ids: readonly string[], selected: boolean) => void;
   readonly onPreview: (asset: ImageAsset) => void;
   readonly onDownload: (asset: ImageAsset) => void;
 }
 
 /**
- * A group of images (a category of the game, or one add-on), with a shortcut to (de)select the whole group and,
- * when the group has copies of other images, a toggle that shows or hides them. The icon of
- * the toggle tells why they are copies, and its label gives the details.
+ * A group of images (a category of the game, or one add-on) that can be folded, with a
+ * checkbox that selects the whole group (drawn like the check of each image, with a dash when
+ * only some images are selected) and, when the group has copies of other images, a
+ * toggle that shows or hides them. The icon of that toggle tells why they are copies, and its
+ * label gives the details.
  */
 export function CategorySection({
   section,
+  isCollapsed,
+  onToggleCollapsed,
   areCopiesShown,
   onToggleCopies,
   labels,
-  fullLabels,
   inspections,
   duplicates,
+  relationOf,
   selected,
   downloading,
   onToggle,
@@ -56,23 +69,52 @@ export function CategorySection({
   onDownload,
 }: CategorySectionProps) {
   const { t, intl } = useTranslation();
-  const { summarize, describe } = useDuplicateTexts();
-  const { assets, copies, addOn } = section;
+  const { summarize } = useDuplicateTexts();
   const headingId = useId();
+  const contentId = useId();
+  const { assets, copies, addOn } = section;
   const ids = assets.map(({ id }) => id);
-  const isFullySelected = ids.length > 0 && ids.every((id) => selected.has(id));
+  const selectedCount = ids.filter((id) => selected.has(id)).length;
   const copyInfos = copies.flatMap(({ id }) => duplicates.get(id) ?? []);
-  const copiesLabel = copyInfos.length > 0 ? t(areCopiesShown ? 'section.duplicates.hide' : 'section.duplicates.show', { reasons: summarize(copyInfos) }) : '';
+  const copiesLabel =
+    copyInfos.length > 0 ? t(areCopiesShown ? 'section.duplicates.hide' : 'section.duplicates.show', { reasons: summarize(copyInfos) }) : '';
+  const title = addOn ? addOn.name : t(`category.${section.category ?? 'other'}`);
 
   return (
-    <section className={styles.section} aria-labelledby={headingId}>
+    <section id={sectionDomId(section.key)} className={styles.section} aria-labelledby={headingId}>
       <div className={styles.header}>
         <h3 id={headingId} className={styles.heading}>
-          {addOn ? <span className={styles.addOnName}>{addOn.name}</span> : t(`category.${section.category ?? 'other'}`)}
+          <button
+            type="button"
+            className={styles.foldButton}
+            aria-expanded={!isCollapsed}
+            aria-controls={contentId}
+            onClick={() => onToggleCollapsed(section.key)}
+          >
+            <IconChevronDown className={classNames(styles.chevron, isCollapsed && styles.chevronCollapsed)} width={18} height={18} />
+            <span className={addOn ? styles.addOnName : undefined}>{title}</span>
+          </button>
           {addOn && <span className={styles.addOnTag}>{addOn.kind ?? t('section.addOn')}</span>}
-          <span className={styles.count}>{intl.formatNumber(assets.length)}</span>
+          <Fraction
+            className={styles.count}
+            text={t('section.selectedFraction', { selected: selectedCount, total: ids.length })}
+            total={ids.length}
+            title={t('section.selectedCount', { selected: selectedCount, total: ids.length })}
+          />
         </h3>
         <div className={styles.headerActions}>
+          {addOn?.pageUrl && (
+            <a
+              className={styles.pageLink}
+              href={addOn.pageUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+              aria-label={t('section.addOnPage', { name: addOn.name })}
+              title={t('section.addOnPage', { name: addOn.name })}
+            >
+              <IconOpen width={18} height={18} />
+            </a>
+          )}
           {copyInfos.length > 0 && (
             <Button
               variant="ghost"
@@ -88,36 +130,37 @@ export function CategorySection({
             </Button>
           )}
           {ids.length > 0 && (
-            <Button variant="ghost" size="sm" onClick={() => onSetSelected(ids, !isFullySelected)}>
-              {isFullySelected ? t('section.deselectAll') : t('section.selectAll')}
-            </Button>
+            <SelectAllCheckbox
+              selected={selectedCount}
+              total={ids.length}
+              label={t('section.selectAllOf', { name: title })}
+              onChange={(selectAll) => onSetSelected(ids, selectAll)}
+            />
           )}
         </div>
       </div>
-      {assets.length === 0 ? (
-        <p className={styles.empty}>{t('section.duplicates.onlyHidden')}</p>
-      ) : (
-        <ul className={styles.grid}>
-          {assets.map((asset) => {
-            const label = labels.get(asset.id) ?? asset.fileStem;
-            const duplicate = duplicates.get(asset.id);
-            return (
+      <div id={contentId} hidden={isCollapsed}>
+        {assets.length === 0 ? (
+          <p className={styles.empty}>{t('section.duplicates.onlyHidden')}</p>
+        ) : (
+          <ul className={styles.grid}>
+            {assets.map((asset) => (
               <ImageTile
                 key={asset.id}
                 asset={asset}
-                label={label}
+                label={labels.get(asset.id) ?? asset.fileStem}
                 dimensions={inspections.get(asset.id)?.dimensions}
-                duplicate={duplicate && { reason: duplicate.reason, description: describe(duplicate, fullLabels, inspections, asset.id) }}
+                relation={relationOf(asset)}
                 isSelected={selected.has(asset.id)}
                 isDownloading={downloading.has(asset.id)}
                 onToggle={onToggle}
                 onPreview={onPreview}
                 onDownload={onDownload}
               />
-            );
-          })}
-        </ul>
-      )}
+            ))}
+          </ul>
+        )}
+      </div>
     </section>
   );
 }

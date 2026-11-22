@@ -1,27 +1,46 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useServices } from '../../app/useServices.ts';
 import type { ExtractionResult, PageSnapshot } from '../../core/domain/ExtractionResult.ts';
 import type { ImageAsset } from '../../core/domain/ImageAsset.ts';
 import type { RelatedProgress } from '../../core/ports/ImageProvider.ts';
-import type { DuplicateInfo } from '../../core/services/ImageAnalysisService.ts';
+import type { DuplicateInfo, ImageSortOrder } from '../../core/services/ImageAnalysisService.ts';
 import { useTranslation } from '../../i18n/useTranslation.ts';
 import { Button } from '../../shared/ui/Button.tsx';
 import { IconHistory } from '../../shared/ui/icons.tsx';
 import { Spinner } from '../../shared/ui/Spinner.tsx';
+import { StableLabel } from '../../shared/ui/StableLabel.tsx';
 import { ExportBar } from '../export/ExportBar.tsx';
+import { useNotifications } from '../notifications/useNotifications.ts';
+import { buildShareUrl } from '../search/shareLink.ts';
 import { useAssetLabels } from './assetLabels.ts';
 import { CategorySection } from './CategorySection.tsx';
 import { useDuplicateTexts } from './duplicateTexts.ts';
 import { ImagePreviewDialog } from './ImagePreviewDialog.tsx';
+import { relationOf as findRelation } from './relations.ts';
+import { ResultsToolbar } from './ResultsToolbar.tsx';
 import styles from './ResultsView.module.css';
-import { buildSections, sectionKeyOf } from './sections.ts';
+import { INDEX_MIN_SECTIONS, SectionIndex } from './SectionIndex.tsx';
+import { buildSections, sectionDomId, sectionKeyOf, type GallerySection } from './sections.ts';
 import { useSelection } from './selection.ts';
 import { useCopyLink } from './useCopyLink.ts';
 import { useImageAnalysis } from './useImageAnalysis.ts';
 import { useSingleDownload } from './useSingleDownload.ts';
+import { useMediaQuery } from '../../shared/ui/useMediaQuery.ts';
 
 const NO_DUPLICATES: ReadonlyMap<string, DuplicateInfo> = new Map();
-const NO_SECTIONS: ReadonlySet<string> = new Set();
+const NO_OVERRIDES: ReadonlyMap<string, boolean> = new Map();
+/** Screens wide enough to dock the index beside the gallery (same value as the CSS). */
+const WIDE_SCREEN_QUERY = '(min-width: 64rem)';
+
+/** How a result is shown when it opens. */
+interface ViewOptions {
+  readonly sortOrder: ImageSortOrder;
+  readonly showDuplicates: boolean;
+  readonly collapseAddOns: boolean;
+  readonly showIndex: boolean;
+}
+
+const DEFAULT_VIEW: ViewOptions = { sortOrder: 'aspectRatio', showDuplicates: false, collapseAddOns: false, showIndex: true };
 
 /** Props of {@link ResultsView}. */
 export interface ResultsViewProps {
@@ -33,28 +52,44 @@ export interface ResultsViewProps {
 }
 
 /**
- * Everything shown after a successful search: the game heading, one section per category of the
- * game and one per add-on (DLC), the preview dialog and the export bar. It owns the selection of
- * the current result.
+ * Everything shown after a successful search: the game heading, the toolbar, one section per
+ * category of the game and one per add-on (DLC), an index when there are many sections, the
+ * preview dialog and the export bar. It owns the selection and the view state of the result.
  *
- * Copies of the same picture are hidden once the background analysis has found them. Each
- * section can show its own copies again; the heading can show or hide all of them at once.
- * Copies start excluded from the ZIP.
+ * Copies of the same picture are hidden once the background analysis has found them. Each section can show its own copies again; the heading can show or hide
+ * all of them at once. Copies start excluded from the ZIP.
  */
 export function ResultsView({ result, related = null, onStopRelated }: ResultsViewProps) {
   const { t, intl } = useTranslation();
-  const { analysis: analysisService } = useServices();
+  const { analysis: analysisService, clipboard } = useServices();
+  const { notify } = useNotifications();
+  const [view, setView] = useState(DEFAULT_VIEW);
+  const updateView = (changes: Partial<ViewOptions>) => setView((current) => ({ ...current, ...changes }));
+  const isWideScreen = useMediaQuery(WIDE_SCREEN_QUERY);
+  const [isIndexOpenHere, setIsIndexOpenHere] = useState(false);
   const analysis = useImageAnalysis(result.assets);
   const { deduplication, inspections } = analysis;
   const duplicates = deduplication?.duplicates ?? NO_DUPLICATES;
-  // Sections (see `sectionKeyOf`) whose copies are visible.
-  const [shownSections, setShownSections] = useState<ReadonlySet<string>>(NO_SECTIONS);
+
+  // View state: each section follows the default view unless the user changed it.
+  const [copiesShownByDefault, setCopiesShownByDefault] = useState(view.showDuplicates);
+  const [copiesOverrides, setCopiesOverrides] = useState(NO_OVERRIDES);
+  const [collapseOverrides, setCollapseOverrides] = useState(NO_OVERRIDES);
+  const areCopiesShown = useCallback(
+    (sectionKey: string) => copiesOverrides.get(sectionKey) ?? copiesShownByDefault,
+    [copiesOverrides, copiesShownByDefault],
+  );
+  const isCollapsed = useCallback(
+    (section: Pick<GallerySection, 'key' | 'addOn'>) => collapseOverrides.get(section.key) ?? (section.addOn ? view.collapseAddOns : false),
+    [collapseOverrides, view.collapseAddOns],
+  );
+
   const assets = useMemo(
     () =>
       deduplication
-        ? analysisService.arrange(result.assets, inspections, duplicates, (asset) => shownSections.has(sectionKeyOf(asset)))
+        ? analysisService.arrange(result.assets, inspections, duplicates, (asset) => areCopiesShown(sectionKeyOf(asset)), view.sortOrder)
         : result.assets,
-    [analysisService, deduplication, duplicates, inspections, result.assets, shownSections],
+    [analysisService, areCopiesShown, deduplication, duplicates, inspections, view.sortOrder, result.assets],
   );
   const { short: labels, full: fullLabels } = useAssetLabels(assets);
   const { selected, toggle, setSelected } = useSelection(result.assets);
@@ -62,16 +97,17 @@ export function ResultsView({ result, related = null, onStopRelated }: ResultsVi
   useEffect(() => {
     if (duplicates.size > 0) setSelected([...duplicates.keys()], false);
   }, [duplicates, setSelected]);
+
   const singleDownload = useSingleDownload(result.title);
   const { copiedId, copy } = useCopyLink();
   const { describe } = useDuplicateTexts();
-  const describeDuplicate = useCallback(
-    (asset: ImageAsset) => {
-      const info = duplicates.get(asset.id);
-      return info && { reason: info.reason, description: describe(info, fullLabels, inspections, asset.id) };
-    },
+  const relationOf = useCallback(
+    (asset: ImageAsset) =>
+      findRelation(asset.id, duplicates, (info, id) => describe(info, fullLabels, inspections, id)),
     [describe, duplicates, fullLabels, inspections],
   );
+  const findAsset = useCallback((id: string) => result.assets.find((asset) => asset.id === id), [result.assets]);
+
   // The preview follows an image, not a position: the list changes when duplicates are hidden.
   const [previewId, setPreviewId] = useState<string | null>(null);
   const previewIndex = previewId === null ? -1 : assets.findIndex(({ id }) => id === previewId);
@@ -83,25 +119,72 @@ export function ResultsView({ result, related = null, onStopRelated }: ResultsVi
   const sections = useMemo(() => buildSections(result.assets, assets, duplicates), [assets, duplicates, result.assets]);
   const selectedAssets = useMemo(() => assets.filter(({ id }) => selected.has(id)), [assets, selected]);
   const hiddenCount = useMemo(
-    () => result.assets.filter((asset) => duplicates.has(asset.id) && !shownSections.has(sectionKeyOf(asset))).length,
-    [duplicates, result.assets, shownSections],
+    () => result.assets.filter((asset) => duplicates.has(asset.id) && !areCopiesShown(sectionKeyOf(asset))).length,
+    [areCopiesShown, duplicates, result.assets],
   );
+  const groupCount = (inGroup: (asset: ImageAsset) => boolean) => {
+    const members = assets.filter(inGroup);
+    return { selected: members.filter(({ id }) => selected.has(id)).length, total: members.length };
+  };
+  const addOnSections = sections.filter(({ addOn }) => addOn);
 
-  const onToggle = useCallback((asset: ImageAsset) => toggle(asset.id), [toggle]);
+  // Shift + click: the images between the last one toggled and this one take its new state.
+  const lastToggled = useRef<string | null>(null);
+  const onToggle = useCallback(
+    (asset: ImageAsset, extendRange: boolean) => {
+      const anchor = lastToggled.current;
+      lastToggled.current = asset.id;
+      const reachable = sections.filter((section) => !isCollapsed(section)).flatMap((section) => section.assets);
+      const from = anchor === null ? -1 : reachable.findIndex(({ id }) => id === anchor);
+      const to = reachable.findIndex(({ id }) => id === asset.id);
+      if (!extendRange || from === -1 || to === -1) {
+        toggle(asset.id);
+        return;
+      }
+      const range = reachable.slice(Math.min(from, to), Math.max(from, to) + 1).map(({ id }) => id);
+      setSelected(range, !selected.has(asset.id));
+    },
+    [isCollapsed, sections, selected, setSelected, toggle],
+  );
   const onPreview = useCallback((asset: ImageAsset) => setPreviewId(asset.id), []);
   const onDownload = useCallback(
     (asset: ImageAsset) => singleDownload.download(asset, fullLabels.get(asset.id) ?? asset.fileStem),
     [singleDownload, fullLabels],
   );
-  const onToggleCopies = useCallback((sectionKey: string) => {
-    setShownSections((current) => {
-      const next = new Set(current);
-      if (!next.delete(sectionKey)) next.add(sectionKey);
+  const onToggleCopies = useCallback(
+    (sectionKey: string) => setCopiesOverrides((current) => new Map(current).set(sectionKey, !areCopiesShown(sectionKey))),
+    [areCopiesShown],
+  );
+  const setAllCopiesShown = (shown: boolean) => {
+    setCopiesShownByDefault(shown);
+    setCopiesOverrides(NO_OVERRIDES);
+  };
+  const onToggleCollapsed = useCallback(
+    (sectionKey: string) => {
+      const section = sections.find(({ key }) => key === sectionKey);
+      if (section) setCollapseOverrides((current) => new Map(current).set(sectionKey, !isCollapsed(section)));
+    },
+    [isCollapsed, sections],
+  );
+  const collapseAddOns = (collapsed: boolean) =>
+    setCollapseOverrides((current) => {
+      const next = new Map(current);
+      for (const { key } of addOnSections) next.set(key, collapsed);
       return next;
     });
-  }, []);
-  const setAllCopiesShown = (shown: boolean) =>
-    setShownSections(shown ? new Set(sections.filter(({ copies }) => copies.length > 0).map(({ key }) => key)) : NO_SECTIONS);
+  const jumpTo = (sectionKey: string) => {
+    // Over the page, the index would hide the section: it gives way.
+    if (!isWideScreen) setIsIndexOpenHere(false);
+    setCollapseOverrides((current) => new Map(current).set(sectionKey, false));
+    // Wait for the section to unfold before scrolling, so the position is right.
+    requestAnimationFrame(() => document.getElementById(sectionDomId(sectionKey))?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
+  const share = () => {
+    clipboard
+      .writeText(buildShareUrl(result.sourceUrl))
+      .then(() => notify({ tone: 'success', message: { id: 'notify.linkShared' } }))
+      .catch(() => notify({ tone: 'error', message: { id: 'notify.copyFailed' } }));
+  };
 
   /**
    * A full date (8 figures or more) names a capture; a year or a month only asks the archive for
@@ -116,6 +199,12 @@ export function ResultsView({ result, related = null, onStopRelated }: ResultsVi
   };
 
   const addOnNotice = result.notices.find(({ code }) => code === 'addOnsNotListed');
+  const showIndex = sections.length >= INDEX_MIN_SECTIONS;
+  // Wide screens dock the index beside the gallery and remember whether it is open; narrow ones
+  // show it over the page, so it starts folded and its state is not a preference.
+  const isIndexOpen = isWideScreen ? view.showIndex : isIndexOpenHere;
+  const isIndexDocked = showIndex && isIndexOpen && isWideScreen;
+  const toggleIndex = () => (isWideScreen ? updateView({ showIndex: !view.showIndex }) : setIsIndexOpenHere((open) => !open));
 
   return (
     <div className={styles.results}>
@@ -128,11 +217,15 @@ export function ResultsView({ result, related = null, onStopRelated }: ResultsVi
           )}
           {duplicates.size > 0 && (
             <span className={styles.duplicates}>
-              {hiddenCount > 0
-                ? t('results.duplicatesHidden', { count: hiddenCount })
-                : t('results.duplicatesShown', { count: duplicates.size })}
+              <StableLabel
+                text={hiddenCount > 0 ? t('results.duplicatesHidden', { count: hiddenCount }) : t('results.duplicatesShown', { count: duplicates.size })}
+                variants={[t('results.duplicatesHidden', { count: duplicates.size }), t('results.duplicatesShown', { count: duplicates.size })]}
+              />
               <button type="button" className={styles.linkButton} onClick={() => setAllCopiesShown(hiddenCount > 0)}>
-                {hiddenCount > 0 ? t('results.showDuplicates') : t('results.hideDuplicates')}
+                <StableLabel
+                  text={hiddenCount > 0 ? t('results.showDuplicates') : t('results.hideDuplicates')}
+                  variants={[t('results.showDuplicates'), t('results.hideDuplicates')]}
+                />
               </button>
             </span>
           )}
@@ -179,25 +272,52 @@ export function ResultsView({ result, related = null, onStopRelated }: ResultsVi
         )}
       </header>
 
-      <div className={styles.sections}>
-        {sections.map((section) => (
-          <CategorySection
-            key={section.key}
-            section={section}
-            areCopiesShown={shownSections.has(section.key)}
-            onToggleCopies={onToggleCopies}
-            labels={labels}
-            fullLabels={fullLabels}
-            inspections={inspections}
-            duplicates={duplicates}
-            selected={selected}
-            downloading={singleDownload.pending}
-            onToggle={onToggle}
-            onSetSelected={setSelected}
-            onPreview={onPreview}
-            onDownload={onDownload}
-          />
-        ))}
+      <ResultsToolbar
+        sortOrder={view.sortOrder}
+        onSortOrderChange={(sortOrder) => updateView({ sortOrder })}
+        game={groupCount((asset) => !asset.addOn)}
+        addOns={addOnSections.length > 0 ? groupCount((asset) => Boolean(asset.addOn)) : null}
+        onSelectGroup={(group, value) => setSelected(assets.filter((asset) => Boolean(asset.addOn) === (group === 'addOns')).map(({ id }) => id), value)}
+        areAddOnsCollapsed={addOnSections.length > 0 ? addOnSections.every((section) => isCollapsed(section)) : null}
+        onCollapseAddOns={collapseAddOns}
+        onShare={share}
+      />
+
+      <div className={isIndexDocked ? styles.bodyWithIndex : styles.body}>
+        {showIndex && (
+          <div className={isIndexDocked ? styles.indexColumn : undefined}>
+            <SectionIndex
+              sections={sections}
+              selected={selected}
+              isOpen={isIndexOpen}
+              placement={isWideScreen ? 'docked' : 'floating'}
+              onToggleOpen={toggleIndex}
+              onJump={jumpTo}
+            />
+          </div>
+        )}
+        <div className={styles.sections}>
+          {sections.map((section) => (
+            <CategorySection
+              key={section.key}
+              section={section}
+              isCollapsed={isCollapsed(section)}
+              onToggleCollapsed={onToggleCollapsed}
+              areCopiesShown={areCopiesShown(section.key)}
+              onToggleCopies={onToggleCopies}
+              labels={labels}
+              inspections={inspections}
+              duplicates={duplicates}
+              relationOf={relationOf}
+              selected={selected}
+              downloading={singleDownload.pending}
+              onToggle={onToggle}
+              onSetSelected={setSelected}
+              onPreview={onPreview}
+              onDownload={onDownload}
+            />
+          ))}
+        </div>
       </div>
 
       <ExportBar assets={selectedAssets} total={assets.length} title={result.title} sourceUrl={result.sourceUrl} />
@@ -207,12 +327,13 @@ export function ResultsView({ result, related = null, onStopRelated }: ResultsVi
         index={previewIndex === -1 ? null : previewIndex}
         labels={fullLabels}
         inspections={inspections}
-        describeDuplicate={describeDuplicate}
+        relationOf={relationOf}
+        findAsset={findAsset}
         isSelected={(asset) => selected.has(asset.id)}
         isDownloading={(asset) => singleDownload.pending.has(asset.id)}
         copiedId={copiedId}
         onIndexChange={onPreviewIndexChange}
-        onToggle={onToggle}
+        onToggle={(asset) => toggle(asset.id)}
         onDownload={onDownload}
         onCopyLink={copy}
       />

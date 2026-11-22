@@ -56,7 +56,7 @@ export async function collectAddOnImages(
     ADD_ON_CONCURRENCY,
     async (addOn) => {
       try {
-        const reference = toReference(addOn);
+        const reference = toReference(addOn, storeProductUrl(locale, addOn.productId));
         const addOnDocuments = await readStorePage(storeProductUrl(locale, addOn.productId), { http, signal });
         const images = addOnDocuments ? storeMediaToImages(findProductMedia(addOnDocuments, addOn.productId)) : [];
         const fallback =
@@ -111,6 +111,6 @@ function localeOf(url: URL): string {
   return /^\/([a-z]{2}-[a-z]{2})(?:\/|$)/i.exec(url.pathname)?.[1]?.toLowerCase() ?? FALLBACK_LOCALE;
 }
 
-function toReference(addOn: StoreAddOn): AddOnReference {
-  return { id: addOn.productId, name: addOn.name, ...(addOn.kind ? { kind: addOn.kind } : {}) };
+function toReference(addOn: StoreAddOn, pageUrl: string): AddOnReference {
+  return { id: addOn.productId, name: addOn.name, pageUrl, ...(addOn.kind ? { kind: addOn.kind } : {}) };
 }

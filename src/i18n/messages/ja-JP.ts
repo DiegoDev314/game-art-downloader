@@ -71,9 +71,9 @@ const jaJP: Messages = {
   'variant.character': 'キャラクター',
   'variant.mobile': 'モバイル用',
 
-  'section.selectAll': 'すべて選択',
-  'section.deselectAll': '選択を解除',
+  'section.selectAllOf': '{name}の画像をすべて選択',
   'section.addOn': 'DLC',
+  'section.addOnPage': 'ストアで{name}のページを開く',
   'section.duplicates.show': '{reasons}を表示',
   'section.duplicates.hide': '{reasons}を非表示',
   'section.duplicates.onlyHidden': 'このセクションの画像はすべて非表示の重複です。',
@@ -120,11 +120,34 @@ const jaJP: Messages = {
 
   'footer.disclaimer':
     '非公式ツールであり、Sony Interactive Entertainmentとは関係ありません。画像の権利は各権利者に帰属します。',
+
+  'section.selectedCount': '{total}件中{selected}件を選択',
+  'section.selectedFraction': '{selected}/{total}',
+  'preview.compare.this': 'この画像',
+  'preview.compare.kept': '残した画像',
+  'preview.compare.stop': '画像に戻る',
+  'preview.compare.kept.action': '残した画像と比較',
+  'toolbar.game': 'ゲーム',
+  'toolbar.addOns': 'DLC',
+  'toolbar.expandAddOns': 'DLCを展開',
+  'toolbar.collapseAddOns': 'DLCを折りたたむ',
+  'toolbar.sortBy': '並べ替え',
+  'toolbar.share': 'リンクを共有',
+  'sort.aspectRatio': '縦横比（横長から）',
+  'sort.resolution': '解像度（大きい順）',
+  'sort.page': 'ページの順序',
+  'notify.linkShared': 'この結果へのリンクをコピーしました',
   'results.addOnsLoading': 'DLCを検索中… {done} / {total}',
   'results.addOnsSearching': 'DLCを検索中…',
   'results.addOnsStop': '停止',
   'results.addOnsNotListed': 'このストアページにはDLCが掲載されていません。DLCがある場合、PlayStation.comのゲームページに掲載されている可能性があります。',
   'results.addOnsSearchElsewhere': 'PlayStation.comで検索',
+  'index.label': '結果のセクション',
+  'index.title': '目次（{count}）',
+  'index.game': 'ゲーム',
+  'index.addOns': 'DLC',
+  'index.open': '目次を表示（{count}セクション）',
+  'index.close': '目次を折りたたむ',
 };
 
 export default jaJP;

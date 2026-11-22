@@ -72,9 +72,9 @@ const frFR: Messages = {
   'variant.character': 'Personnage',
   'variant.mobile': 'Recadrage mobile',
 
-  'section.selectAll': 'Tout sélectionner',
-  'section.deselectAll': 'Tout désélectionner',
+  'section.selectAllOf': 'Sélectionner toutes les images de {name}',
   'section.addOn': 'DLC',
+  'section.addOnPage': 'Ouvrir la page de {name} sur le Store',
   'section.duplicates.show': 'Afficher : {reasons}',
   'section.duplicates.hide': 'Masquer : {reasons}',
   'section.duplicates.onlyHidden': 'Toutes les images de cette section sont des doublons masqués.',
@@ -124,11 +124,34 @@ const frFR: Messages = {
 
   'footer.disclaimer':
     'Outil non officiel, sans lien avec Sony Interactive Entertainment. Les images appartiennent à leurs propriétaires respectifs.',
+
+  'section.selectedCount': '{selected} sur {total} sélectionnées',
+  'section.selectedFraction': '{selected}/{total}',
+  'preview.compare.this': 'Cette image',
+  'preview.compare.kept': 'Image conservée',
+  'preview.compare.stop': 'Revenir à l’image',
+  'preview.compare.kept.action': 'Comparer avec l’image conservée',
+  'toolbar.game': 'Jeu',
+  'toolbar.addOns': 'DLC',
+  'toolbar.expandAddOns': 'Déplier les DLC',
+  'toolbar.collapseAddOns': 'Replier les DLC',
+  'toolbar.sortBy': 'Trier par',
+  'toolbar.share': 'Partager le lien',
+  'sort.aspectRatio': 'Format (plus larges d’abord)',
+  'sort.resolution': 'Résolution (plus grande d’abord)',
+  'sort.page': 'Ordre de la page',
+  'notify.linkShared': 'Lien vers ce résultat copié',
   'results.addOnsLoading': 'Recherche des DLC… {done} sur {total}',
   'results.addOnsSearching': 'Recherche des DLC…',
   'results.addOnsStop': 'Arrêter',
   'results.addOnsNotListed': 'Cette page du Store ne liste aucun DLC. Si le jeu en a, sa page PlayStation.com les liste peut-être.',
   'results.addOnsSearchElsewhere': 'Rechercher sur PlayStation.com',
+  'index.label': 'Sections du résultat',
+  'index.title': 'Sommaire ({count})',
+  'index.game': 'Jeu',
+  'index.addOns': 'DLC',
+  'index.open': 'Afficher le sommaire ({count} sections)',
+  'index.close': 'Replier le sommaire',
 };
 
 export default frFR;

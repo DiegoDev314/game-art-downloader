@@ -72,9 +72,9 @@ const esES: Messages = {
   'variant.character': 'Personaje',
   'variant.mobile': 'Recorte para móvil',
 
-  'section.selectAll': 'Seleccionar todas',
-  'section.deselectAll': 'Deseleccionar todas',
+  'section.selectAllOf': 'Seleccionar todas las imágenes de {name}',
   'section.addOn': 'DLC',
+  'section.addOnPage': 'Abrir la página de {name} en la Store',
   'section.duplicates.show': 'Mostrar {reasons}',
   'section.duplicates.hide': 'Ocultar {reasons}',
   'section.duplicates.onlyHidden': 'Todas las imágenes de esta sección son duplicados ocultos.',
@@ -124,11 +124,34 @@ const esES: Messages = {
 
   'footer.disclaimer':
     'Herramienta no oficial, sin relación con Sony Interactive Entertainment. Las imágenes pertenecen a sus respectivos propietarios.',
+
+  'section.selectedCount': '{selected} de {total} seleccionadas',
+  'section.selectedFraction': '{selected}/{total}',
+  'preview.compare.this': 'Esta imagen',
+  'preview.compare.kept': 'Imagen conservada',
+  'preview.compare.stop': 'Volver a la imagen',
+  'preview.compare.kept.action': 'Comparar con la conservada',
+  'toolbar.game': 'Juego',
+  'toolbar.addOns': 'DLC',
+  'toolbar.expandAddOns': 'Desplegar DLC',
+  'toolbar.collapseAddOns': 'Plegar DLC',
+  'toolbar.sortBy': 'Ordenar por',
+  'toolbar.share': 'Compartir enlace',
+  'sort.aspectRatio': 'Proporción (más anchas primero)',
+  'sort.resolution': 'Resolución (mayor primero)',
+  'sort.page': 'Orden de la página',
+  'notify.linkShared': 'Enlace a este resultado copiado',
   'results.addOnsLoading': 'Buscando DLC… {done} de {total}',
   'results.addOnsSearching': 'Buscando DLC…',
   'results.addOnsStop': 'Detener',
   'results.addOnsNotListed': 'Esta página de la Store no indica DLC. Si el juego tiene DLC, puede que su página de PlayStation.com sí los muestre.',
   'results.addOnsSearchElsewhere': 'Buscar en PlayStation.com',
+  'index.label': 'Secciones del resultado',
+  'index.title': 'Índice ({count})',
+  'index.game': 'Juego',
+  'index.addOns': 'DLC',
+  'index.open': 'Mostrar el índice ({count} secciones)',
+  'index.close': 'Plegar el índice',
 };
 
 export default esES;
