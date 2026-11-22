@@ -80,6 +80,10 @@ const esES: Messages = {
   'preview.next': 'Siguiente',
   'preview.position': '{current} de {total}',
   'preview.include': 'Incluir en el ZIP',
+  'preview.zoomIn': 'Acercar',
+  'preview.zoomOut': 'Alejar',
+  'preview.zoomReset': 'Ajustar a la ventana',
+  'preview.zoomLevel': 'Zoom: {percent}',
 
   'export.summary':
     '{selected, plural, =0 {Ninguna imagen seleccionada} one {# de {total} seleccionada} other {# de {total} seleccionadas}}',

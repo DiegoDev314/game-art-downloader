@@ -75,23 +75,53 @@
 .stage {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
+  /* A definite row height lets the image fit inside the stage instead of overflowing it. */
+  grid-template-rows: minmax(0, 1fr);
   align-items: center;
   gap: var(--space-2);
   min-height: 0;
   padding: 0 var(--space-2);
 }
 
-.imageWrap {
+.viewer {
   position: relative;
-  display: grid;
-  place-items: center;
   height: 100%;
+  min-width: 0;
   min-height: 0;
 }
 
+/* Scroll container of the image: hidden while the image fits, scrollable once zoomed. */
+.viewport {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.viewport[data-zoomed='true'] {
+  overflow: auto;
+  cursor: grab;
+  touch-action: pan-x pan-y;
+}
+
+.viewport[data-dragging='true'] {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.viewport:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: -3px;
+}
+
+/* `margin: auto` centres the image and, unlike `place-items`, keeps every edge reachable when it overflows. */
 .image {
+  display: block;
+  flex: none;
   max-width: 100%;
   max-height: 100%;
+  margin: auto;
   object-fit: contain;
   border-radius: var(--radius-frame);
   background: repeating-conic-gradient(#2b3039 0 25%, #23272f 0 50%) 0 0 / 20px 20px;
@@ -202,4 +232,34 @@
     justify-content: center;
     border: 1px solid rgb(255 255 255 / 0.28);
   }
+}
+
+/* Explicit sizes are set inline once the image is measured; the limits above only apply while loading. */
+.image[style] {
+  max-width: none;
+  max-height: none;
+}
+
+.image[data-zoomable='true'] {
+  cursor: zoom-in;
+}
+
+.zoomControls {
+  position: absolute;
+  bottom: var(--space-3);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: 999px;
+  background: rgb(16 19 26 / 0.82);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12);
+  transform: translateX(-50%);
+  backdrop-filter: blur(6px);
+}
+
+.dialog .zoomLevel {
+  min-width: 4.5rem;
+  font-variant-numeric: tabular-nums;
 }

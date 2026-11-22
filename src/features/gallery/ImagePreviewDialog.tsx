@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, type KeyboardEvent } from 'react';
 import type { ImageAsset } from '../../core/domain/ImageAsset.ts';
 import { useTranslation } from '../../i18n/useTranslation.ts';
 import { Button } from '../../shared/ui/Button.tsx';
 import { IconChevronLeft, IconChevronRight, IconClose, IconDownload, IconLink, IconOpen } from '../../shared/ui/icons.tsx';
 import { Spinner } from '../../shared/ui/Spinner.tsx';
+import { ZoomableImage } from './ZoomableImage.tsx';
 import styles from './ImagePreviewDialog.module.css';
 
 /** Props of {@link ImagePreviewDialog}. */
@@ -24,7 +25,8 @@ export interface ImagePreviewDialogProps {
 
 /**
  * Large preview built on the native `<dialog>` element, which provides focus trapping,
- * `Esc` to close and an inert background. Arrow keys move to the previous or next image.
+ * `Esc` to close and an inert background. Arrow keys move to the previous or next image,
+ * and the image can be zoomed (see {@link ZoomableImage}).
  */
 export function ImagePreviewDialog({
   assets,
@@ -99,7 +101,7 @@ export function ImagePreviewDialog({
               aria-label={t('preview.previous')}
               onClick={() => go(-1)}
             />
-            <PreviewImage key={asset.id} src={asset.largePreviewUrl} alt={asset.altText ?? label} />
+            <ZoomableImage key={asset.id} src={asset.largePreviewUrl} alt={asset.altText ?? label} />
             <Button
               variant="ghost"
               className={styles.onDark}
@@ -139,28 +141,5 @@ export function ImagePreviewDialog({
         </div>
       )}
     </dialog>
-  );
-}
-
-/** The enlarged image, with a spinner until it has loaded. Re-mounted for every asset. */
-function PreviewImage({ src, alt }: { readonly src: string; readonly alt: string }) {
-  const [isLoaded, setIsLoaded] = useState(false);
-  return (
-    <div className={styles.imageWrap}>
-      {!isLoaded && (
-        <span className={styles.loading}>
-          <Spinner size={28} />
-        </span>
-      )}
-      <img
-        className={styles.image}
-        src={src}
-        alt={alt}
-        referrerPolicy="no-referrer"
-        data-loaded={isLoaded}
-        onLoad={() => setIsLoaded(true)}
-        onError={() => setIsLoaded(true)}
-      />
-    </div>
   );
 }

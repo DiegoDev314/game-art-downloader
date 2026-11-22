@@ -79,6 +79,10 @@ const ptBR: Messages = {
   'preview.next': 'Próxima',
   'preview.position': '{current} de {total}',
   'preview.include': 'Incluir no ZIP',
+  'preview.zoomIn': 'Aumentar zoom',
+  'preview.zoomOut': 'Diminuir zoom',
+  'preview.zoomReset': 'Ajustar à janela',
+  'preview.zoomLevel': 'Zoom: {percent}',
 
   'export.summary':
     '{selected, plural, =0 {Nenhuma imagem selecionada} one {# de {total} selecionada} other {# de {total} selecionadas}}',

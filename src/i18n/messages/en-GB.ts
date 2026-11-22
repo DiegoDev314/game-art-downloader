@@ -83,6 +83,10 @@ const enGB = {
   'preview.next': 'Next',
   'preview.position': '{current} of {total}',
   'preview.include': 'Include in ZIP',
+  'preview.zoomIn': 'Zoom in',
+  'preview.zoomOut': 'Zoom out',
+  'preview.zoomReset': 'Fit to window',
+  'preview.zoomLevel': 'Zoom: {percent}',
 
   'export.summary': '{selected, plural, =0 {No images selected} one {# of {total} selected} other {# of {total} selected}}',
   'export.includeSources': 'Include a list of links (sources.txt)',
