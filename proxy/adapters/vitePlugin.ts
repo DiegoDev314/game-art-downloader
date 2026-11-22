@@ -22,6 +22,8 @@ export function corsProxyPlugin({ path, ...handlerOptions }: CorsProxyPluginOpti
   const handler = createProxyHandler(handlerOptions);
   const middleware = (request: IncomingMessage, response: ServerResponse, next: NextFunction): void => {
     handleNodeRequest(handler, request, response).catch((error: unknown) => {
+      // The browser went away (e.g. it only needed the first bytes of an image): nothing to report.
+      if (response.destroyed) return;
       if (response.headersSent) response.destroy();
       else next(error);
     });
@@ -53,6 +55,10 @@ async function handleNodeRequest(handler: ProxyHandler, request: IncomingMessage
     signal: controller.signal,
   });
   const fetchResponse = await handler(fetchRequest);
+  if (response.destroyed) {
+    await fetchResponse.body?.cancel();
+    return;
+  }
 
   response.statusCode = fetchResponse.status;
   fetchResponse.headers.forEach((value, name) => response.setHeader(name, value));
@@ -66,7 +72,7 @@ async function handleNodeRequest(handler: ProxyHandler, request: IncomingMessage
 /** Copies the request headers the proxy cares about. */
 function toFetchHeaders(request: IncomingMessage): Headers {
   const headers = new Headers();
-  for (const name of ['accept', 'accept-language', 'origin']) {
+  for (const name of ['accept', 'accept-language', 'origin', 'range']) {
     const value = request.headers[name];
     if (typeof value === 'string') headers.set(name, value);
   }
