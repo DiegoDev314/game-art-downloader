@@ -14,17 +14,19 @@ export interface SearchPanelProps {
   readonly onCancel: () => void;
   /** Host being searched, or `null` when no search is running. */
   readonly searchingHost: string | null;
+  /** Text of the search box when the page opens, e.g. the page of a shared link. */
+  readonly initialValue?: string;
 }
 
 /**
  * Hero of the page: what the tool does and the search box, which is the main interaction.
  * The list of supported sites and the example come from the registered providers.
  */
-export function SearchPanel({ onSearch, onCancel, searchingHost }: SearchPanelProps) {
+export function SearchPanel({ onSearch, onCancel, searchingHost, initialValue = '' }: SearchPanelProps) {
   const { providers } = useServices();
   const { locale } = useLocale();
   const { t, intl } = useTranslation();
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState(initialValue);
   const titleId = useId();
   const inputId = useId();
   const statusId = useId();
