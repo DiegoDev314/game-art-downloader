@@ -168,6 +168,17 @@ export function IconCopiesSmaller(props: IconProps) {
   );
 }
 
+/** Sliders (preferences). */
+export function IconSettings(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+      <circle cx="16" cy="7" r="2" />
+      <circle cx="10" cy="17" r="2" />
+    </Icon>
+  );
+}
+
 /** Chevron pointing down (an unfolded section). */
 export function IconChevronDown(props: IconProps) {
   return (

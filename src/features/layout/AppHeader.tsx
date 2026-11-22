@@ -1,11 +1,15 @@
+import { useState } from 'react';
 import { useTranslation } from '../../i18n/useTranslation.ts';
-import { AppMark } from '../../shared/ui/icons.tsx';
+import { Button } from '../../shared/ui/Button.tsx';
+import { AppMark, IconSettings } from '../../shared/ui/icons.tsx';
+import { PreferencesDialog } from '../preferences/PreferencesDialog.tsx';
 import styles from './AppHeader.module.css';
 import { LanguageSelect } from './LanguageSelect.tsx';
 
-/** Top bar with the product wordmark and the language picker. */
+/** Top bar with the product wordmark, the preferences and the language picker. */
 export function AppHeader() {
   const { t } = useTranslation();
+  const [isPreferencesOpen, setIsPreferencesOpen] = useState(false);
   return (
     <header className={styles.header}>
       <div className={styles.inner}>
@@ -13,8 +17,19 @@ export function AppHeader() {
           <AppMark />
           <span className={styles.wordmark}>{t('app.name')}</span>
         </a>
-        <LanguageSelect />
+        <div className={styles.tools}>
+          <Button
+            variant="ghost"
+            icon={<IconSettings />}
+            aria-label={t('preferences.open')}
+            title={t('preferences.open')}
+            aria-haspopup="dialog"
+            onClick={() => setIsPreferencesOpen(true)}
+          />
+          <LanguageSelect />
+        </div>
       </div>
+      <PreferencesDialog isOpen={isPreferencesOpen} onClose={() => setIsPreferencesOpen(false)} />
     </header>
   );
 }

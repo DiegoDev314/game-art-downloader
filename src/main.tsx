@@ -7,6 +7,7 @@ import { App } from './app/App.tsx';
 import { createAppServices } from './app/compositionRoot.ts';
 import { ServicesContext } from './app/servicesContext.ts';
 import { NotificationsProvider } from './features/notifications/NotificationsProvider.tsx';
+import { PreferencesProvider } from './features/preferences/PreferencesProvider.tsx';
 import { I18nProvider } from './i18n/I18nProvider.tsx';
 
 const container = document.getElementById('root');
@@ -18,9 +19,11 @@ createRoot(container).render(
   <StrictMode>
     <ServicesContext value={services}>
       <I18nProvider>
-        <NotificationsProvider>
-          <App />
-        </NotificationsProvider>
+        <PreferencesProvider>
+          <NotificationsProvider>
+            <App />
+          </NotificationsProvider>
+        </PreferencesProvider>
       </I18nProvider>
     </ServicesContext>
   </StrictMode>,

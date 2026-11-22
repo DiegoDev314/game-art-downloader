@@ -3,7 +3,7 @@ import { useServices } from '../../app/useServices.ts';
 import type { ExtractionResult, PageSnapshot } from '../../core/domain/ExtractionResult.ts';
 import type { ImageAsset } from '../../core/domain/ImageAsset.ts';
 import type { RelatedProgress } from '../../core/ports/ImageProvider.ts';
-import type { DuplicateInfo, ImageSortOrder } from '../../core/services/ImageAnalysisService.ts';
+import type { DuplicateInfo } from '../../core/services/ImageAnalysisService.ts';
 import { useTranslation } from '../../i18n/useTranslation.ts';
 import { Button } from '../../shared/ui/Button.tsx';
 import { IconHistory } from '../../shared/ui/icons.tsx';
@@ -11,6 +11,7 @@ import { Spinner } from '../../shared/ui/Spinner.tsx';
 import { StableLabel } from '../../shared/ui/StableLabel.tsx';
 import { ExportBar } from '../export/ExportBar.tsx';
 import { useNotifications } from '../notifications/useNotifications.ts';
+import { usePreferences } from '../preferences/preferencesContext.ts';
 import { buildShareUrl } from '../search/shareLink.ts';
 import { useAssetLabels } from './assetLabels.ts';
 import { CategorySection } from './CategorySection.tsx';
@@ -32,16 +33,6 @@ const NO_OVERRIDES: ReadonlyMap<string, boolean> = new Map();
 /** Screens wide enough to dock the index beside the gallery (same value as the CSS). */
 const WIDE_SCREEN_QUERY = '(min-width: 64rem)';
 
-/** How a result is shown when it opens. */
-interface ViewOptions {
-  readonly sortOrder: ImageSortOrder;
-  readonly showDuplicates: boolean;
-  readonly collapseAddOns: boolean;
-  readonly showIndex: boolean;
-}
-
-const DEFAULT_VIEW: ViewOptions = { sortOrder: 'aspectRatio', showDuplicates: false, collapseAddOns: false, showIndex: true };
-
 /** Props of {@link ResultsView}. */
 export interface ResultsViewProps {
   readonly result: ExtractionResult;
@@ -54,7 +45,8 @@ export interface ResultsViewProps {
 /**
  * Everything shown after a successful search: the game heading, the toolbar, one section per
  * category of the game and one per add-on (DLC), an index when there are many sections, the
- * preview dialog and the export bar. It owns the selection and the view state of the result.
+ * preview dialog and the export bar. It owns the selection and the view state of the result;
+ * the defaults of that state come from the user preferences.
  *
  * Copies of the same picture are hidden once the background analysis has found them. Each section can show its own copies again; the heading can show or hide
  * all of them at once. Copies start excluded from the ZIP.
@@ -63,16 +55,15 @@ export function ResultsView({ result, related = null, onStopRelated }: ResultsVi
   const { t, intl } = useTranslation();
   const { analysis: analysisService, clipboard } = useServices();
   const { notify } = useNotifications();
-  const [view, setView] = useState(DEFAULT_VIEW);
-  const updateView = (changes: Partial<ViewOptions>) => setView((current) => ({ ...current, ...changes }));
+  const { preferences, updatePreferences } = usePreferences();
   const isWideScreen = useMediaQuery(WIDE_SCREEN_QUERY);
   const [isIndexOpenHere, setIsIndexOpenHere] = useState(false);
   const analysis = useImageAnalysis(result.assets);
   const { deduplication, inspections } = analysis;
   const duplicates = deduplication?.duplicates ?? NO_DUPLICATES;
 
-  // View state: each section follows the default view unless the user changed it.
-  const [copiesShownByDefault, setCopiesShownByDefault] = useState(view.showDuplicates);
+  // View state: each section follows the preference unless the user changed it for this result.
+  const [copiesShownByDefault, setCopiesShownByDefault] = useState(preferences.showDuplicates);
   const [copiesOverrides, setCopiesOverrides] = useState(NO_OVERRIDES);
   const [collapseOverrides, setCollapseOverrides] = useState(NO_OVERRIDES);
   const areCopiesShown = useCallback(
@@ -80,19 +71,19 @@ export function ResultsView({ result, related = null, onStopRelated }: ResultsVi
     [copiesOverrides, copiesShownByDefault],
   );
   const isCollapsed = useCallback(
-    (section: Pick<GallerySection, 'key' | 'addOn'>) => collapseOverrides.get(section.key) ?? (section.addOn ? view.collapseAddOns : false),
-    [collapseOverrides, view.collapseAddOns],
+    (section: Pick<GallerySection, 'key' | 'addOn'>) => collapseOverrides.get(section.key) ?? (section.addOn ? preferences.collapseAddOns : false),
+    [collapseOverrides, preferences.collapseAddOns],
   );
 
   const assets = useMemo(
     () =>
       deduplication
-        ? analysisService.arrange(result.assets, inspections, duplicates, (asset) => areCopiesShown(sectionKeyOf(asset)), view.sortOrder)
+        ? analysisService.arrange(result.assets, inspections, duplicates, (asset) => areCopiesShown(sectionKeyOf(asset)), preferences.sortOrder)
         : result.assets,
-    [analysisService, areCopiesShown, deduplication, duplicates, inspections, view.sortOrder, result.assets],
+    [analysisService, areCopiesShown, deduplication, duplicates, inspections, preferences.sortOrder, result.assets],
   );
   const { short: labels, full: fullLabels } = useAssetLabels(assets);
-  const { selected, toggle, setSelected } = useSelection(result.assets);
+  const { selected, toggle, setSelected } = useSelection(result.assets, { includeAddOns: preferences.selectAddOns });
   // Copies start excluded, so showing them never adds them to the ZIP by surprise.
   useEffect(() => {
     if (duplicates.size > 0) setSelected([...duplicates.keys()], false);
@@ -202,9 +193,9 @@ export function ResultsView({ result, related = null, onStopRelated }: ResultsVi
   const showIndex = sections.length >= INDEX_MIN_SECTIONS;
   // Wide screens dock the index beside the gallery and remember whether it is open; narrow ones
   // show it over the page, so it starts folded and its state is not a preference.
-  const isIndexOpen = isWideScreen ? view.showIndex : isIndexOpenHere;
+  const isIndexOpen = isWideScreen ? preferences.showIndex : isIndexOpenHere;
   const isIndexDocked = showIndex && isIndexOpen && isWideScreen;
-  const toggleIndex = () => (isWideScreen ? updateView({ showIndex: !view.showIndex }) : setIsIndexOpenHere((open) => !open));
+  const toggleIndex = () => (isWideScreen ? updatePreferences({ showIndex: !preferences.showIndex }) : setIsIndexOpenHere((open) => !open));
 
   return (
     <div className={styles.results}>
@@ -273,8 +264,8 @@ export function ResultsView({ result, related = null, onStopRelated }: ResultsVi
       </header>
 
       <ResultsToolbar
-        sortOrder={view.sortOrder}
-        onSortOrderChange={(sortOrder) => updateView({ sortOrder })}
+        sortOrder={preferences.sortOrder}
+        onSortOrderChange={(sortOrder) => updatePreferences({ sortOrder })}
         game={groupCount((asset) => !asset.addOn)}
         addOns={addOnSections.length > 0 ? groupCount((asset) => Boolean(asset.addOn)) : null}
         onSelectGroup={(group, value) => setSelected(assets.filter((asset) => Boolean(asset.addOn) === (group === 'addOns')).map(({ id }) => id), value)}
