@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'vitest';
+import { FakeImageInspector, makeAsset } from '../../testing/fakes.ts';
+import { AppError } from '../domain/AppError.ts';
+import type { ImageInspection } from '../domain/ImageInspection.ts';
+import { CategoryFolderNamingStrategy } from '../naming/CategoryFolderNamingStrategy.ts';
+import { ImageAnalysisService } from './ImageAnalysisService.ts';
+
+/** Fingerprint made of one repeated hexadecimal digit, with `changedBits` bits flipped at the start. */
+function fingerprint(digit: string, changedBits = 0): string {
+  const base = digit.repeat(64).split('');
+  for (let index = 0; index < Math.ceil(changedBits / 4); index += 1) {
+    const flips = Math.min(4, changedBits - index * 4);
+    base[index] = (Number.parseInt(base[index], 16) ^ ((1 << flips) - 1)).toString(16);
+  }
+  return base.join('');
+}
+
+const size = (width: number, height: number) => ({ width, height });
+
+const wideCover = makeAsset({ id: 'https://cdn/wide', category: 'cover', variant: 'wide', fileStem: 'cover-wide-01' });
+const editionCover = makeAsset({ id: 'https://cdn/edition', category: 'cover', variant: 'edition', fileStem: 'cover-edition-01' });
+const shot1 = makeAsset({ id: 'https://cdn/shot1', fileStem: 'screenshot-01' });
+const shot2 = makeAsset({ id: 'https://cdn/shot2', fileStem: 'screenshot-02' });
+const shot3 = makeAsset({ id: 'https://cdn/shot3', fileStem: 'screenshot-03' });
+const background = makeAsset({ id: 'https://cdn/bg', category: 'artwork', variant: 'background', fileStem: 'artwork-background-01' });
+
+function setup(inspections: Record<string, ImageInspection | Error>) {
+  const inspector = new FakeImageInspector(inspections);
+  return { inspector, service: new ImageAnalysisService({ inspector, naming: new CategoryFolderNamingStrategy() }) };
+}
+
+describe('ImageAnalysisService', () => {
+  it('inspects every image, reports progress and skips the images that fail', async () => {
+    const { service } = setup({
+      [shot1.id]: { dimensions: size(3840, 2160), fingerprint: fingerprint('a') },
+      [shot2.id]: new Error('CDN down'),
+    });
+    const seen: string[] = [];
+    const inspections = await service.analyze([shot1, shot2], { onInspected: (id) => seen.push(id) });
+    expect(seen).toEqual([shot1.id]);
+    expect(inspections.get(shot1.id)?.dimensions).toEqual(size(3840, 2160));
+    expect(inspections.has(shot2.id)).toBe(false);
+  });
+
+  it('stops when the signal is aborted', async () => {
+    const { inspector, service } = setup({});
+    const controller = new AbortController();
+    controller.abort(new AppError('aborted'));
+    await expect(service.analyze([shot1, shot2], { signal: controller.signal })).rejects.toMatchObject({ code: 'aborted' });
+    expect(inspector.inspected).toEqual([]);
+  });
+
+  it('keeps the largest copy of each picture and numbers the remaining files again', async () => {
+    const assets = [wideCover, editionCover, shot1, shot2, shot3, background];
+    const inspections = new Map<string, ImageInspection>([
+      [wideCover.id, { dimensions: size(3840, 2160), fingerprint: fingerprint('1') }],
+      [editionCover.id, { dimensions: size(3840, 2160), fingerprint: fingerprint('7') }],
+      [shot1.id, { dimensions: size(3840, 2160), fingerprint: fingerprint('a') }],
+      [shot2.id, { dimensions: size(3840, 2160), fingerprint: fingerprint('a', 2) }],
+      [shot3.id, { dimensions: size(3840, 2160), fingerprint: fingerprint('5') }],
+      // The same picture as the wide cover, at half the resolution.
+      [background.id, { dimensions: size(1920, 1080), fingerprint: fingerprint('1', 3) }],
+    ]);
+    const { service } = setup({});
+    const { assets: kept, duplicates } = service.deduplicate(assets, inspections);
+
+    expect(kept.map(({ id }) => id)).toEqual([wideCover.id, editionCover.id, shot1.id, shot3.id]);
+    expect(kept.map(({ fileStem }) => fileStem)).toEqual(['cover-wide-01', 'cover-edition-01', 'screenshot-01', 'screenshot-02']);
+    expect(duplicates).toEqual(
+      new Map([
+        [shot2.id, { keptId: shot1.id, reason: 'identical' }],
+        [background.id, { keptId: wideCover.id, reason: 'lowerResolution' }],
+      ]),
+    );
+  });
+
+  it('prefers the higher resolution even when the copy comes later', async () => {
+    const { service } = setup({});
+    const { assets: kept, duplicates } = service.deduplicate(
+      [background, wideCover],
+      new Map([
+        [background.id, { dimensions: size(1920, 1080), fingerprint: fingerprint('1') }],
+        [wideCover.id, { dimensions: size(3840, 2160), fingerprint: fingerprint('1') }],
+      ]),
+    );
+    expect(kept.map(({ id }) => id)).toEqual([wideCover.id]);
+    expect(duplicates.get(background.id)).toEqual({ keptId: wideCover.id, reason: 'lowerResolution' });
+  });
+
+  it('does not merge different pictures, crops with another shape or images without a fingerprint', async () => {
+    const { service } = setup({});
+    const assets = [shot1, shot2, shot3];
+    const result = service.deduplicate(
+      assets,
+      new Map<string, ImageInspection>([
+        [shot1.id, { dimensions: size(3840, 2160), fingerprint: fingerprint('a') }],
+        [shot2.id, { dimensions: size(1440, 2160), fingerprint: fingerprint('a') }],
+        [shot3.id, { dimensions: size(3840, 2160) }],
+      ]),
+    );
+    expect(result.duplicates.size).toBe(0);
+    // Nothing is merged; the order only changes because the images are sorted by shape.
+    expect(result.assets.map(({ id }) => id)).toEqual([shot1.id, shot3.id, shot2.id]);
+
+    const distant = service.deduplicate(
+      [shot1, shot2],
+      new Map([
+        [shot1.id, { fingerprint: fingerprint('a') }],
+        [shot2.id, { fingerprint: fingerprint('a', 25) }],
+      ]),
+    );
+    expect(distant.duplicates.size).toBe(0);
+  });
+});
+
+describe('ImageAnalysisService.arrange', () => {
+  it('shows the chosen copies and keeps every file name unique', () => {
+    const { service } = setup({});
+    const assets = [shot1, shot2, shot3];
+    const duplicates = new Map([[shot2.id, { keptId: shot1.id, reason: 'identical' as const }]]);
+
+    const hidden = service.arrange(assets, new Map(), duplicates, () => false);
+    expect(hidden.map(({ id, fileStem }) => [id, fileStem])).toEqual([
+      [shot1.id, 'screenshot-01'],
+      [shot3.id, 'screenshot-02'],
+    ]);
+
+    const shown = service.arrange(assets, new Map(), duplicates, (asset) => asset.category === 'screenshot');
+    expect(shown.map(({ id, fileStem }) => [id, fileStem])).toEqual([
+      [shot1.id, 'screenshot-01'],
+      [shot2.id, 'screenshot-02'],
+      [shot3.id, 'screenshot-03'],
+    ]);
+  });
+
+  it('sorts each category from the widest to the narrowest image and numbers the files in that order', () => {
+    const { service } = setup({});
+    const portrait = makeAsset({ id: 'https://cdn/portrait', category: 'cover', variant: 'portrait', fileStem: 'cover-portrait-01' });
+    const square = makeAsset({ id: 'https://cdn/square', category: 'cover', variant: 'square', fileStem: 'cover-square-01' });
+    const fourByThree = makeAsset({ id: 'https://cdn/4x3', category: 'cover', variant: 'fourByThree', fileStem: 'cover-4x3-01' });
+    const unknown = makeAsset({ id: 'https://cdn/unknown', category: 'cover', fileStem: 'cover-01' });
+    const inspections = new Map<string, ImageInspection>([
+      [portrait.id, { dimensions: size(1440, 2160) }],
+      [square.id, { dimensions: size(1024, 1024) }],
+      [fourByThree.id, { dimensions: size(2880, 2160) }],
+      [wideCover.id, { dimensions: size(3840, 2160) }],
+      // Same shape as the wide cover once rounded: it keeps its place after it.
+      [editionCover.id, { dimensions: size(1919, 1080) }],
+      [shot1.id, { dimensions: size(3840, 2160) }],
+    ]);
+
+    const sorted = service.arrange([shot1, portrait, unknown, square, editionCover, fourByThree, wideCover], inspections, new Map(), () => true);
+
+    expect(sorted.map(({ id }) => id)).toEqual([editionCover.id, wideCover.id, fourByThree.id, square.id, portrait.id, unknown.id, shot1.id]);
+    expect(sorted.find(({ id }) => id === portrait.id)?.fileStem).toBe('cover-portrait-01');
+  });
+});
