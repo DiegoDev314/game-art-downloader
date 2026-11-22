@@ -19,6 +19,7 @@ describe('createProxyHandler', () => {
     expect(await response.json()).toEqual({ error: 'missing_url' });
   });
 
+  // noinspection HttpUrlsUsage
   it.each([
     'https://evil.example.com/',
     'http://store.playstation.com/',
@@ -57,6 +58,7 @@ describe('createProxyHandler', () => {
   });
 
   it('serves pages as plain text so they never run on the proxy origin', async () => {
+    // language=TEXT
     const fetchImpl = vi.fn<typeof fetch>(async () => new Response('<script>alert(1)</script>', { headers: { 'content-type': 'text/html' } }));
     const response = await setup(fetchImpl)(new Request(proxyUrl('https://store.playstation.com/en-gb/concept/1')));
     expect(response.headers.get('content-type')).toBe('text/plain; charset=utf-8');

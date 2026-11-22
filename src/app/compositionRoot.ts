@@ -11,7 +11,7 @@ import { FflateArchiveWriter } from '../infrastructure/archive/FflateArchiveWrit
 import { AnchorFileSaver } from '../infrastructure/browser/AnchorFileSaver.ts';
 import { NavigatorClipboard } from '../infrastructure/browser/NavigatorClipboard.ts';
 import { FetchHttpClient, createProxyUrlResolver } from '../infrastructure/http/FetchHttpClient.ts';
-import { imageProviders } from '../providers/index.ts';
+import { imageProviders } from '../providers';
 
 /** Everything the UI needs, behind abstractions it can be tested with. */
 export interface AppServices {

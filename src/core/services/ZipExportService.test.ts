@@ -51,7 +51,7 @@ describe('ZipExportService', () => {
     const { archive, service } = setup({
       [cover.downloadUrl]: png(10),
       [shot.downloadUrl]: new AppError('httpStatus', 'Gone', { status: 410 }),
-      [logo.downloadUrl]: new Blob(['<html>'], { type: 'text/html' }),
+      [logo.downloadUrl]: new Blob(['<html lang="en">'], { type: 'text/html' }),
     });
     const report = await service.export([cover, shot, logo], { title: null });
     expect([...archive.files.keys()]).toEqual(['covers/cover-square-01.png']);

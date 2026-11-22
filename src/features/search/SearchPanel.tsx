@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type SubmitEvent } from 'react';
 import { useServices } from '../../app/useServices.ts';
 import { useLocale } from '../../i18n/useLocale.ts';
 import { useTranslation } from '../../i18n/useTranslation.ts';
@@ -30,7 +30,7 @@ export function SearchPanel({ onSearch, onCancel, searchingHost }: SearchPanelPr
   const statusId = useId();
   const isSearching = searchingHost !== null;
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (value.trim() !== '') onSearch(value);
   };

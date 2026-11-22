@@ -49,18 +49,6 @@ const RELAYED_HEADERS: readonly string[] = ['cache-control', 'etag', 'last-modif
 const UPSTREAM_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36';
 
-/** Raised internally when a redirect points outside the allow-list. */
-class ProxyRejection extends Error {
-  readonly code: ProxyErrorCode;
-  readonly status: number;
-
-  constructor(code: ProxyErrorCode, status: number) {
-    super(code);
-    this.code = code;
-    this.status = status;
-  }
-}
-
 /**
  * Creates the proxy request handler.
  * @param options - Allow-lists and limits.
@@ -94,13 +82,12 @@ export function createProxyHandler(options: ProxyHandlerOptions): ProxyHandler {
         if (!REDIRECT_STATUSES.has(upstream.status)) return relay(upstream, request.method, cors);
 
         await upstream.body?.cancel();
-        if (redirects >= maxRedirects) throw new ProxyRejection('too_many_redirects', 508);
+        if (redirects >= maxRedirects) return errorResponse(508, 'too_many_redirects', cors);
         const next = policy.parse(upstream.headers.get('location') ?? '', url);
-        if (!next) throw new ProxyRejection('redirect_not_allowed', 403);
+        if (!next) return errorResponse(403, 'redirect_not_allowed', cors);
         url = next;
       }
     } catch (error) {
-      if (error instanceof ProxyRejection) return errorResponse(error.status, error.code, cors);
       if (isNamedError(error, 'TimeoutError')) return errorResponse(504, 'upstream_timeout', cors);
       return errorResponse(502, 'upstream_unreachable', cors);
     }

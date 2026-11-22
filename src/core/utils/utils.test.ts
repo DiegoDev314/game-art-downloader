@@ -6,6 +6,7 @@ import { fileNameWithoutExtension, hostOf, parseUserUrl, stripQueryAndHash } fro
 
 describe('parseUserUrl', () => {
   it('accepts full URLs and upgrades http to https', () => {
+    // noinspection HttpUrlsUsage
     expect(parseUserUrl('  http://store.playstation.com/en-gb/concept/1 ').href).toBe(
       'https://store.playstation.com/en-gb/concept/1',
     );
@@ -16,7 +17,7 @@ describe('parseUserUrl', () => {
   });
 
   it.each(['', '   ', 'not a url', 'ftp://example.com/file', 'localhost:3000'])('rejects %j', (input) => {
-    expect(() => parseUserUrl(input)).toThrowError(expect.objectContaining({ code: 'invalidUrl' }) as Error);
+    expect(() => parseUserUrl(input)).toThrow(expect.objectContaining({ code: 'invalidUrl' }) as Error);
   });
 });
 

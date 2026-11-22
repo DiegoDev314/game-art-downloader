@@ -66,6 +66,9 @@ export function scanGmediaAssets(html: string): GmediaAsset[] {
  * URL of a rendition of a Scene7 asset.
  * @param assetId - Asset id as found by {@link scanGmediaAssets}.
  * @param preset - Preset name without dollar signs, e.g. `native` or `1600px`.
+ * @param options - Rendition flavour.
+ * @param options.transparent - Whether to request the transparent (`--t`) flavour of the preset.
+ * @param options.originalFormat - Whether to disable the automatic WebP conversion and get the original file format.
  * @example gmediaRendition('logo-01', 'native', { transparent: true, originalFormat: true })
  *   // 'https://gmedia.playstation.com/is/image/SIEPDC/logo-01?$native--t$&bfc=off'
  */
