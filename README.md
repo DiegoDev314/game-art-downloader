@@ -9,7 +9,8 @@ ilustraciones y logotipos, en su resolución original y empaquetados en un ZIP.
 - Detecta automáticamente todas las imágenes de la página (no hay que guardarlas una a una).
 - Las clasifica por tipo y muestra cada una con sus proporciones reales.
 - Permite elegir cuáles descargar, ampliarlas, copiar su enlace directo o descargarlas sueltas.
-- Genera un ZIP ordenado por carpetas (`covers/`, `screenshots/`…) con un `sources.txt` opcional
+- Incluye las imágenes de los DLC del juego, cada uno en su propia sección.
+- Genera un ZIP ordenado por carpetas (`covers/`, `screenshots/`, `dlc/<nombre del DLC>/`…) con un `sources.txt` opcional
   que enlaza cada archivo con su URL original.
 - Interfaz en 7 idiomas: inglés (Reino Unido y EE. UU.), español, portugués (Brasil), ruso,
   francés y japonés.

@@ -1,6 +1,6 @@
 import { AppError } from '../domain/AppError.ts';
 import type { ExtractionResult, ProviderResult } from '../domain/ExtractionResult.ts';
-import { IMAGE_CATEGORIES, type DiscoveredImage } from '../domain/ImageAsset.ts';
+import { sortImagesByGroup, type DiscoveredImage } from '../domain/ImageAsset.ts';
 import type { FileNamingStrategy } from '../ports/FileNamingStrategy.ts';
 import type { HttpClient } from '../ports/HttpClient.ts';
 import { parseUserUrl } from '../utils/url.ts';
@@ -51,7 +51,7 @@ export class ImageExtractionService {
       throw AppError.from(error);
     }
 
-    const images = sortByCategory(uniqueById(result.images));
+    const images = sortImagesByGroup(uniqueById(result.images));
     if (images.length === 0) {
       throw new AppError('noImages', `No images found at ${url.href}`, { host: url.hostname });
     }
@@ -74,9 +74,4 @@ function uniqueById(images: readonly DiscoveredImage[]): DiscoveredImage[] {
     seen.add(id);
     return true;
   });
-}
-
-/** Stable sort following the order of {@link IMAGE_CATEGORIES}. */
-function sortByCategory(images: readonly DiscoveredImage[]): DiscoveredImage[] {
-  return images.toSorted((a, b) => IMAGE_CATEGORIES.indexOf(a.category) - IMAGE_CATEGORIES.indexOf(b.category));
 }

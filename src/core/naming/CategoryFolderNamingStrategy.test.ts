@@ -35,6 +35,22 @@ describe('CategoryFolderNamingStrategy', () => {
     expect(asset && naming.standaloneFileName(asset, 'jpg', null)).toBe('screenshot-01.jpg');
   });
 
+  it('numbers add-on images per add-on and puts each add-on in its own folder', () => {
+    const expansion = { id: 'EP-ADD1', name: 'Shadow: Expansion' };
+    const costume = { id: 'EP-ADD2', name: 'Costume Pack' };
+    const assets = naming.assignStems([
+      makeImage({ id: 'a', category: 'cover', variant: 'square' }),
+      makeImage({ id: 'b', category: 'cover', variant: 'square', addOn: expansion }),
+      makeImage({ id: 'c', category: 'cover', variant: 'square', addOn: costume }),
+      makeImage({ id: 'd', category: 'screenshot', addOn: expansion }),
+    ]);
+    expect(assets.map(({ fileStem }) => fileStem)).toEqual(['cover-square-01', 'cover-square-01', 'cover-square-01', 'screenshot-01']);
+    expect(naming.archivePath(assets[0], 'png')).toBe('covers/cover-square-01.png');
+    expect(naming.archivePath(assets[1], 'png')).toBe('dlc/Shadow Expansion/cover-square-01.png');
+    expect(naming.archivePath(assets[3], 'jpg')).toBe('dlc/Shadow Expansion/screenshot-01.jpg');
+    expect(naming.standaloneFileName(assets[2], 'png', 'Game')).toBe('Costume Pack - cover-square-01.png');
+  });
+
   it('names the archive after the game, with a fallback', () => {
     expect(naming.archiveFileName('Marvel’s Spider-Man 2')).toBe('Marvel’s Spider-Man 2.zip');
     expect(naming.archiveFileName(null)).toBe('game-images.zip');

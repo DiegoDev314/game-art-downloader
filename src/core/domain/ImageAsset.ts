@@ -33,8 +33,20 @@ export interface ImageClassification {
   readonly variant?: ImageVariant;
 }
 
+/** Downloadable content (DLC, add-on) of the game that an image belongs to. */
+export interface AddOnReference {
+  /** Identifier of the add-on in its store, unique within an extraction. */
+  readonly id: string;
+  /** Name of the add-on, as published by the store. It is not translated. */
+  readonly name: string;
+  /** Kind of add-on as the store calls it in the page language, e.g. "Costume" or "Expansion pass". */
+  readonly kind?: string;
+}
+
 /** An image found by a provider on a web page, before it is given a file name. */
 export interface DiscoveredImage extends ImageClassification {
+  /** Set when the image shows an add-on of the game instead of the game itself. */
+  readonly addOn?: AddOnReference;
   /** Stable identifier, unique within an extraction (usually the canonical CDN URL). */
   readonly id: string;
   /** Small rendition used by the gallery grid. */
@@ -53,6 +65,38 @@ export interface DiscoveredImage extends ImageClassification {
 
 /** A discovered image with a stable, human-friendly file name. */
 export interface ImageAsset extends DiscoveredImage {
-  /** File name without extension, unique within an extraction, e.g. `cover-portrait-01`. */
+  /**
+   * File name without extension, e.g. `cover-portrait-01`. It is unique among the images of
+   * the game, and among the images of each add-on (each add-on gets its own folder).
+   */
   readonly fileStem: string;
+}
+
+/**
+ * Key of the group an image is shown in: `''` for the game itself, or the add-on id.
+ * @param image - Any discovered image.
+ */
+export function imageGroupOf(image: Pick<DiscoveredImage, 'addOn'>): string {
+  return image.addOn?.id ?? '';
+}
+
+/**
+ * Stable sort used everywhere images are listed: the images of the game first, then each
+ * add-on in the order it was first found; inside each group, by {@link IMAGE_CATEGORIES}.
+ * @param images - Images in the order they were found.
+ * @param tieBreak - Optional comparison applied inside a category (e.g. by aspect ratio).
+ */
+export function sortImagesByGroup<T extends DiscoveredImage>(images: readonly T[], tieBreak?: (a: T, b: T) => number): T[] {
+  const groupOrder = new Map<string, number>([['', -1]]);
+  for (const image of images) {
+    const group = imageGroupOf(image);
+    if (!groupOrder.has(group)) groupOrder.set(group, groupOrder.size);
+  }
+  const rank = (image: T): number => groupOrder.get(imageGroupOf(image)) ?? 0;
+  return images.toSorted(
+    (a, b) =>
+      rank(a) - rank(b) ||
+      IMAGE_CATEGORIES.indexOf(a.category) - IMAGE_CATEGORIES.indexOf(b.category) ||
+      (tieBreak?.(a, b) ?? 0),
+  );
 }

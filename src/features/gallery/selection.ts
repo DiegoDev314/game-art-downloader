@@ -27,10 +27,13 @@ export function selectionReducer(state: Selection, action: SelectionAction): Sel
 
 /**
  * Images selected when results appear: everything except uncategorised images (more likely
- * to be unrelated to the game) and mobile crops (duplicates of the desktop artwork).
+ * to be unrelated to the game), mobile crops (duplicates of the desktop artwork) and the art of
+ * the add-ons (a game can have dozens of DLC; the user adds them section by section).
  */
 export function defaultSelection(assets: readonly ImageAsset[]): Selection {
-  return new Set(assets.filter(({ category, variant }) => category !== 'other' && variant !== 'mobile').map(({ id }) => id));
+  return new Set(
+    assets.filter(({ category, variant, addOn }) => category !== 'other' && variant !== 'mobile' && !addOn).map(({ id }) => id),
+  );
 }
 
 /** What {@link useSelection} exposes. */
