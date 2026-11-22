@@ -72,3 +72,30 @@ describe('ImageExtractionService', () => {
     ]);
   });
 });
+
+describe('ImageExtractionService progressive results', () => {
+  it('hands over the images of the game first, then the complete result', async () => {
+    const game = makeImage({ id: 'https://cdn.example.com/cover.png', category: 'cover' });
+    const addOn = makeImage({ id: 'https://cdn.example.com/dlc.png', category: 'cover', addOn: { id: 'DLC1', name: 'Expansion' } });
+    const provider = new FakeProvider({
+      extract: async (_url, context) => {
+        context.onPartialResult?.({ title: 'Game', images: [game] });
+        context.onRelatedProgress?.({ done: 1, total: 1 });
+        return { title: 'Game', images: [game, addOn] };
+      },
+    });
+    const partials: number[] = [];
+    const progress: string[] = [];
+    const result = await createService(provider).extract('https://games.example.com/game/1', undefined, {
+      onPartialResult: (partial) => {
+        expect(partial.isComplete).toBe(false);
+        partials.push(partial.assets.length);
+      },
+      onRelatedProgress: ({ done, total }) => progress.push(`${done}/${total}`),
+    });
+    expect(partials).toEqual([1]);
+    expect(progress).toEqual(['1/1']);
+    expect(result.isComplete).toBe(true);
+    expect(result.assets.map(({ id }) => id)).toEqual([game.id, addOn.id]);
+  });
+});

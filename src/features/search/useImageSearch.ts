@@ -9,13 +9,19 @@ export interface ImageSearch {
   readonly state: SearchState;
   /** Starts a search, cancelling the previous one if it is still running. */
   readonly search: (input: string) => void;
-  /** Cancels the running search, if any. */
+  /**
+   * Cancels the running search, if any. When the images of the game are already shown and
+   * only the related images (add-ons) are still loading, those images are kept.
+   */
   readonly cancel: () => void;
 }
 
 /**
  * Runs the extraction use case and tracks its state.
- * Only the latest search can update the state, so slow, outdated responses are discarded.
+ *
+ * The images of the game are shown as soon as they are known; the related images (add-ons)
+ * replace that partial result when they are ready. Only the latest search can update the
+ * state, so slow, outdated responses are discarded.
  */
 export function useImageSearch(): ImageSearch {
   const { extraction } = useServices();
@@ -27,21 +33,27 @@ export function useImageSearch(): ImageSearch {
       controllerRef.current?.abort();
       const controller = new AbortController();
       controllerRef.current = controller;
+      const isCurrent = () => controllerRef.current === controller;
       dispatch({ type: 'started', host: hostForStatus(input) });
 
       extraction
-        .extract(input, controller.signal)
+        .extract(input, controller.signal, {
+          onPartialResult: (result) => {
+            if (isCurrent()) dispatch({ type: 'partial', result });
+          },
+          onRelatedProgress: (progress) => {
+            if (isCurrent()) dispatch({ type: 'progress', progress });
+          },
+        })
         .then((result) => {
-          if (controllerRef.current === controller) dispatch({ type: 'succeeded', result });
+          if (isCurrent()) dispatch({ type: 'succeeded', result });
         })
         .catch((error: unknown) => {
           const appError = AppError.from(error);
-          if (controllerRef.current === controller && appError.code !== 'aborted') {
-            dispatch({ type: 'failed', error: appError });
-          }
+          if (isCurrent() && appError.code !== 'aborted') dispatch({ type: 'failed', error: appError });
         })
         .finally(() => {
-          if (controllerRef.current === controller) controllerRef.current = null;
+          if (isCurrent()) controllerRef.current = null;
         });
     },
     [extraction],

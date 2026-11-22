@@ -116,6 +116,9 @@ const jaJP: Messages = {
 
   'footer.disclaimer':
     '非公式ツールであり、Sony Interactive Entertainmentとは関係ありません。画像の権利は各権利者に帰属します。',
+  'results.addOnsLoading': 'DLCを検索中… {done} / {total}',
+  'results.addOnsSearching': 'DLCを検索中…',
+  'results.addOnsStop': '停止',
 };
 
 export default jaJP;

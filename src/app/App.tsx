@@ -24,7 +24,7 @@ export function App() {
         {state.status === 'error' && <Alert title={t('error.title')}>{translate(describeError(state.error))}</Alert>}
 
         {state.status === 'success' ? (
-          <ResultsView key={state.result.sourceUrl} result={state.result} />
+          <ResultsView key={state.result.sourceUrl} result={state.result} related={state.related} onStopRelated={cancel} />
         ) : (
           <EmptyState isLoading={state.status === 'loading'} />
         )}

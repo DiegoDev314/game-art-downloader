@@ -2,8 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useServices } from '../../app/useServices.ts';
 import type { ExtractionResult } from '../../core/domain/ExtractionResult.ts';
 import type { ImageAsset } from '../../core/domain/ImageAsset.ts';
+import type { RelatedProgress } from '../../core/ports/ImageProvider.ts';
 import type { DuplicateInfo } from '../../core/services/ImageAnalysisService.ts';
 import { useTranslation } from '../../i18n/useTranslation.ts';
+import { Button } from '../../shared/ui/Button.tsx';
+import { Spinner } from '../../shared/ui/Spinner.tsx';
 import { ExportBar } from '../export/ExportBar.tsx';
 import { useAssetLabels } from './assetLabels.ts';
 import { CategorySection } from './CategorySection.tsx';
@@ -22,6 +25,10 @@ const NO_SECTIONS: ReadonlySet<string> = new Set();
 /** Props of {@link ResultsView}. */
 export interface ResultsViewProps {
   readonly result: ExtractionResult;
+  /** Progress of the search for add-ons while `result` is still partial. */
+  readonly related?: RelatedProgress | null;
+  /** Stops the search for add-ons, keeping the images already found. */
+  readonly onStopRelated?: () => void;
 }
 
 /**
@@ -33,7 +40,7 @@ export interface ResultsViewProps {
  * section can show its own copies again; the heading can show or hide all of them at once.
  * Copies start excluded from the ZIP.
  */
-export function ResultsView({ result }: ResultsViewProps) {
+export function ResultsView({ result, related = null, onStopRelated }: ResultsViewProps) {
   const { t } = useTranslation();
   const { analysis: analysisService } = useServices();
   const analysis = useImageAnalysis(result.assets);
@@ -119,6 +126,21 @@ export function ResultsView({ result }: ResultsViewProps) {
             {t('results.openPage')}
           </a>
         </p>
+        {!result.isComplete && (
+          <p className={styles.related} role="status">
+            <Spinner size={16} />
+            <span>
+              {related && related.total > 0
+                ? t('results.addOnsLoading', { done: related.done, total: related.total })
+                : t('results.addOnsSearching')}
+            </span>
+            {onStopRelated && (
+              <Button variant="ghost" size="sm" onClick={onStopRelated}>
+                {t('results.addOnsStop')}
+              </Button>
+            )}
+          </p>
+        )}
       </header>
 
       <div className={styles.sections}>

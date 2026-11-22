@@ -120,6 +120,9 @@ const frFR: Messages = {
 
   'footer.disclaimer':
     'Outil non officiel, sans lien avec Sony Interactive Entertainment. Les images appartiennent à leurs propriétaires respectifs.',
+  'results.addOnsLoading': 'Recherche des DLC… {done} sur {total}',
+  'results.addOnsSearching': 'Recherche des DLC…',
+  'results.addOnsStop': 'Arrêter',
 };
 
 export default frFR;

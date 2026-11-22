@@ -30,6 +30,21 @@ export interface ExtractionContext {
   readonly http: HttpClient;
   /** Cancels the extraction when aborted. */
   readonly signal?: AbortSignal;
+  /**
+   * Receives the images of the page itself as soon as they are known, before the provider
+   * looks for related images on other pages (for example the add-ons of a game).
+   */
+  readonly onPartialResult?: (result: ProviderResult) => void;
+  /** Progress of the search for related images, e.g. the add-on pages read so far. */
+  readonly onRelatedProgress?: (progress: RelatedProgress) => void;
+}
+
+/** Progress of the search for related images. */
+export interface RelatedProgress {
+  /** Pages read so far (successfully or not). */
+  readonly done: number;
+  /** Pages to read. */
+  readonly total: number;
 }
 
 /** Behaviour of a provider: recognising its URLs and extracting their images. */

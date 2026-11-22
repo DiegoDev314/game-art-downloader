@@ -124,6 +124,9 @@ const ruRU: Messages = {
 
   'footer.disclaimer':
     'Неофициальный инструмент, не связан с Sony Interactive Entertainment. Изображения принадлежат их правообладателям.',
+  'results.addOnsLoading': 'Поиск DLC… {done} из {total}',
+  'results.addOnsSearching': 'Поиск DLC…',
+  'results.addOnsStop': 'Остановить',
 };
 
 export default ruRU;

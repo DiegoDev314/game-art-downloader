@@ -155,3 +155,23 @@ describe('ImageAnalysisService.arrange', () => {
     expect(sorted.find(({ id }) => id === portrait.id)?.fileStem).toBe('cover-portrait-01');
   });
 });
+
+describe('ImageAnalysisService sort orders', () => {
+  const small = makeAsset({ id: 'https://cdn/small', fileStem: 'screenshot-01' });
+  const large = makeAsset({ id: 'https://cdn/large', fileStem: 'screenshot-02' });
+  const tall = makeAsset({ id: 'https://cdn/tall', fileStem: 'screenshot-03' });
+  const inspections = new Map<string, ImageInspection>([
+    [small.id, { dimensions: size(1920, 1080), fingerprint: fingerprint('a') }],
+    [large.id, { dimensions: size(3840, 2160), fingerprint: fingerprint('a', 20) }],
+    [tall.id, { dimensions: size(1440, 2160), fingerprint: fingerprint('5') }],
+  ]);
+
+  it('sorts by page, aspect ratio or resolution', () => {
+    const { service } = setup({});
+    const order = (sortOrder: 'page' | 'aspectRatio' | 'resolution') =>
+      service.arrange([small, large, tall], inspections, new Map(), () => true, sortOrder).map(({ id }) => id);
+    expect(order('page')).toEqual([small.id, large.id, tall.id]);
+    expect(order('aspectRatio')).toEqual([small.id, large.id, tall.id]);
+    expect(order('resolution')).toEqual([large.id, tall.id, small.id]);
+  });
+});

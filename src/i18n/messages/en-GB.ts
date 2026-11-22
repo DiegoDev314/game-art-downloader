@@ -121,6 +121,9 @@ const enGB = {
 
   'footer.disclaimer':
     'Unofficial tool, not affiliated with Sony Interactive Entertainment. Images are the property of their respective owners.',
+  'results.addOnsLoading': 'Looking for DLC… {done} of {total}',
+  'results.addOnsSearching': 'Looking for DLC…',
+  'results.addOnsStop': 'Stop',
 } satisfies Record<string, string>;
 
 export default enGB;

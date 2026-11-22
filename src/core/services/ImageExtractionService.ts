@@ -3,6 +3,7 @@ import type { ExtractionResult, ProviderResult } from '../domain/ExtractionResul
 import { sortImagesByGroup, type DiscoveredImage } from '../domain/ImageAsset.ts';
 import type { FileNamingStrategy } from '../ports/FileNamingStrategy.ts';
 import type { HttpClient } from '../ports/HttpClient.ts';
+import type { RelatedProgress } from '../ports/ImageProvider.ts';
 import { parseUserUrl } from '../utils/url.ts';
 import type { ProviderRegistry } from './ProviderRegistry.ts';
 
@@ -11,6 +12,14 @@ export interface ImageExtractionDependencies {
   readonly registry: ProviderRegistry;
   readonly http: HttpClient;
   readonly naming: FileNamingStrategy;
+}
+
+/** Receives the progress of an extraction. */
+export interface ExtractionListener {
+  /** The images of the game itself, while related images are still being found. */
+  readonly onPartialResult?: (result: ExtractionResult) => void;
+  /** Progress of the search for related images (add-on pages read so far). */
+  readonly onRelatedProgress?: (progress: RelatedProgress) => void;
 }
 
 /**
@@ -34,9 +43,11 @@ export class ImageExtractionService {
   /**
    * @param input - URL typed or pasted by the user.
    * @param signal - Cancels the extraction when aborted.
+   * @param listener - Receives the partial result (the images of the game itself) and the
+   *   progress of the search for related images, so the interface can show them at once.
    * @throws {AppError} With a code describing what went wrong.
    */
-  async extract(input: string, signal?: AbortSignal): Promise<ExtractionResult> {
+  async extract(input: string, signal?: AbortSignal, listener: ExtractionListener = {}): Promise<ExtractionResult> {
     const url = parseUserUrl(input);
     const resolution = this.#registry.resolve(url);
     if (resolution.kind !== 'supported') {
@@ -44,25 +55,36 @@ export class ImageExtractionService {
     }
 
     const { provider } = resolution;
-    let result: ProviderResult;
-    try {
-      result = await provider.extract(url, { http: this.#http, signal });
-    } catch (error) {
-      throw AppError.from(error);
-    }
-
-    const images = sortImagesByGroup(uniqueById(result.images));
-    if (images.length === 0) {
-      throw new AppError('noImages', `No images found at ${url.href}`, { host: url.hostname });
-    }
-
-    return {
+    const normalise = (result: ProviderResult, isComplete: boolean): ExtractionResult => ({
       providerId: provider.id,
       providerName: provider.displayName,
       sourceUrl: url.href,
       title: result.title?.trim() || null,
-      assets: this.#naming.assignStems(images),
-    };
+      assets: this.#naming.assignStems(sortImagesByGroup(uniqueById(result.images))),
+      isComplete,
+    });
+
+    let result: ProviderResult;
+    try {
+      result = await provider.extract(url, {
+        http: this.#http,
+        signal,
+        onPartialResult: (partial) => {
+          if (partial.images.length > 0 && !signal?.aborted) listener.onPartialResult?.(normalise(partial, false));
+        },
+        onRelatedProgress: (progress) => {
+          if (!signal?.aborted) listener.onRelatedProgress?.(progress);
+        },
+      });
+    } catch (error) {
+      throw AppError.from(error);
+    }
+
+    const extraction = normalise(result, true);
+    if (extraction.assets.length === 0) {
+      throw new AppError('noImages', `No images found at ${url.href}`, { host: url.hostname });
+    }
+    return extraction;
   }
 }
 

@@ -120,6 +120,9 @@ const esES: Messages = {
 
   'footer.disclaimer':
     'Herramienta no oficial, sin relación con Sony Interactive Entertainment. Las imágenes pertenecen a sus respectivos propietarios.',
+  'results.addOnsLoading': 'Buscando DLC… {done} de {total}',
+  'results.addOnsSearching': 'Buscando DLC…',
+  'results.addOnsStop': 'Detener',
 };
 
 export default esES;
