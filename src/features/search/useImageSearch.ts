@@ -3,6 +3,7 @@ import { useServices } from '../../app/useServices.ts';
 import { AppError } from '../../core/domain/AppError.ts';
 import { parseUserUrl } from '../../core/utils/url.ts';
 import { initialSearchState, searchReducer, type SearchState } from './searchReducer.ts';
+import { writeSharedPageUrl } from './shareLink.ts';
 
 /** What {@link useImageSearch} exposes to components. */
 export interface ImageSearch {
@@ -21,7 +22,8 @@ export interface ImageSearch {
  *
  * The images of the game are shown as soon as they are known; the related images (add-ons)
  * replace that partial result when they are ready. Only the latest search can update the
- * state, so slow, outdated responses are discarded.
+ * state, so slow, outdated responses are discarded. The searched page is written to the
+ * address bar, so the address can be shared or reloaded.
  */
 export function useImageSearch(): ImageSearch {
   const { extraction } = useServices();
@@ -35,6 +37,7 @@ export function useImageSearch(): ImageSearch {
       controllerRef.current = controller;
       const isCurrent = () => controllerRef.current === controller;
       dispatch({ type: 'started', host: hostForStatus(input) });
+      writeSharedPageUrl(input.trim());
 
       extraction
         .extract(input, controller.signal, {

@@ -5,6 +5,7 @@ import { estimateAspectRatio, clampAspectRatio } from './gallery/aspectRatio.ts'
 import { buildAssetLabels } from './gallery/assetLabels.ts';
 import { defaultSelection, selectionReducer } from './gallery/selection.ts';
 import { buildSections } from './gallery/sections.ts';
+import { buildShareUrl, readSharedPageUrl } from './search/shareLink.ts';
 import { sortImagesByGroup } from '../core/domain/ImageAsset.ts';
 import { initialSearchState, searchReducer } from './search/searchReducer.ts';
 
@@ -127,5 +128,17 @@ describe('progressive search', () => {
     });
     const complete = { ...partial, isComplete: true };
     expect(searchReducer(progressing, { type: 'succeeded', result: complete })).toEqual({ status: 'success', result: complete, related: null });
+  });
+});
+
+describe('shared links', () => {
+  it('reads and builds links that open a search', () => {
+    expect(readSharedPageUrl({ search: '?url=https%3A%2F%2Fstore.playstation.com%2Fen-gb%2Fconcept%2F1&lang=fr-FR' })).toBe(
+      'https://store.playstation.com/en-gb/concept/1',
+    );
+    expect(readSharedPageUrl({ search: '?url=%20' })).toBeNull();
+    expect(buildShareUrl('https://store.playstation.com/x', 'https://app.example/base/?lang=ja-JP#top')).toBe(
+      'https://app.example/base/?lang=ja-JP&url=https%3A%2F%2Fstore.playstation.com%2Fx',
+    );
   });
 });
