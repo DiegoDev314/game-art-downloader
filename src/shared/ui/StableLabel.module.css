@@ -1,0 +1,13 @@
+/* Every variant sits in the same grid cell: the cell takes the size of the largest one. */
+.stack {
+  display: inline-grid;
+}
+
+.layer {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+
+.ghost {
+  visibility: hidden;
+}

@@ -168,6 +168,24 @@ export function IconCopiesSmaller(props: IconProps) {
   );
 }
 
+/** Chevron pointing down (an unfolded section). */
+export function IconChevronDown(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M5 9l7 7 7-7" />
+    </Icon>
+  );
+}
+
+/** Horizontal line (a group partly selected). */
+export function IconMinus(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6 12h12" />
+    </Icon>
+  );
+}
+
 /** Clock with a backwards arrow (an archived version of a page). */
 export function IconHistory(props: IconProps) {
   return (

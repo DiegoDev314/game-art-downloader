@@ -3,6 +3,7 @@ import { isSupportedLocale } from '../../i18n/locales.ts';
 import { useLocale } from '../../i18n/useLocale.ts';
 import { useTranslation } from '../../i18n/useTranslation.ts';
 import { IconGlobe } from '../../shared/ui/icons.tsx';
+import { Select } from '../../shared/ui/Select.tsx';
 import styles from './LanguageSelect.module.css';
 
 /**
@@ -20,7 +21,7 @@ export function LanguageSelect() {
         <IconGlobe />
         <span className="visually-hidden">{t('language.label')}</span>
       </label>
-      <select
+      <Select
         id={id}
         className={styles.select}
         value={locale}
@@ -34,7 +35,7 @@ export function LanguageSelect() {
             {nativeName}
           </option>
         ))}
-      </select>
+      </Select>
     </div>
   );
 }
