@@ -1,6 +1,14 @@
-import type { ProviderResult } from '../../core/domain/ExtractionResult.ts';
+import type { ProviderNotice, ProviderResult } from '../../core/domain/ExtractionResult.ts';
 import type { DiscoveredImage } from '../../core/domain/ImageAsset.ts';
 import type { ExtractionContext, ImageProvider } from '../../core/ports/ImageProvider.ts';
+
+/** Images found on other pages the main page points to, and what the user should know about them. */
+export interface RelatedImages {
+  readonly images: readonly DiscoveredImage[];
+  readonly notices?: readonly ProviderNotice[];
+}
+
+const NO_RELATED_IMAGES: RelatedImages = { images: [] };
 
 /**
  * Base class for providers that read a single HTML page (Template Method pattern).
@@ -27,8 +35,12 @@ export abstract class HtmlPageProvider implements ImageProvider {
     const html = await context.http.getText(this.pageUrl(url), { signal: context.signal });
     const result = this.parse(html, url);
     context.onPartialResult?.(result);
-    const related = await this.extractRelated(html, url, context);
-    return related.length === 0 ? result : { ...result, images: [...result.images, ...related] };
+    const related = await this.extractRelated(html, url, context, result);
+    return {
+      ...result,
+      images: [...result.images, ...related.images],
+      notices: [...(result.notices ?? []), ...(related.notices ?? [])],
+    };
   }
 
   /**
@@ -37,9 +49,10 @@ export abstract class HtmlPageProvider implements ImageProvider {
    * @param _html - Downloaded HTML document.
    * @param _url - URL of the page.
    * @param _context - HTTP client, cancellation signal and progress callback.
+   * @param _base - What {@link parse} found on the page itself.
    */
-  protected extractRelated(_html: string, _url: URL, _context: ExtractionContext): Promise<DiscoveredImage[]> {
-    return Promise.resolve([]);
+  protected extractRelated(_html: string, _url: URL, _context: ExtractionContext, _base: ProviderResult): Promise<RelatedImages> {
+    return Promise.resolve(NO_RELATED_IMAGES);
   }
 
   /**

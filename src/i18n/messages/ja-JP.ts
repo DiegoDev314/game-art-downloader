@@ -119,6 +119,8 @@ const jaJP: Messages = {
   'results.addOnsLoading': 'DLCを検索中… {done} / {total}',
   'results.addOnsSearching': 'DLCを検索中…',
   'results.addOnsStop': '停止',
+  'results.addOnsNotListed': 'このストアページにはDLCが掲載されていません。DLCがある場合、PlayStation.comのゲームページに掲載されている可能性があります。',
+  'results.addOnsSearchElsewhere': 'PlayStation.comで検索',
 };
 
 export default jaJP;

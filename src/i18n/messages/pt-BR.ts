@@ -121,6 +121,8 @@ const ptBR: Messages = {
   'results.addOnsLoading': 'Procurando DLC… {done} de {total}',
   'results.addOnsSearching': 'Procurando DLC…',
   'results.addOnsStop': 'Parar',
+  'results.addOnsNotListed': 'Esta página da Store não lista DLC. Se o jogo tiver DLC, a página dele na PlayStation.com pode listá-los.',
+  'results.addOnsSearchElsewhere': 'Pesquisar na PlayStation.com',
 };
 
 export default ptBR;

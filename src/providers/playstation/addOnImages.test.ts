@@ -76,7 +76,7 @@ describe('collectAddOnImages', () => {
       ]),
       [storeProductUrl('ja-jp', COSTUME_ID)]: addOnPage(COSTUME_ID, [media('MASTER', 'costume.png')]),
     });
-    const images = await collectAddOnImages([addOnListCache], pageUrl, { http });
+    const { images } = await collectAddOnImages([addOnListCache], pageUrl, { http });
 
     expect(images.map(({ downloadUrl, category, variant, addOn }) => [downloadUrl.slice(CDN.length + 1), category, variant, addOn?.id])).toEqual([
       ['pass.png', 'cover', 'square', PASS_ID],
@@ -91,7 +91,7 @@ describe('collectAddOnImages', () => {
 
   it('falls back to the square cover of the list when an add-on page cannot be read', async () => {
     const http = new FakeHttpClient({ [storeProductUrl('ja-jp', PASS_ID)]: addOnPage(PASS_ID, [media('MASTER', 'pass.png')]) });
-    const images = await collectAddOnImages([addOnListCache], pageUrl, { http });
+    const { images } = await collectAddOnImages([addOnListCache], pageUrl, { http });
     expect(images.map(({ downloadUrl, addOn }) => [downloadUrl.slice(CDN.length + 1), addOn?.id])).toEqual([
       ['pass.png', PASS_ID],
       ['costume-box.png', COSTUME_ID],
@@ -105,7 +105,7 @@ describe('collectAddOnImages', () => {
       [storeProductUrl('en-gb', PASS_ID)]: addOnPage(PASS_ID, [media('MASTER', 'pass.png')]),
       [storeProductUrl('en-gb', COSTUME_ID)]: addOnPage(COSTUME_ID, [media('MASTER', 'costume.png')]),
     });
-    const images = await collectAddOnImages([concept], new URL('https://store.playstation.com/en-gb/concept/1'), { http });
+    const { images } = await collectAddOnImages([concept], new URL('https://store.playstation.com/en-gb/concept/1'), { http });
     expect(images).toHaveLength(2);
     expect(http.requests[0]).toBe(storeProductUrl('en-gb', GAME_ID));
   });
@@ -113,8 +113,8 @@ describe('collectAddOnImages', () => {
   it('does not read the same product page again and returns nothing without add-ons', async () => {
     const concept = { cache: { 'Concept:1': { defaultProduct: { __ref: `Product:${GAME_ID}` } }, [`Product:${GAME_ID}`]: { id: GAME_ID } } };
     const http = new FakeHttpClient();
-    expect(await collectAddOnImages([concept], pageUrl, { http })).toEqual([]);
-    expect(await collectAddOnImages([], pageUrl, { http })).toEqual([]);
+    expect(await collectAddOnImages([concept], pageUrl, { http })).toEqual({ images: [], isListed: false });
+    expect(await collectAddOnImages([], pageUrl, { http })).toEqual({ images: [], isListed: false });
     expect(http.requests).toEqual([]);
   });
 
@@ -128,13 +128,14 @@ describe('collectAddOnImages', () => {
 });
 
 describe('collectAddOnImages progress', () => {
-  it('reports every add-on page read', async () => {
+  it('reports every add-on page read and says that the list was found', async () => {
     const pageUrl = new URL(`https://store.playstation.com/ja-jp/product/${GAME_ID}`);
     const progress: string[] = [];
-    await collectAddOnImages([addOnListCache], pageUrl, {
+    const search = await collectAddOnImages([addOnListCache], pageUrl, {
       http: new FakeHttpClient(),
       onRelatedProgress: ({ done, total }) => progress.push(`${done}/${total}`),
     });
     expect(progress).toEqual(['0/2', '1/2', '2/2']);
+    expect(search.isListed).toBe(true);
   });
 });

@@ -123,6 +123,8 @@ const esES: Messages = {
   'results.addOnsLoading': 'Buscando DLC… {done} de {total}',
   'results.addOnsSearching': 'Buscando DLC…',
   'results.addOnsStop': 'Detener',
+  'results.addOnsNotListed': 'Esta página de la Store no indica DLC. Si el juego tiene DLC, puede que su página de PlayStation.com sí los muestre.',
+  'results.addOnsSearchElsewhere': 'Buscar en PlayStation.com',
 };
 
 export default esES;

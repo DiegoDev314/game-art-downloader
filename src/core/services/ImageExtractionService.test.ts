@@ -74,14 +74,14 @@ describe('ImageExtractionService', () => {
 });
 
 describe('ImageExtractionService progressive results', () => {
-  it('hands over the images of the game first, then the complete result', async () => {
+  it('hands over the images of the game first, then the complete result with its notices', async () => {
     const game = makeImage({ id: 'https://cdn.example.com/cover.png', category: 'cover' });
     const addOn = makeImage({ id: 'https://cdn.example.com/dlc.png', category: 'cover', addOn: { id: 'DLC1', name: 'Expansion' } });
     const provider = new FakeProvider({
       extract: async (_url, context) => {
         context.onPartialResult?.({ title: 'Game', images: [game] });
         context.onRelatedProgress?.({ done: 1, total: 1 });
-        return { title: 'Game', images: [game, addOn] };
+        return { title: 'Game', images: [game, addOn], notices: [{ code: 'addOnsNotListed' }] };
       },
     });
     const partials: number[] = [];
@@ -97,5 +97,6 @@ describe('ImageExtractionService progressive results', () => {
     expect(progress).toEqual(['1/1']);
     expect(result.isComplete).toBe(true);
     expect(result.assets.map(({ id }) => id)).toEqual([game.id, addOn.id]);
+    expect(result.notices).toEqual([{ code: 'addOnsNotListed' }]);
   });
 });
