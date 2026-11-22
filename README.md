@@ -68,6 +68,7 @@ Ambos comandos incluyen el proxy local, así que no hace falta arrancar nada má
 ## Arquitectura
 
 Arquitectura hexagonal ligera: el dominio no depende de React, del navegador ni de PlayStation.
+La descripción técnica completa (en inglés) está en [docs/TECHNICAL.md](docs/TECHNICAL.md).
 
 ```
 proxy/                       Proxy CORS (se ejecuta en Node o en Cloudflare Workers)
