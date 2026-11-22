@@ -1,8 +1,12 @@
+import { WAYBACK_HOST, parseArchivedUrl } from '../../src/core/utils/archive.ts';
+
 /**
  * Decides which remote URLs the proxy may fetch.
  *
  * Only HTTPS URLs on an explicit list of hosts are accepted, so the proxy cannot be abused
- * to reach other sites or the local network (SSRF protection).
+ * to reach other sites or the local network (SSRF protection). Wayback Machine snapshots
+ * (`web.archive.org/web/<time>/<url>`) are accepted too, but only when the archived page itself
+ * is on an allowed host: the proxy never becomes a gateway to the whole archive.
  */
 export class HostPolicy {
   readonly #hosts: ReadonlySet<string>;
@@ -25,12 +29,15 @@ export class HostPolicy {
     } catch {
       return null;
     }
-    const isAllowed =
-      url.protocol === 'https:' &&
-      url.username === '' &&
-      url.password === '' &&
-      (url.port === '' || url.port === '443') &&
-      this.#hosts.has(url.hostname.toLowerCase());
-    return isAllowed ? url : null;
+    if (url.protocol !== 'https:' || url.username !== '' || url.password !== '' || (url.port !== '' && url.port !== '443')) {
+      return null;
+    }
+    const host = url.hostname.toLowerCase();
+    if (this.#hosts.has(host)) return url;
+    if (host === WAYBACK_HOST) {
+      const archived = parseArchivedUrl(url);
+      return archived && this.#hosts.has(archived.originalUrl.hostname.toLowerCase()) ? url : null;
+    }
+    return null;
   }
 }

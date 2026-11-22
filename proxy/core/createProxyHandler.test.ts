@@ -34,6 +34,22 @@ describe('createProxyHandler', () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
+  it('accepts Wayback Machine snapshots of allowed sites only', async () => {
+    const fetchImpl = ok();
+    const snapshot = 'https://web.archive.org/web/20230121145624id_/https://store.playstation.com/es-es/concept/228748';
+    expect((await setup(fetchImpl)(new Request(proxyUrl(snapshot)))).status).toBe(200);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+
+    for (const refused of [
+      'https://web.archive.org/web/2023id_/https://evil.example.com/',
+      'https://web.archive.org/',
+      'https://web.archive.org/save/https://store.playstation.com/',
+    ]) {
+      expect((await setup(fetchImpl)(new Request(proxyUrl(refused)))).status).toBe(403);
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
   it('only accepts GET, HEAD and OPTIONS', async () => {
     const response = await setup(vi.fn())(new Request(proxyUrl('https://store.playstation.com/'), { method: 'POST' }));
     expect(response.status).toBe(405);
