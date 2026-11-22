@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
-import { imageGroupOf, type ImageAsset } from '../../core/domain/ImageAsset.ts';
-import { useTranslation } from '../../i18n/useTranslation.ts';
+import {useMemo} from 'react';
+import {type ImageAsset, imageGroupOf} from '../../core/domain/ImageAsset.ts';
+import {useTranslation} from '../../i18n/useTranslation.ts';
 
 /**
  * Builds a readable, unique-enough label for every asset, e.g. "Screenshot 3" or "Portrait cover".
@@ -12,49 +12,49 @@ import { useTranslation } from '../../i18n/useTranslation.ts';
  * @returns Labels keyed by asset id.
  */
 export function buildAssetLabels(
-  assets: readonly ImageAsset[],
-  nameOf: (asset: ImageAsset) => string,
-  numbered: (name: string, index: number) => string,
+	assets: readonly ImageAsset[],
+	nameOf: (asset: ImageAsset) => string,
+	numbered: (name: string, index: number) => string,
 ): Map<string, string> {
-  const keys = assets.map((asset) => `${imageGroupOf(asset)}|${nameOf(asset)}`);
-  const totals = new Map<string, number>();
-  for (const key of keys) totals.set(key, (totals.get(key) ?? 0) + 1);
+	const keys = assets.map((asset) => `${imageGroupOf(asset)}|${nameOf(asset)}`);
+	const totals = new Map<string, number>();
+	for (const key of keys) totals.set(key, (totals.get(key) ?? 0) + 1);
 
-  const seen = new Map<string, number>();
-  const labels = new Map<string, string>();
-  assets.forEach((asset, position) => {
-    const key = keys[position];
-    const name = nameOf(asset);
-    const index = (seen.get(key) ?? 0) + 1;
-    seen.set(key, index);
-    labels.set(asset.id, (totals.get(key) ?? 0) > 1 ? numbered(name, index) : name);
-  });
-  return labels;
+	const seen = new Map<string, number>();
+	const labels = new Map<string, string>();
+	assets.forEach((asset, position) => {
+		const key = keys[position];
+		const name = nameOf(asset);
+		const index = (seen.get(key) ?? 0) + 1;
+		seen.set(key, index);
+		labels.set(asset.id, (totals.get(key) ?? 0) > 1 ? numbered(name, index) : name);
+	});
+	return labels;
 }
 
 /** Labels of the assets, keyed by asset id. */
 export interface AssetLabels {
-  /** Short labels, for places where the add-on is already clear (its own gallery section). */
-  readonly short: ReadonlyMap<string, string>;
-  /** Labels that also name the add-on, e.g. "Episode Aigis · Square cover", for everywhere else. */
-  readonly full: ReadonlyMap<string, string>;
+	/** Short labels, for places where the add-on is already clear (its own gallery section). */
+	readonly short: ReadonlyMap<string, string>;
+	/** Labels that also name the add-on, e.g. "Episode Aigis · Square cover", for everywhere else. */
+	readonly full: ReadonlyMap<string, string>;
 }
 
 /** Translated labels of the given assets. */
 export function useAssetLabels(assets: readonly ImageAsset[]): AssetLabels {
-  const { t } = useTranslation();
-  return useMemo(() => {
-    const short = buildAssetLabels(
-      assets,
-      (asset) => (asset.variant ? t(`variant.${asset.variant}`) : t(`kind.${asset.category}`)),
-      (name, index) => t('image.numbered', { name, index }),
-    );
-    const full = new Map(
-      assets.map((asset) => {
-        const label = short.get(asset.id) ?? asset.fileStem;
-        return [asset.id, asset.addOn ? t('image.addOnLabel', { addOn: asset.addOn.name, name: label }) : label];
-      }),
-    );
-    return { short, full };
-  }, [assets, t]);
+	const {t} = useTranslation();
+	return useMemo(() => {
+		const short = buildAssetLabels(
+			assets,
+			(asset) => (asset.variant ? t(`variant.${asset.variant}`) : t(`kind.${asset.category}`)),
+			(name, index) => t('image.numbered', {name, index}),
+		);
+		const full = new Map(
+			assets.map((asset) => {
+				const label = short.get(asset.id) ?? asset.fileStem;
+				return [asset.id, asset.addOn ? t('image.addOnLabel', {addOn: asset.addOn.name, name: label}) : label];
+			}),
+		);
+		return {short, full};
+	}, [assets, t]);
 }

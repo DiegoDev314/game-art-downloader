@@ -1,13 +1,13 @@
 /** Host names of the PlayStation sites and image CDNs. */
 export const PLAYSTATION_HOSTS = {
-  /** PlayStation Store web shop. */
-  store: 'store.playstation.com',
-  /** PlayStation.com, the editorial site. */
-  website: ['www.playstation.com', 'playstation.com'],
-  /** CDN of the PlayStation Store artwork (covers, screenshots…). */
-  imageApi: 'image.api.playstation.com',
-  /** Adobe Scene7 CDN used by PlayStation.com. */
-  gmedia: 'gmedia.playstation.com',
+	/** PlayStation Store web shop. */
+	store: 'store.playstation.com',
+	/** PlayStation.com, the editorial site. */
+	website: ['www.playstation.com', 'playstation.com'],
+	/** CDN of the PlayStation Store artwork (covers, screenshots…). */
+	imageApi: 'image.api.playstation.com',
+	/** Adobe Scene7 CDN used by PlayStation.com. */
+	gmedia: 'gmedia.playstation.com',
 } as const;
 
 /**
@@ -16,6 +16,6 @@ export const PLAYSTATION_HOSTS = {
  * @returns The matching PlayStation locale segment, defaulting to `en-gb`.
  */
 export function toPlayStationLocale(locale: string): string {
-  const normalized = locale.toLowerCase();
-  return /^[a-z]{2}-[a-z]{2}$/.test(normalized) ? normalized : 'en-gb';
+	const normalized = locale.toLowerCase();
+	return /^[a-z]{2}-[a-z]{2}$/.test(normalized) ? normalized : 'en-gb';
 }

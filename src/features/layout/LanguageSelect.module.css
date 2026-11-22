@@ -1,26 +1,26 @@
 .wrapper {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  color: var(--color-ink-muted);
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: var(--space-2);
+	min-width: 0;
+	color: var(--color-ink-muted);
 }
 
 .label {
-  display: inline-flex;
+	display: inline-flex;
 }
 
 .select {
-  flex: none;
+	flex: none;
 }
 
 @media (max-width: 30rem) {
-  .label {
-    display: none;
-  }
+	.label {
+		display: none;
+	}
 
-  .select {
-    max-width: 8.5rem;
-  }
+	.select {
+		max-width: 8.5rem;
+	}
 }

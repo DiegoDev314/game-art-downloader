@@ -1,5 +1,5 @@
-import type { ProviderResult } from '../domain/ExtractionResult.ts';
-import type { HttpClient } from './HttpClient.ts';
+import type {ProviderResult} from '../domain/ExtractionResult.ts';
+import type {HttpClient} from './HttpClient.ts';
 
 /**
  * Static information about a provider.
@@ -8,58 +8,58 @@ import type { HttpClient } from './HttpClient.ts';
  * its host allow-list from it (Interface Segregation: it does not need the behaviour).
  */
 export interface ProviderDescriptor {
-  /** Unique and stable identifier, in kebab-case. */
-  readonly id: string;
-  /** Site name shown to users. It is a brand name, so it is not translated. */
-  readonly displayName: string;
-  /** Hosts whose pages this provider reads. */
-  readonly pageHosts: readonly string[];
-  /** Hosts serving the images this provider returns. */
-  readonly assetHosts: readonly string[];
+	/** Unique and stable identifier, in kebab-case. */
+	readonly id: string;
+	/** Site name shown to users. It is a brand name, so it is not translated. */
+	readonly displayName: string;
+	/** Hosts whose pages this provider reads. */
+	readonly pageHosts: readonly string[];
+	/** Hosts serving the images this provider returns. */
+	readonly assetHosts: readonly string[];
 
-  /**
-   * A representative page the provider supports, used by the "Try an example" action.
-   * @param locale - BCP 47 tag of the interface language, so the example can match it.
-   */
-  exampleUrl(locale: string): string;
+	/**
+	 * A representative page the provider supports, used by the "Try an example" action.
+	 * @param locale - BCP 47 tag of the interface language, so the example can match it.
+	 */
+	exampleUrl(locale: string): string;
 }
 
 /** Dependencies handed to a provider for a single extraction (method injection). */
 export interface ExtractionContext {
-  /** Client used to download pages; it already knows how to bypass CORS. */
-  readonly http: HttpClient;
-  /** Cancels the extraction when aborted. */
-  readonly signal?: AbortSignal;
-  /**
-   * Receives the images of the page itself as soon as they are known, before the provider
-   * looks for related images on other pages (for example the add-ons of a game).
-   */
-  readonly onPartialResult?: (result: ProviderResult) => void;
-  /** Progress of the search for related images, e.g. the add-on pages read so far. */
-  readonly onRelatedProgress?: (progress: RelatedProgress) => void;
+	/** Client used to download pages; it already knows how to bypass CORS. */
+	readonly http: HttpClient;
+	/** Cancels the extraction when aborted. */
+	readonly signal?: AbortSignal;
+	/**
+	 * Receives the images of the page itself as soon as they are known, before the provider
+	 * looks for related images on other pages (for example the add-ons of a game).
+	 */
+	readonly onPartialResult?: (result: ProviderResult) => void;
+	/** Progress of the search for related images, e.g. the add-on pages read so far. */
+	readonly onRelatedProgress?: (progress: RelatedProgress) => void;
 }
 
 /** Progress of the search for related images. */
 export interface RelatedProgress {
-  /** Pages read so far (successfully or not). */
-  readonly done: number;
-  /** Pages to read. */
-  readonly total: number;
+	/** Pages read so far (successfully or not). */
+	readonly done: number;
+	/** Pages to read. */
+	readonly total: number;
 }
 
 /** Behaviour of a provider: recognising its URLs and extracting their images. */
 export interface ImageExtractor {
-  /**
-   * Tells whether this provider can extract images from the given page.
-   * It must be synchronous and cheap, because it is called for every provider on each search.
-   */
-  canHandle(url: URL): boolean;
+	/**
+	 * Tells whether this provider can extract images from the given page.
+	 * It must be synchronous and cheap, because it is called for every provider on each search.
+	 */
+	canHandle(url: URL): boolean;
 
-  /**
-   * Reads the page and returns the images it references.
-   * @throws {AppError} When the page cannot be downloaded.
-   */
-  extract(url: URL, context: ExtractionContext): Promise<ProviderResult>;
+	/**
+	 * Reads the page and returns the images it references.
+	 * @throws {AppError} When the page cannot be downloaded.
+	 */
+	extract(url: URL, context: ExtractionContext): Promise<ProviderResult>;
 }
 
 /**
@@ -69,4 +69,5 @@ export interface ImageExtractor {
  * `HtmlPageProvider`) and registering it in `src/providers/index.ts`. Nothing else changes:
  * the UI, the use cases and the proxy allow-list adapt automatically (Open/Closed Principle).
  */
-export interface ImageProvider extends ProviderDescriptor, ImageExtractor {}
+export interface ImageProvider extends ProviderDescriptor, ImageExtractor {
+}

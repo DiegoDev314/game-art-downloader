@@ -1,7 +1,7 @@
 /** Options shared by every HTTP request. */
 export interface HttpRequestOptions {
-  /** Cancels the request when aborted. */
-  readonly signal?: AbortSignal;
+	/** Cancels the request when aborted. */
+	readonly signal?: AbortSignal;
 }
 
 /**
@@ -11,17 +11,17 @@ export interface HttpRequestOptions {
  * They must reject with an `AppError` (`network`, `httpStatus` or `aborted`).
  */
 export interface HttpClient {
-  /**
-   * Downloads a resource as text, e.g. an HTML page.
-   * @param url - Absolute URL of the resource.
-   * @param options - Request options, such as an abort signal.
-   */
-  getText(url: string, options?: HttpRequestOptions): Promise<string>;
+	/**
+	 * Downloads a resource as text, e.g. an HTML page.
+	 * @param url - Absolute URL of the resource.
+	 * @param options - Request options, such as an abort signal.
+	 */
+	getText(url: string, options?: HttpRequestOptions): Promise<string>;
 
-  /**
-   * Downloads a resource as binary data, e.g. an image.
-   * @param url - Absolute URL of the resource.
-   * @param options - Request options, such as an abort signal.
-   */
-  getBlob(url: string, options?: HttpRequestOptions): Promise<Blob>;
+	/**
+	 * Downloads a resource as binary data, e.g. an image.
+	 * @param url - Absolute URL of the resource.
+	 * @param options - Request options, such as an abort signal.
+	 */
+	getBlob(url: string, options?: HttpRequestOptions): Promise<Blob>;
 }

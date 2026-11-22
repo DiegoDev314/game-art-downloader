@@ -1,5 +1,5 @@
-import type { HttpClient, HttpRequestOptions } from '../ports/HttpClient.ts';
-import { rawSnapshotUrl } from '../utils/archive.ts';
+import type {HttpClient, HttpRequestOptions} from '../ports/HttpClient.ts';
+import {rawSnapshotUrl} from '../utils/archive.ts';
 
 /**
  * {@link HttpClient} that reads web pages as the Wayback Machine archived them at a given time
@@ -10,23 +10,23 @@ import { rawSnapshotUrl } from '../utils/archive.ts';
  * image CDNs give every version of a picture its own URL, so old art stays available there.
  */
 export class ArchivedHttpClient implements HttpClient {
-  readonly #inner: HttpClient;
-  readonly #timestamp: string;
+	readonly #inner: HttpClient;
+	readonly #timestamp: string;
 
-  /**
-   * @param inner - Client that performs the requests (through the proxy).
-   * @param timestamp - Capture time to read, `YYYYMMDDhhmmss` (possibly shorter).
-   */
-  constructor(inner: HttpClient, timestamp: string) {
-    this.#inner = inner;
-    this.#timestamp = timestamp;
-  }
+	/**
+	 * @param inner - Client that performs the requests (through the proxy).
+	 * @param timestamp - Capture time to read, `YYYYMMDDhhmmss` (possibly shorter).
+	 */
+	constructor(inner: HttpClient, timestamp: string) {
+		this.#inner = inner;
+		this.#timestamp = timestamp;
+	}
 
-  getText(url: string, options?: HttpRequestOptions): Promise<string> {
-    return this.#inner.getText(rawSnapshotUrl(this.#timestamp, url), options);
-  }
+	getText(url: string, options?: HttpRequestOptions): Promise<string> {
+		return this.#inner.getText(rawSnapshotUrl(this.#timestamp, url), options);
+	}
 
-  getBlob(url: string, options?: HttpRequestOptions): Promise<Blob> {
-    return this.#inner.getBlob(url, options);
-  }
+	getBlob(url: string, options?: HttpRequestOptions): Promise<Blob> {
+		return this.#inner.getBlob(url, options);
+	}
 }

@@ -1,47 +1,47 @@
-import { useId } from 'react';
-import type { ImageAsset } from '../../core/domain/ImageAsset.ts';
-import type { ImageInspection } from '../../core/domain/ImageInspection.ts';
-import type { DuplicateInfo } from '../../core/services/ImageAnalysisService.ts';
-import { useTranslation } from '../../i18n/useTranslation.ts';
-import { Button } from '../../shared/ui/Button.tsx';
-import { Fraction } from '../../shared/ui/Fraction.tsx';
-import { classNames } from '../../shared/ui/classNames.ts';
-import { IconChevronDown, IconOpen } from '../../shared/ui/icons.tsx';
-import { SelectAllCheckbox } from '../../shared/ui/SelectAllCheckbox.tsx';
+import {useId} from 'react';
+import type {ImageAsset} from '../../core/domain/ImageAsset.ts';
+import type {ImageInspection} from '../../core/domain/ImageInspection.ts';
+import type {DuplicateInfo} from '../../core/services/ImageAnalysisService.ts';
+import {useTranslation} from '../../i18n/useTranslation.ts';
+import {Button} from '../../shared/ui/Button.tsx';
+import {Fraction} from '../../shared/ui/Fraction.tsx';
+import {classNames} from '../../shared/ui/classNames.ts';
+import {IconChevronDown, IconOpen} from '../../shared/ui/icons.tsx';
+import {SelectAllCheckbox} from '../../shared/ui/SelectAllCheckbox.tsx';
 import styles from './CategorySection.module.css';
-import { DuplicateIcon } from './DuplicateIcon.tsx';
-import { useDuplicateTexts } from './duplicateTexts.ts';
-import { ImageTile } from './ImageTile.tsx';
-import type { ImageRelation } from './relations.ts';
-import { sectionDomId, type GallerySection } from './sections.ts';
-import type { Selection } from './selection.ts';
+import {DuplicateIcon} from './DuplicateIcon.tsx';
+import {useDuplicateTexts} from './duplicateTexts.ts';
+import {ImageTile} from './ImageTile.tsx';
+import type {ImageRelation} from './relations.ts';
+import {type GallerySection, sectionDomId} from './sections.ts';
+import type {Selection} from './selection.ts';
 
 /** Props of {@link CategorySection}. */
 export interface CategorySectionProps {
-  /** A category of the game or an add-on, with its visible images and its copies. */
-  readonly section: GallerySection;
-  /** Whether the images of the section are hidden behind its heading. */
-  readonly isCollapsed: boolean;
-  /** Folds or unfolds the section. */
-  readonly onToggleCollapsed: (sectionKey: string) => void;
-  /** Whether the copies of the section are currently visible. */
-  readonly areCopiesShown: boolean;
-  /** Shows or hides the copies of the section. */
-  readonly onToggleCopies: (sectionKey: string) => void;
-  /** Short labels of the visible images, shown under each tile. */
-  readonly labels: ReadonlyMap<string, string>;
-  /** Inspections received so far, keyed by asset id. */
-  readonly inspections: ReadonlyMap<string, ImageInspection>;
-  /** Every copy of the result, keyed by its id. */
-  readonly duplicates: ReadonlyMap<string, DuplicateInfo>;
-  /** Relation of an image (copy or doubtful case), if any. */
-  readonly relationOf: (asset: ImageAsset) => ImageRelation | undefined;
-  readonly selected: Selection;
-  readonly downloading: ReadonlySet<string>;
-  readonly onToggle: (asset: ImageAsset, extendRange: boolean) => void;
-  readonly onSetSelected: (ids: readonly string[], selected: boolean) => void;
-  readonly onPreview: (asset: ImageAsset) => void;
-  readonly onDownload: (asset: ImageAsset) => void;
+	/** A category of the game or an add-on, with its visible images and its copies. */
+	readonly section: GallerySection;
+	/** Whether the images of the section are hidden behind its heading. */
+	readonly isCollapsed: boolean;
+	/** Folds or unfolds the section. */
+	readonly onToggleCollapsed: (sectionKey: string) => void;
+	/** Whether the copies of the section are currently visible. */
+	readonly areCopiesShown: boolean;
+	/** Shows or hides the copies of the section. */
+	readonly onToggleCopies: (sectionKey: string) => void;
+	/** Short labels of the visible images, shown under each tile. */
+	readonly labels: ReadonlyMap<string, string>;
+	/** Inspections received so far, keyed by asset id. */
+	readonly inspections: ReadonlyMap<string, ImageInspection>;
+	/** Every copy of the result, keyed by its id. */
+	readonly duplicates: ReadonlyMap<string, DuplicateInfo>;
+	/** Relation of an image (copy or doubtful case), if any. */
+	readonly relationOf: (asset: ImageAsset) => ImageRelation | undefined;
+	readonly selected: Selection;
+	readonly downloading: ReadonlySet<string>;
+	readonly onToggle: (asset: ImageAsset, extendRange: boolean) => void;
+	readonly onSetSelected: (ids: readonly string[], selected: boolean) => void;
+	readonly onPreview: (asset: ImageAsset) => void;
+	readonly onDownload: (asset: ImageAsset) => void;
 }
 
 /**
@@ -52,115 +52,116 @@ export interface CategorySectionProps {
  * label gives the details.
  */
 export function CategorySection({
-  section,
-  isCollapsed,
-  onToggleCollapsed,
-  areCopiesShown,
-  onToggleCopies,
-  labels,
-  inspections,
-  duplicates,
-  relationOf,
-  selected,
-  downloading,
-  onToggle,
-  onSetSelected,
-  onPreview,
-  onDownload,
-}: CategorySectionProps) {
-  const { t, intl } = useTranslation();
-  const { summarize } = useDuplicateTexts();
-  const headingId = useId();
-  const contentId = useId();
-  const { assets, copies, addOn } = section;
-  const ids = assets.map(({ id }) => id);
-  const selectedCount = ids.filter((id) => selected.has(id)).length;
-  const copyInfos = copies.flatMap(({ id }) => duplicates.get(id) ?? []);
-  const copiesLabel =
-    copyInfos.length > 0 ? t(areCopiesShown ? 'section.duplicates.hide' : 'section.duplicates.show', { reasons: summarize(copyInfos) }) : '';
-  const title = addOn ? addOn.name : t(`category.${section.category ?? 'other'}`);
+									section,
+									isCollapsed,
+									onToggleCollapsed,
+									areCopiesShown,
+									onToggleCopies,
+									labels,
+									inspections,
+									duplicates,
+									relationOf,
+									selected,
+									downloading,
+									onToggle,
+									onSetSelected,
+									onPreview,
+									onDownload,
+								}: CategorySectionProps) {
+	const {t, intl} = useTranslation();
+	const {summarize} = useDuplicateTexts();
+	const headingId = useId();
+	const contentId = useId();
+	const {assets, copies, addOn} = section;
+	const ids = assets.map(({id}) => id);
+	const selectedCount = ids.filter((id) => selected.has(id)).length;
+	const copyInfos = copies.flatMap(({id}) => duplicates.get(id) ?? []);
+	const copiesLabel =
+		copyInfos.length > 0 ? t(areCopiesShown ? 'section.duplicates.hide' : 'section.duplicates.show', {reasons: summarize(copyInfos)}) : '';
+	const title = addOn ? addOn.name : t(`category.${section.category ?? 'other'}`);
 
-  return (
-    <section id={sectionDomId(section.key)} className={styles.section} aria-labelledby={headingId}>
-      <div className={styles.header}>
-        <h3 id={headingId} className={styles.heading}>
-          <button
-            type="button"
-            className={styles.foldButton}
-            aria-expanded={!isCollapsed}
-            aria-controls={contentId}
-            onClick={() => onToggleCollapsed(section.key)}
-          >
-            <IconChevronDown className={classNames(styles.chevron, isCollapsed && styles.chevronCollapsed)} width={18} height={18} />
-            <span className={addOn ? styles.addOnName : undefined}>{title}</span>
-          </button>
-          {addOn && <span className={styles.addOnTag}>{addOn.kind ?? t('section.addOn')}</span>}
-          <Fraction
-            className={styles.count}
-            text={t('section.selectedFraction', { selected: selectedCount, total: ids.length })}
-            total={ids.length}
-            title={t('section.selectedCount', { selected: selectedCount, total: ids.length })}
-          />
-        </h3>
-        <div className={styles.headerActions}>
-          {addOn?.pageUrl && (
-            <a
-              className={styles.pageLink}
-              href={addOn.pageUrl}
-              target="_blank"
-              rel="noreferrer noopener"
-              aria-label={t('section.addOnPage', { name: addOn.name })}
-              title={t('section.addOnPage', { name: addOn.name })}
-            >
-              <IconOpen width={18} height={18} />
-            </a>
-          )}
-          {copyInfos.length > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className={styles.copiesToggle}
-              icon={<DuplicateIcon reasons={copyInfos.map(({ reason }) => reason)} width={18} height={18} />}
-              aria-pressed={areCopiesShown}
-              aria-label={copiesLabel}
-              title={copiesLabel}
-              onClick={() => onToggleCopies(section.key)}
-            >
-              {intl.formatNumber(copyInfos.length)}
-            </Button>
-          )}
-          {ids.length > 0 && (
-            <SelectAllCheckbox
-              selected={selectedCount}
-              total={ids.length}
-              label={t('section.selectAllOf', { name: title })}
-              onChange={(selectAll) => onSetSelected(ids, selectAll)}
-            />
-          )}
-        </div>
-      </div>
-      <div id={contentId} hidden={isCollapsed}>
-        {assets.length === 0 ? (
-          <p className={styles.empty}>{t('section.duplicates.onlyHidden')}</p>
-        ) : (
-          <ul className={styles.grid}>
-            {assets.map((asset) => (
-              <ImageTile
-                key={asset.id}
-                asset={asset}
-                label={labels.get(asset.id) ?? asset.fileStem}
-                dimensions={inspections.get(asset.id)?.dimensions}
-                relation={relationOf(asset)}
-                isSelected={selected.has(asset.id)}
-                isDownloading={downloading.has(asset.id)}
-                onToggle={onToggle}
-                onPreview={onPreview}
-                onDownload={onDownload}
-              />
-            ))}
-          </ul>
-        )}
-      </div>
-    </section>
-  );
+	return (
+		<section id={sectionDomId(section.key)} className={styles.section} aria-labelledby={headingId}>
+			<div className={styles.header}>
+				<h3 id={headingId} className={styles.heading}>
+					<button
+						type="button"
+						className={styles.foldButton}
+						aria-expanded={!isCollapsed}
+						aria-controls={contentId}
+						onClick={() => onToggleCollapsed(section.key)}
+					>
+						<IconChevronDown className={classNames(styles.chevron, isCollapsed && styles.chevronCollapsed)}
+						                 width={18} height={18}/>
+						<span className={addOn ? styles.addOnName : undefined}>{title}</span>
+					</button>
+					{addOn && <span className={styles.addOnTag}>{addOn.kind ?? t('section.addOn')}</span>}
+					<Fraction
+						className={styles.count}
+						text={t('section.selectedFraction', {selected: selectedCount, total: ids.length})}
+						total={ids.length}
+						title={t('section.selectedCount', {selected: selectedCount, total: ids.length})}
+					/>
+				</h3>
+				<div className={styles.headerActions}>
+					{addOn?.pageUrl && (
+						<a
+							className={styles.pageLink}
+							href={addOn.pageUrl}
+							target="_blank"
+							rel="noreferrer noopener"
+							aria-label={t('section.addOnPage', {name: addOn.name})}
+							title={t('section.addOnPage', {name: addOn.name})}
+						>
+							<IconOpen width={18} height={18}/>
+						</a>
+					)}
+					{copyInfos.length > 0 && (
+						<Button
+							variant="ghost"
+							size="sm"
+							className={styles.copiesToggle}
+							icon={<DuplicateIcon reasons={copyInfos.map(({reason}) => reason)} width={18} height={18}/>}
+							aria-pressed={areCopiesShown}
+							aria-label={copiesLabel}
+							title={copiesLabel}
+							onClick={() => onToggleCopies(section.key)}
+						>
+							{intl.formatNumber(copyInfos.length)}
+						</Button>
+					)}
+					{ids.length > 0 && (
+						<SelectAllCheckbox
+							selected={selectedCount}
+							total={ids.length}
+							label={t('section.selectAllOf', {name: title})}
+							onChange={(selectAll) => onSetSelected(ids, selectAll)}
+						/>
+					)}
+				</div>
+			</div>
+			<div id={contentId} hidden={isCollapsed}>
+				{assets.length === 0 ? (
+					<p className={styles.empty}>{t('section.duplicates.onlyHidden')}</p>
+				) : (
+					<ul className={styles.grid}>
+						{assets.map((asset) => (
+							<ImageTile
+								key={asset.id}
+								asset={asset}
+								label={labels.get(asset.id) ?? asset.fileStem}
+								dimensions={inspections.get(asset.id)?.dimensions}
+								relation={relationOf(asset)}
+								isSelected={selected.has(asset.id)}
+								isDownloading={downloading.has(asset.id)}
+								onToggle={onToggle}
+								onPreview={onPreview}
+								onDownload={onDownload}
+							/>
+						))}
+					</ul>
+				)}
+			</div>
+		</section>
+	);
 }

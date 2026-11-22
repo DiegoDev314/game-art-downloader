@@ -1,14 +1,14 @@
-import { stripQueryAndHash } from './url.ts';
+import {stripQueryAndHash} from './url.ts';
 
 const MIME_EXTENSIONS: Readonly<Partial<Record<string, string>>> = {
-  'image/jpeg': 'jpg',
-  'image/jpg': 'jpg',
-  'image/pjpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-  'image/avif': 'avif',
-  'image/gif': 'gif',
-  'image/bmp': 'bmp',
+	'image/jpeg': 'jpg',
+	'image/jpg': 'jpg',
+	'image/pjpeg': 'jpg',
+	'image/png': 'png',
+	'image/webp': 'webp',
+	'image/avif': 'avif',
+	'image/gif': 'gif',
+	'image/bmp': 'bmp',
 };
 
 const KNOWN_EXTENSIONS: ReadonlySet<string> = new Set(['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif', 'bmp']);
@@ -26,8 +26,8 @@ const WINDOWS_RESERVED_NAMES = /^(con|prn|aux|nul|com\d|lpt\d)$/i;
  * @returns The extension without the dot, or `undefined` when the type is unknown.
  */
 export function extensionFromMimeType(mimeType: string): string | undefined {
-  const essence = mimeType.split(';')[0]?.trim().toLowerCase() ?? '';
-  return MIME_EXTENSIONS[essence];
+	const essence = mimeType.split(';')[0]?.trim().toLowerCase() ?? '';
+	return MIME_EXTENSIONS[essence];
 }
 
 /**
@@ -35,10 +35,10 @@ export function extensionFromMimeType(mimeType: string): string | undefined {
  * @example extensionFromUrl('https://a.com/b.JPEG?w=10') // 'jpg'
  */
 export function extensionFromUrl(url: string): string | undefined {
-  const match = /\.([a-z\d]+)$/i.exec(stripQueryAndHash(url));
-  const extension = match?.[1]?.toLowerCase();
-  if (!extension || !KNOWN_EXTENSIONS.has(extension)) return undefined;
-  return extension === 'jpeg' ? 'jpg' : extension;
+	const match = /\.([a-z\d]+)$/i.exec(stripQueryAndHash(url));
+	const extension = match?.[1]?.toLowerCase();
+	if (!extension || !KNOWN_EXTENSIONS.has(extension)) return undefined;
+	return extension === 'jpeg' ? 'jpg' : extension;
 }
 
 /**
@@ -49,11 +49,11 @@ export function extensionFromUrl(url: string): string | undefined {
  * @returns A safe name, possibly empty when nothing usable remains.
  */
 export function sanitizeFileName(name: string, maxLength = 120): string {
-  const cleaned = name
-    .normalize('NFC')
-    .replace(RESERVED_CHARACTERS, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/^[\s.]+|[\s.]+$/g, '');
-  const truncated = Array.from(cleaned).slice(0, maxLength).join('').trim();
-  return WINDOWS_RESERVED_NAMES.test(truncated) ? `${truncated}_` : truncated;
+	const cleaned = name
+		.normalize('NFC')
+		.replace(RESERVED_CHARACTERS, ' ')
+		.replace(/\s+/g, ' ')
+		.replace(/^[\s.]+|[\s.]+$/g, '');
+	const truncated = Array.from(cleaned).slice(0, maxLength).join('').trim();
+	return WINDOWS_RESERVED_NAMES.test(truncated) ? `${truncated}_` : truncated;
 }

@@ -15,12 +15,13 @@ ilustraciones y logotipos, en su resolución original y empaquetados en un ZIP.
   base aparece enseguida y los DLC se añaden cuando están listos.
 - Ordena por proporción, por resolución o como en la página, y compara cada duplicado lado a
   lado con la imagen conservada.
-- Índice de secciones plegable en un icono, enlace a la página de cada DLC, selección por rangos
-  (Mayús + clic) y selectores de juego y DLC.
+- Índice de secciones plegable en un icono, enlace a la página de cada DLC, selección por rangos (Mayús + clic) y
+  selectores de juego y DLC.
 - Enlaces compartibles (`?url=…`) y preferencias que se recuerdan en el navegador.
 - También funciona con copias de Internet Archive (`web.archive.org/web/<fecha>/<enlace>`), útil para
   recuperar el arte que un juego tenía en otra época.
-- Genera un ZIP ordenado por carpetas (`covers/`, `screenshots/`, `dlc/<nombre del DLC>/`…) con un `sources.txt` opcional
+- Genera un ZIP ordenado por carpetas (`covers/`, `screenshots/`, `dlc/<nombre del DLC>/`…) con un `sources.txt`
+  opcional
   que enlaza cada archivo con su URL original.
 - Interfaz en 7 idiomas: inglés (Reino Unido y EE. UU.), español, portugués (Brasil), ruso,
   francés y japonés.
@@ -44,7 +45,7 @@ npm run preview    # http://localhost:4173
 Ambos comandos incluyen el proxy local, así que no hace falta arrancar nada más.
 
 | Script              | Qué hace                                       |
-| ------------------- | ---------------------------------------------- |
+|---------------------|------------------------------------------------|
 | `npm run dev`       | Servidor de desarrollo con el proxy integrado. |
 | `npm run build`     | Comprobación de tipos y build de producción.   |
 | `npm run preview`   | Sirve la build con el proxy integrado.         |
@@ -59,14 +60,14 @@ Ambos comandos incluyen el proxy local, así que no hace falta arrancar nada má
    todas las peticiones pasan por un **proxy** (`/api/proxy?url=…`) que solo acepta hosts de
    PlayStation.
 2. El **proveedor** de la web correspondiente lee la página:
-   - **PlayStation Store** incrusta sus datos en JSON y describe cada imagen como
-     `{ role, type, url }`. El rol indica el tipo exacto (`MASTER`, `PORTRAIT_BANNER`,
-     `SCREENSHOT`, `LOGO`…). La URL sin parámetros es el original (por ejemplo, capturas de
-     3840×2160); `?w=440` da una miniatura.
-   - **PlayStation.com** sirve su arte desde Adobe Scene7 (`gmedia.playstation.com`). Sin
-     parámetros solo devuelve 400 px, así que se descarga con `?$native$&bfc=off` (resolución
-     nativa y formato original) y `--t` para conservar la transparencia de los logotipos. Estas
-     páginas también incluyen los datos de la Store, que se aprovechan.
+    - **PlayStation Store** incrusta sus datos en JSON y describe cada imagen como
+      `{ role, type, url }`. El rol indica el tipo exacto (`MASTER`, `PORTRAIT_BANNER`,
+      `SCREENSHOT`, `LOGO`…). La URL sin parámetros es el original (por ejemplo, capturas de
+      3840×2160); `?w=440` da una miniatura.
+    - **PlayStation.com** sirve su arte desde Adobe Scene7 (`gmedia.playstation.com`). Sin
+      parámetros solo devuelve 400 px, así que se descarga con `?$native$&bfc=off` (resolución
+      nativa y formato original) y `--t` para conservar la transparencia de los logotipos. Estas
+      páginas también incluyen los datos de la Store, que se aprovechan.
 3. El caso de uso normaliza el resultado: elimina duplicados, ordena por categoría y asigna
    nombres de archivo estables (`cover-portrait-01`, `screenshot-03`…).
 4. Al exportar, las imágenes se descargan en paralelo (4 a la vez), se empaquetan sin
@@ -100,22 +101,23 @@ src/
 
 **Patrones utilizados**
 
-| Patrón                        | Dónde                                                                                     |
-| ----------------------------- | ----------------------------------------------------------------------------------------- |
-| Strategy                      | `ImageProvider` (una estrategia por web) y `FileNamingStrategy`.                          |
-| Registry + Chain of Resp.     | `ProviderRegistry` elige el primer proveedor que reconoce la URL.                         |
-| Template Method               | `HtmlPageProvider.extract()` descarga la página y delega en `parse()`.                    |
-| Adapter                       | `FetchHttpClient`, `FflateArchiveWriter`, `AnchorFileSaver`, adaptadores del proxy.       |
-| Dependency Injection          | `compositionRoot.ts` + `ServicesContext`; los providers reciben el `HttpClient` por método. |
-| State machine / Reducer       | `searchReducer` y `selectionReducer` (lógica pura, testeada sin React).                   |
-| Observer                      | Notificaciones: los casos de uso publican y `Toaster` las muestra.                        |
+| Patrón                    | Dónde                                                                                       |
+|---------------------------|---------------------------------------------------------------------------------------------|
+| Strategy                  | `ImageProvider` (una estrategia por web) y `FileNamingStrategy`.                            |
+| Registry + Chain of Resp. | `ProviderRegistry` elige el primer proveedor que reconoce la URL.                           |
+| Template Method           | `HtmlPageProvider.extract()` descarga la página y delega en `parse()`.                      |
+| Adapter                   | `FetchHttpClient`, `FflateArchiveWriter`, `AnchorFileSaver`, adaptadores del proxy.         |
+| Dependency Injection      | `compositionRoot.ts` + `ServicesContext`; los providers reciben el `HttpClient` por método. |
+| State machine / Reducer   | `searchReducer` y `selectionReducer` (lógica pura, testeada sin React).                     |
+| Observer                  | Notificaciones: los casos de uso publican y `Toaster` las muestra.                          |
 
 **SOLID**
 
 - **S**: cada clase hace una cosa (descargar, nombrar, empaquetar y guardar son piezas distintas).
 - **O**: una web nueva o un idioma nuevo se añaden sin tocar el código existente.
 - **L**: cualquier `ImageProvider`, `HttpClient` o `ArchiveWriter` es intercambiable (los tests usan dobles).
-- **I**: `ProviderDescriptor` (datos) y `ImageExtractor` (comportamiento) están separados. El proxy solo necesita el primero.
+- **I**: `ProviderDescriptor` (datos) y `ImageExtractor` (comportamiento) están separados. El proxy solo necesita el
+  primero.
 - **D**: los casos de uso dependen de interfaces (`core/ports`) y nunca de `fetch`, `fflate` o el DOM.
 
 ## Añadir una web nueva
@@ -172,11 +174,11 @@ GitHub Pages solo sirve archivos estáticos y no puede ejecutar el proxy. Para p
    npx wrangler deploy --config proxy/wrangler.toml
    ```
 
-2. En el repositorio, crea la variable `VITE_PROXY_URL` con la URL del Worker
-   (*Settings → Secrets and variables → Actions → Variables*) y elige *GitHub Actions* como
+2. En el repositorio, crea la variable `VITE_PROXY_URL` con la URL del Worker (*Settings → Secrets and variables →
+   Actions → Variables*) y elige *GitHub Actions* como
    origen en *Settings → Pages*.
-3. Lanza manualmente el workflow **Deploy to GitHub Pages**. Calcula la ruta base
-   (`BASE_PATH`) a partir del nombre del repositorio.
+3. Lanza manualmente el workflow **Deploy to GitHub Pages**. Calcula la ruta base (`BASE_PATH`) a partir del nombre del
+   repositorio.
 
 Para probar una build contra un proxy remoto en local, copia `.env.example` a `.env.local`.
 

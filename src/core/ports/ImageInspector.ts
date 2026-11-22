@@ -1,5 +1,5 @@
-import type { ImageAsset } from '../domain/ImageAsset.ts';
-import type { ImageInspection } from '../domain/ImageInspection.ts';
+import type {ImageAsset} from '../domain/ImageAsset.ts';
+import type {ImageInspection} from '../domain/ImageInspection.ts';
 
 /**
  * Looks at an image to learn its real resolution and a perceptual fingerprint.
@@ -8,11 +8,11 @@ import type { ImageInspection } from '../domain/ImageInspection.ts';
  * file are enough for its size, and a small preview is enough for its fingerprint.
  */
 export interface ImageInspector {
-  /**
-   * @param asset - Image to inspect.
-   * @param signal - Cancels the inspection when aborted.
-   * @returns What could be learnt; a check that fails leaves its field out.
-   * @throws {AppError} `aborted` when the signal is aborted.
-   */
-  inspect(asset: ImageAsset, signal?: AbortSignal): Promise<ImageInspection>;
+	/**
+	 * @param asset - Image to inspect.
+	 * @param signal - Cancels the inspection when aborted.
+	 * @returns What could be learnt; a check that fails leaves its field out.
+	 * @throws {AppError} `aborted` when the signal is aborted.
+	 */
+	inspect(asset: ImageAsset, signal?: AbortSignal): Promise<ImageInspection>;
 }

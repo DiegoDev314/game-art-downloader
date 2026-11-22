@@ -1,87 +1,95 @@
-import { describe, expect, it } from 'vitest';
-import { FakeHttpClient, FakeProvider, makeImage } from '../../testing/fakes.ts';
-import { CategoryFolderNamingStrategy } from '../naming/CategoryFolderNamingStrategy.ts';
-import { ArchivedHttpClient } from '../services/ArchivedHttpClient.ts';
-import { ImageExtractionService } from '../services/ImageExtractionService.ts';
-import { ProviderRegistry } from '../services/ProviderRegistry.ts';
-import { parseArchivedUrl, rawSnapshotUrl, snapshotDate } from './archive.ts';
+import {describe, expect, it} from 'vitest';
+import {FakeHttpClient, FakeProvider, makeImage} from '../../testing/fakes.ts';
+import {CategoryFolderNamingStrategy} from '../naming/CategoryFolderNamingStrategy.ts';
+import {ArchivedHttpClient} from '../services/ArchivedHttpClient.ts';
+import {ImageExtractionService} from '../services/ImageExtractionService.ts';
+import {ProviderRegistry} from '../services/ProviderRegistry.ts';
+import {parseArchivedUrl, rawSnapshotUrl, snapshotDate} from './archive.ts';
 
 const STORE_PAGE = 'https://store.playstation.com/es-es/concept/228748';
 
 describe('parseArchivedUrl', () => {
-  it('reads the original page and the time of a snapshot', () => {
-    const archived = parseArchivedUrl(new URL(`https://web.archive.org/web/20230121145624/${STORE_PAGE}`));
-    expect(archived?.originalUrl.href).toBe(STORE_PAGE);
-    expect(archived?.timestamp).toBe('20230121145624');
-  });
+	it('reads the original page and the time of a snapshot', () => {
+		const archived = parseArchivedUrl(new URL(`https://web.archive.org/web/20230121145624/${STORE_PAGE}`));
+		expect(archived?.originalUrl.href).toBe(STORE_PAGE);
+		expect(archived?.timestamp).toBe('20230121145624');
+	});
 
-  it('accepts modifiers, short timestamps, a missing protocol and the query of the original', () => {
-    expect(parseArchivedUrl(new URL(`https://web.archive.org/web/2023id_/${STORE_PAGE}`))?.originalUrl.href).toBe(STORE_PAGE);
-    expect(parseArchivedUrl(new URL('https://web.archive.org/web/20230121/store.playstation.com/es-es/concept/1'))?.originalUrl.href).toBe(
-      'https://store.playstation.com/es-es/concept/1',
-    );
-    // noinspection HttpUrlsUsage
-    expect(parseArchivedUrl(new URL('https://web.archive.org/web/20230121/http://www.playstation.com/games/x/?a=1'))?.originalUrl.href).toBe(
-      'https://www.playstation.com/games/x/?a=1',
-    );
-  });
+	it('accepts modifiers, short timestamps, a missing protocol and the query of the original', () => {
+		expect(parseArchivedUrl(new URL(`https://web.archive.org/web/2023id_/${STORE_PAGE}`))?.originalUrl.href).toBe(STORE_PAGE);
+		expect(parseArchivedUrl(new URL('https://web.archive.org/web/20230121/store.playstation.com/es-es/concept/1'))?.originalUrl.href).toBe(
+			'https://store.playstation.com/es-es/concept/1',
+		);
+		// noinspection HttpUrlsUsage
+		expect(parseArchivedUrl(new URL('https://web.archive.org/web/20230121/http://www.playstation.com/games/x/?a=1'))?.originalUrl.href).toBe(
+			'https://www.playstation.com/games/x/?a=1',
+		);
+	});
 
-  it('ignores other URLs', () => {
-    expect(parseArchivedUrl(new URL(STORE_PAGE))).toBeNull();
-    expect(parseArchivedUrl(new URL('https://web.archive.org/'))).toBeNull();
-    expect(parseArchivedUrl(new URL('https://web.archive.org/web/*/store.playstation.com*'))).toBeNull();
-  });
+	it('ignores other URLs', () => {
+		expect(parseArchivedUrl(new URL(STORE_PAGE))).toBeNull();
+		expect(parseArchivedUrl(new URL('https://web.archive.org/'))).toBeNull();
+		expect(parseArchivedUrl(new URL('https://web.archive.org/web/*/store.playstation.com*'))).toBeNull();
+	});
 });
 
 describe('snapshot helpers', () => {
-  it('builds raw snapshot URLs and dates', () => {
-    expect(rawSnapshotUrl('20230121145624', STORE_PAGE)).toBe(`https://web.archive.org/web/20230121145624id_/${STORE_PAGE}`);
-    expect(snapshotDate('20230121145624')).toBe('2023-01-21T14:56:24.000Z');
-    expect(snapshotDate('2023')).toBe('2023-01-01T00:00:00.000Z');
-    expect(snapshotDate('1')).toBeNull();
-  });
+	it('builds raw snapshot URLs and dates', () => {
+		expect(rawSnapshotUrl('20230121145624', STORE_PAGE)).toBe(`https://web.archive.org/web/20230121145624id_/${STORE_PAGE}`);
+		expect(snapshotDate('20230121145624')).toBe('2023-01-21T14:56:24.000Z');
+		expect(snapshotDate('2023')).toBe('2023-01-01T00:00:00.000Z');
+		expect(snapshotDate('1')).toBeNull();
+	});
 
-  it('reads pages from the archive and binary files from their own URLs', async () => {
-    const inner = new FakeHttpClient({
-      [rawSnapshotUrl('2023', STORE_PAGE)]: '<html lang="en"></html>',
-      'https://cdn.example.com/a.png': new Blob(['png'], { type: 'image/png' }),
-    });
-    const client = new ArchivedHttpClient(inner, '2023');
-    await client.getText(STORE_PAGE);
-    await client.getBlob('https://cdn.example.com/a.png');
-    expect(inner.requests).toEqual([rawSnapshotUrl('2023', STORE_PAGE), 'https://cdn.example.com/a.png']);
-  });
+	it('reads pages from the archive and binary files from their own URLs', async () => {
+		const inner = new FakeHttpClient({
+			[rawSnapshotUrl('2023', STORE_PAGE)]: '<html lang="en"></html>',
+			'https://cdn.example.com/a.png': new Blob(['png'], {type: 'image/png'}),
+		});
+		const client = new ArchivedHttpClient(inner, '2023');
+		await client.getText(STORE_PAGE);
+		await client.getBlob('https://cdn.example.com/a.png');
+		expect(inner.requests).toEqual([rawSnapshotUrl('2023', STORE_PAGE), 'https://cdn.example.com/a.png']);
+	});
 });
 
 describe('extraction of a snapshot', () => {
-  it('reads the archived page with the provider of the original site and describes the snapshot', async () => {
-    const provider = new FakeProvider({
-      host: 'store.playstation.com',
-      extract: async (url, { http }) => {
-        const html = await http.getText(url.href);
-        return { title: html, images: [makeImage({ id: 'https://cdn.example.com/cover.png', category: 'cover' })] };
-      },
-    });
-    const http = new FakeHttpClient({ [rawSnapshotUrl('20230121145624', STORE_PAGE)]: 'Fortnite' });
-    const service = new ImageExtractionService({ registry: new ProviderRegistry([provider]), http, naming: new CategoryFolderNamingStrategy() });
+	it('reads the archived page with the provider of the original site and describes the snapshot', async () => {
+		const provider = new FakeProvider({
+			host: 'store.playstation.com',
+			extract: async (url, {http}) => {
+				const html = await http.getText(url.href);
+				return {title: html, images: [makeImage({id: 'https://cdn.example.com/cover.png', category: 'cover'})]};
+			},
+		});
+		const http = new FakeHttpClient({[rawSnapshotUrl('20230121145624', STORE_PAGE)]: 'Fortnite'});
+		const service = new ImageExtractionService({
+			registry: new ProviderRegistry([provider]),
+			http,
+			naming: new CategoryFolderNamingStrategy()
+		});
 
-    const snapshotUrl = `https://web.archive.org/web/20230121145624/${STORE_PAGE}`;
-    const result = await service.extract(snapshotUrl);
+		const snapshotUrl = `https://web.archive.org/web/20230121145624/${STORE_PAGE}`;
+		const result = await service.extract(snapshotUrl);
 
-    expect(result.title).toBe('Fortnite');
-    expect(result.sourceUrl).toBe(snapshotUrl);
-    expect(result.snapshot).toEqual({ timestamp: '20230121145624', capturedAt: '2023-01-21T14:56:24.000Z', originalUrl: STORE_PAGE });
-  });
+		expect(result.title).toBe('Fortnite');
+		expect(result.sourceUrl).toBe(snapshotUrl);
+		expect(result.snapshot).toEqual({
+			timestamp: '20230121145624',
+			capturedAt: '2023-01-21T14:56:24.000Z',
+			originalUrl: STORE_PAGE
+		});
+	});
 
-  it('rejects snapshots of unsupported sites with the host of the original page', async () => {
-    const service = new ImageExtractionService({
-      registry: new ProviderRegistry([new FakeProvider({ host: 'store.playstation.com' })]),
-      http: new FakeHttpClient(),
-      naming: new CategoryFolderNamingStrategy(),
-    });
-    await expect(service.extract('https://web.archive.org/web/2023/https://example.org/game')).rejects.toMatchObject({
-      code: 'unsupportedSite',
-      details: { host: 'example.org' },
-    });
-  });
+	it('rejects snapshots of unsupported sites with the host of the original page', async () => {
+		const service = new ImageExtractionService({
+			registry: new ProviderRegistry([new FakeProvider({host: 'store.playstation.com'})]),
+			http: new FakeHttpClient(),
+			naming: new CategoryFolderNamingStrategy(),
+		});
+		await expect(service.extract('https://web.archive.org/web/2023/https://example.org/game')).rejects.toMatchObject({
+			code: 'unsupportedSite',
+			details: {host: 'example.org'},
+		});
+	});
 });

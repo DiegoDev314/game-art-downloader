@@ -14,10 +14,10 @@ export const WAYBACK_HOST = 'web.archive.org';
 
 /** A page as the Wayback Machine archived it. */
 export interface ArchivedPage {
-  /** URL of the page on its own site, e.g. `https://store.playstation.com/es-es/concept/228748`. */
-  readonly originalUrl: URL;
-  /** Capture timestamp, `YYYYMMDDhhmmss` (possibly shorter). */
-  readonly timestamp: string;
+	/** URL of the page on its own site, e.g. `https://store.playstation.com/es-es/concept/228748`. */
+	readonly originalUrl: URL;
+	/** Capture timestamp, `YYYYMMDDhhmmss` (possibly shorter). */
+	readonly timestamp: string;
 }
 
 const SNAPSHOT_PATH = /^\/web\/(\d{1,14})(?:[a-z]{2}_)?\/(.+)$/i;
@@ -28,20 +28,20 @@ const SNAPSHOT_PATH = /^\/web\/(\d{1,14})(?:[a-z]{2}_)?\/(.+)$/i;
  * @returns The archived page, or `null` when the URL is not a snapshot of a web page.
  */
 export function parseArchivedUrl(url: URL): ArchivedPage | null {
-  if (url.hostname.toLowerCase() !== WAYBACK_HOST) return null;
-  const match = SNAPSHOT_PATH.exec(url.pathname);
-  if (!match) return null;
-  const [, timestamp = '', rest = ''] = match;
-  // The archive keeps the query of the original URL in its own query string.
-  const original = normalizeOriginal(`${decodeURIComponentSafe(rest)}${url.search}`);
-  try {
-    const originalUrl = new URL(original);
-    if (originalUrl.protocol !== 'https:' && originalUrl.protocol !== 'http:') return null;
-    originalUrl.protocol = 'https:';
-    return { originalUrl, timestamp };
-  } catch {
-    return null;
-  }
+	if (url.hostname.toLowerCase() !== WAYBACK_HOST) return null;
+	const match = SNAPSHOT_PATH.exec(url.pathname);
+	if (!match) return null;
+	const [, timestamp = '', rest = ''] = match;
+	// The archive keeps the query of the original URL in its own query string.
+	const original = normalizeOriginal(`${decodeURIComponentSafe(rest)}${url.search}`);
+	try {
+		const originalUrl = new URL(original);
+		if (originalUrl.protocol !== 'https:' && originalUrl.protocol !== 'http:') return null;
+		originalUrl.protocol = 'https:';
+		return {originalUrl, timestamp};
+	} catch {
+		return null;
+	}
 }
 
 /**
@@ -51,7 +51,7 @@ export function parseArchivedUrl(url: URL): ArchivedPage | null {
  * @param url - Original URL of the page.
  */
 export function rawSnapshotUrl(timestamp: string, url: string): string {
-  return `https://${WAYBACK_HOST}/web/${timestamp}id_/${url}`;
+	return `https://${WAYBACK_HOST}/web/${timestamp}id_/${url}`;
 }
 
 /**
@@ -59,25 +59,25 @@ export function rawSnapshotUrl(timestamp: string, url: string): string {
  * @returns An ISO 8601 date, or `null` when the timestamp is not a valid date.
  */
 export function snapshotDate(timestamp: string): string | null {
-  const padded = timestamp.padEnd(14, '0');
-  const [year, month, day, hour, minute, second] = [0, 4, 6, 8, 10, 12].map((start, index) =>
-    Number(padded.slice(start, index === 0 ? 4 : start + 2)),
-  );
-  const date = new Date(Date.UTC(year, Math.max(0, month - 1), Math.max(1, day), hour, minute, second));
-  return Number.isNaN(date.getTime()) || year < 1990 ? null : date.toISOString();
+	const padded = timestamp.padEnd(14, '0');
+	const [year, month, day, hour, minute, second] = [0, 4, 6, 8, 10, 12].map((start, index) =>
+		Number(padded.slice(start, index === 0 ? 4 : start + 2)),
+	);
+	const date = new Date(Date.UTC(year, Math.max(0, month - 1), Math.max(1, day), hour, minute, second));
+	return Number.isNaN(date.getTime()) || year < 1990 ? null : date.toISOString();
 }
 
 /** The archive turns `https://` into `https:/` in some links; it may also drop the protocol. */
 function normalizeOriginal(value: string): string {
-  if (/^https?:\/\//i.test(value)) return value;
-  if (/^https?:\//i.test(value)) return value.replace(/^(https?):\//i, '$1://');
-  return `https://${value}`;
+	if (/^https?:\/\//i.test(value)) return value;
+	if (/^https?:\//i.test(value)) return value.replace(/^(https?):\//i, '$1://');
+	return `https://${value}`;
 }
 
 function decodeURIComponentSafe(value: string): string {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
+	try {
+		return decodeURIComponent(value);
+	} catch {
+		return value;
+	}
 }
