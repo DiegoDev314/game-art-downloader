@@ -11,7 +11,15 @@ ilustraciones y logotipos, en su resolución original y empaquetados en un ZIP.
 - Muestra la resolución real de cada original y oculta las copias de una misma imagen (aunque
   tengan otro enlace, formato o resolución), conservando la de mayor resolución.
 - Permite elegir cuáles descargar, ampliarlas, copiar su enlace directo o descargarlas sueltas.
-- Incluye las imágenes de los DLC del juego, cada uno en su propia sección.
+- Incluye las imágenes de los DLC del juego, cada uno en su propia sección plegable. El juego
+  base aparece enseguida y los DLC se añaden cuando están listos.
+- Ordena por proporción, por resolución o como en la página, y compara cada duplicado lado a
+  lado con la imagen conservada.
+- Índice de secciones plegable en un icono, enlace a la página de cada DLC, selección por rangos
+  (Mayús + clic) y selectores de juego y DLC.
+- Enlaces compartibles (`?url=…`) y preferencias que se recuerdan en el navegador.
+- También funciona con copias de Internet Archive (`web.archive.org/web/<fecha>/<enlace>`), útil para
+  recuperar el arte que un juego tenía en otra época.
 - Genera un ZIP ordenado por carpetas (`covers/`, `screenshots/`, `dlc/<nombre del DLC>/`…) con un `sources.txt` opcional
   que enlaza cada archivo con su URL original.
 - Interfaz en 7 idiomas: inglés (Reino Unido y EE. UU.), español, portugués (Brasil), ruso,
