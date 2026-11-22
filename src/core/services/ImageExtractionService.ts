@@ -61,6 +61,7 @@ export class ImageExtractionService {
       sourceUrl: url.href,
       title: result.title?.trim() || null,
       assets: this.#naming.assignStems(sortImagesByGroup(uniqueById(result.images))),
+      notices: result.notices ?? [],
       isComplete,
     });
 

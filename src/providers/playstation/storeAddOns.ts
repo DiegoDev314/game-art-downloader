@@ -47,6 +47,14 @@ export function findAddOnProducts(documents: readonly unknown[]): StoreAddOn[] {
 }
 
 /**
+ * Tells whether a page lists the add-ons of its product, even when the list is empty.
+ * @param documents - Parsed JSON scripts of the page.
+ */
+export function hasAddOnList(documents: readonly unknown[]): boolean {
+  return apolloCaches(documents).some((cache) => Object.keys(asRecord(cache.ROOT_QUERY) ?? {}).some((key) => key.startsWith(ADD_ON_QUERY_PREFIX)));
+}
+
+/**
  * Id of the main product of a concept page (`Concept.defaultProduct`). Concept pages do not
  * list add-ons; the page of this product does.
  * @param documents - Parsed JSON scripts of the page.

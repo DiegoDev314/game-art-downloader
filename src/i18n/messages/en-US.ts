@@ -120,6 +120,8 @@ const enUS: Messages = {
   'results.addOnsLoading': 'Looking for DLC… {done} of {total}',
   'results.addOnsSearching': 'Looking for DLC…',
   'results.addOnsStop': 'Stop',
+  'results.addOnsNotListed': 'This Store page does not list DLC. If the game has DLC, its PlayStation.com page may list them.',
+  'results.addOnsSearchElsewhere': 'Search on PlayStation.com',
 };
 
 export default enUS;

@@ -127,6 +127,8 @@ const ruRU: Messages = {
   'results.addOnsLoading': 'Поиск DLC… {done} из {total}',
   'results.addOnsSearching': 'Поиск DLC…',
   'results.addOnsStop': 'Остановить',
+  'results.addOnsNotListed': 'На этой странице Store нет списка DLC. Если у игры есть DLC, их может показать её страница на PlayStation.com.',
+  'results.addOnsSearchElsewhere': 'Искать на PlayStation.com',
 };
 
 export default ruRU;

@@ -102,6 +102,8 @@ export function ResultsView({ result, related = null, onStopRelated }: ResultsVi
   const setAllCopiesShown = (shown: boolean) =>
     setShownSections(shown ? new Set(sections.filter(({ copies }) => copies.length > 0).map(({ key }) => key)) : NO_SECTIONS);
 
+  const addOnNotice = result.notices.find(({ code }) => code === 'addOnsNotListed');
+
   return (
     <div className={styles.results}>
       <header className={styles.header}>
@@ -138,6 +140,16 @@ export function ResultsView({ result, related = null, onStopRelated }: ResultsVi
               <Button variant="ghost" size="sm" onClick={onStopRelated}>
                 {t('results.addOnsStop')}
               </Button>
+            )}
+          </p>
+        )}
+        {result.isComplete && addOnNotice && (
+          <p className={styles.notice}>
+            {t('results.addOnsNotListed')}{' '}
+            {addOnNotice.alternativeUrl && (
+              <a href={addOnNotice.alternativeUrl} target="_blank" rel="noreferrer noopener">
+                {t('results.addOnsSearchElsewhere')}
+              </a>
             )}
           </p>
         )}

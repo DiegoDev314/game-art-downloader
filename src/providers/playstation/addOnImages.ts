@@ -5,7 +5,7 @@ import { mapSettledWithConcurrency } from '../../core/utils/concurrency.ts';
 import { extractScriptElements, isJsonDataScript, parseJsonScripts } from '../shared/html.ts';
 import { PLAYSTATION_HOSTS } from './hosts.ts';
 import { createImageApiImage, isImageApiArtUrl } from './imageApiCdn.ts';
-import { findAddOnProducts, findDefaultProductId, findProductMedia, type StoreAddOn } from './storeAddOns.ts';
+import { findAddOnProducts, findDefaultProductId, findProductMedia, hasAddOnList, type StoreAddOn } from './storeAddOns.ts';
 import { storeMediaToImages } from './storeMedia.ts';
 
 /** Add-on pages read at the same time: enough to be quick, few enough to be polite with the Store. */
@@ -34,16 +34,18 @@ export async function collectAddOnImages(
   documents: readonly unknown[],
   pageUrl: URL,
   { http, signal, onRelatedProgress }: ExtractionContext,
-): Promise<DiscoveredImage[]> {
+): Promise<AddOnSearch> {
   const locale = localeOf(pageUrl);
+  let isListed = hasAddOnList(documents);
   let addOns = findAddOnProducts(documents);
 
-  if (addOns.length === 0) {
+  if (!isListed) {
     const productId = findDefaultProductId(documents);
     // A product page without a list has nothing more to offer: its own page is this one.
-    if (!productId || decodeURIComponent(pageUrl.pathname).includes(productId)) return [];
+    if (!productId || decodeURIComponent(pageUrl.pathname).includes(productId)) return { images: [], isListed };
     const productDocuments = await readStorePage(storeProductUrl(locale, productId), { http, signal });
-    if (!productDocuments) return [];
+    if (!productDocuments) return { images: [], isListed };
+    isListed = hasAddOnList(productDocuments);
     addOns = findAddOnProducts(productDocuments);
   }
 
@@ -70,7 +72,18 @@ export async function collectAddOnImages(
     signal,
   );
   signal?.throwIfAborted();
-  return results.flatMap((result) => (result.status === 'fulfilled' ? result.value : []));
+  return { images: results.flatMap((result) => (result.status === 'fulfilled' ? result.value : [])), isListed };
+}
+
+/** Outcome of {@link collectAddOnImages}. */
+export interface AddOnSearch {
+  /** Images of the add-ons, each one tagged with its add-on. */
+  readonly images: DiscoveredImage[];
+  /**
+   * `true` when a list of add-ons was found (even an empty one). `false` means that the Store
+   * did not say whether the game has add-ons: they may be attached to another product.
+   */
+  readonly isListed: boolean;
 }
 
 /**

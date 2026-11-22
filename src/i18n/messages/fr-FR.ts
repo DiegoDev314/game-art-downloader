@@ -123,6 +123,8 @@ const frFR: Messages = {
   'results.addOnsLoading': 'Recherche des DLC… {done} sur {total}',
   'results.addOnsSearching': 'Recherche des DLC…',
   'results.addOnsStop': 'Arrêter',
+  'results.addOnsNotListed': 'Cette page du Store ne liste aucun DLC. Si le jeu en a, sa page PlayStation.com les liste peut-être.',
+  'results.addOnsSearchElsewhere': 'Rechercher sur PlayStation.com',
 };
 
 export default frFR;

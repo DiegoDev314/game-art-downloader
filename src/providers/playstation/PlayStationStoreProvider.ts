@@ -1,7 +1,6 @@
 import type { ProviderResult } from '../../core/domain/ExtractionResult.ts';
 import { extractScriptElements, findDocumentTitle, isJsonDataScript, isJsonLdScript, parseJsonScripts } from '../shared/html.ts';
-import { HtmlPageProvider } from '../shared/HtmlPageProvider.ts';
-import type { DiscoveredImage } from '../../core/domain/ImageAsset.ts';
+import { HtmlPageProvider, type RelatedImages } from '../shared/HtmlPageProvider.ts';
 import type { ExtractionContext } from '../../core/ports/ImageProvider.ts';
 import { ImageCollection } from '../shared/ImageCollection.ts';
 import { findJsonLdName } from '../shared/jsonLd.ts';
@@ -51,8 +50,21 @@ export class PlayStationStoreProvider extends HtmlPageProvider {
     return { title, images: images.toArray() };
   }
 
-  /** Images of the add-ons (DLC) of the game, read from their own Store pages. */
-  protected override extractRelated(html: string, url: URL, context: ExtractionContext): Promise<DiscoveredImage[]> {
-    return collectAddOnImages(parseJsonScripts(extractScriptElements(html).filter(isJsonDataScript)), url, context);
+  /**
+   * Images of the add-ons (DLC) of the game, read from their own Store pages. When the Store
+   * does not list them, a notice points to a search on PlayStation.com, whose game pages
+   * often list add-ons that the Store attaches to another product of the game.
+   */
+  protected override async extractRelated(html: string, url: URL, context: ExtractionContext, base: ProviderResult): Promise<RelatedImages> {
+    const search = await collectAddOnImages(parseJsonScripts(extractScriptElements(html).filter(isJsonDataScript)), url, context);
+    if (search.isListed) return { images: search.images };
+    return { images: search.images, notices: [{ code: 'addOnsNotListed', alternativeUrl: playStationSearchUrl(url, base.title) }] };
   }
+}
+
+/** Search on PlayStation.com for a game, in the locale of the Store page. */
+function playStationSearchUrl(storeUrl: URL, title: string | null): string {
+  const locale = /^\/([a-z]{2}-[a-z]{2})(?:\/|$)/i.exec(storeUrl.pathname)?.[1]?.toLowerCase() ?? 'en-us';
+  const query = title ? `?q=${encodeURIComponent(title)}` : '';
+  return `https://${PLAYSTATION_HOSTS.website[0]}/${locale}/search/${query}`;
 }
