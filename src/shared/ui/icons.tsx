@@ -126,3 +126,23 @@ export function AppMark(props: IconProps) {
     </svg>
   );
 }
+
+/** Magnifying glass with a plus sign (zoom in). */
+export function IconZoomIn(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="M20 20l-4.2-4.2M11 8.5v5M8.5 11h5" />
+    </Icon>
+  );
+}
+
+/** Magnifying glass with a minus sign (zoom out). */
+export function IconZoomOut(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="M20 20l-4.2-4.2M8.5 11h5" />
+    </Icon>
+  );
+}

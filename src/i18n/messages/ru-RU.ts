@@ -81,6 +81,10 @@ const ruRU: Messages = {
   'preview.next': 'Следующее',
   'preview.position': '{current} из {total}',
   'preview.include': 'Добавить в ZIP',
+  'preview.zoomIn': 'Увеличить',
+  'preview.zoomOut': 'Уменьшить',
+  'preview.zoomReset': 'По размеру окна',
+  'preview.zoomLevel': 'Масштаб: {percent}',
 
   'export.summary': '{selected, plural, =0 {Ничего не выбрано} other {Выбрано # из {total}}}',
   'export.includeSources': 'Добавить список ссылок (sources.txt)',

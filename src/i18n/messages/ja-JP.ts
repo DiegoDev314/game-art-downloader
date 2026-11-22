@@ -79,6 +79,10 @@ const jaJP: Messages = {
   'preview.next': '次へ',
   'preview.position': '{current} / {total}',
   'preview.include': 'ZIPに含める',
+  'preview.zoomIn': '拡大',
+  'preview.zoomOut': '縮小',
+  'preview.zoomReset': 'ウィンドウに合わせる',
+  'preview.zoomLevel': 'ズーム: {percent}',
 
   'export.summary': '{selected, plural, =0 {画像が選択されていません} other {{total}枚中#枚を選択中}}',
   'export.includeSources': 'リンク一覧（sources.txt）を含める',

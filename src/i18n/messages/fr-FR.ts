@@ -80,6 +80,10 @@ const frFR: Messages = {
   'preview.next': 'Suivante',
   'preview.position': '{current} sur {total}',
   'preview.include': 'Inclure dans le ZIP',
+  'preview.zoomIn': 'Zoom avant',
+  'preview.zoomOut': 'Zoom arrière',
+  'preview.zoomReset': 'Ajuster à la fenêtre',
+  'preview.zoomLevel': 'Zoom : {percent}',
 
   'export.summary':
     '{selected, plural, =0 {Aucune image sélectionnée} one {# sur {total} sélectionnée} other {# sur {total} sélectionnées}}',
