@@ -1,9 +1,12 @@
 import type { ProviderResult } from '../../core/domain/ExtractionResult.ts';
 import { extractScriptElements, findDocumentTitle, isJsonDataScript, isJsonLdScript, parseJsonScripts } from '../shared/html.ts';
 import { HtmlPageProvider } from '../shared/HtmlPageProvider.ts';
+import type { DiscoveredImage } from '../../core/domain/ImageAsset.ts';
+import type { ExtractionContext } from '../../core/ports/ImageProvider.ts';
 import { ImageCollection } from '../shared/ImageCollection.ts';
 import { findJsonLdName } from '../shared/jsonLd.ts';
 import { stripTitleSuffix } from '../shared/titles.ts';
+import { collectAddOnImages } from './addOnImages.ts';
 import { PLAYSTATION_HOSTS, toPlayStationLocale } from './hosts.ts';
 import { createImageApiImage, scanImageApiArtUrls } from './imageApiCdn.ts';
 import { collectStoreMedia, storeMediaToImages } from './storeMedia.ts';
@@ -46,5 +49,10 @@ export class PlayStationStoreProvider extends HtmlPageProvider {
 
     const title = findJsonLdName(parseJsonScripts(scripts.filter(isJsonLdScript))) ?? stripTitleSuffix(findDocumentTitle(html));
     return { title, images: images.toArray() };
+  }
+
+  /** Images of the add-ons (DLC) of the game, read from their own Store pages. */
+  protected override extractRelated(html: string, url: URL, context: ExtractionContext): Promise<DiscoveredImage[]> {
+    return collectAddOnImages(parseJsonScripts(extractScriptElements(html).filter(isJsonDataScript)), url, context);
   }
 }

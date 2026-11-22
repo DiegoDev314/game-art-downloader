@@ -20,11 +20,12 @@ describe('selectionReducer', () => {
     expect([...selectionReducer(new Set(['a', 'b']), { type: 'set', ids: ['a'], selected: false })]).toEqual(['b']);
   });
 
-  it('preselects everything except uncategorised images and mobile crops', () => {
+  it('preselects everything except uncategorised images, mobile crops and add-on art', () => {
     const assets = [
       makeAsset({ id: 'a', category: 'cover' }),
       makeAsset({ id: 'b', category: 'other' }),
       makeAsset({ id: 'c', category: 'artwork', variant: 'mobile' }),
+      makeAsset({ id: 'd', category: 'cover', addOn: { id: 'dlc-1', name: 'Expansion' } }),
     ];
     expect([...defaultSelection(assets)]).toEqual(['a']);
   });
