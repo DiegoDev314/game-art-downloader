@@ -1,0 +1,25 @@
+/** Options shared by every HTTP request. */
+export interface HttpRequestOptions {
+  /** Cancels the request when aborted. */
+  readonly signal?: AbortSignal;
+}
+
+/**
+ * Minimal HTTP abstraction used by the domain (Dependency Inversion Principle).
+ *
+ * Implementations decide *how* a URL is reached: directly, through a CORS proxy, from a cache…
+ * They must reject with an `AppError` (`network`, `httpStatus` or `aborted`).
+ */
+export interface HttpClient {
+  /**
+   * Downloads a resource as text, e.g. an HTML page.
+   * @param url - Absolute URL of the resource.
+   */
+  getText(url: string, options?: HttpRequestOptions): Promise<string>;
+
+  /**
+   * Downloads a resource as binary data, e.g. an image.
+   * @param url - Absolute URL of the resource.
+   */
+  getBlob(url: string, options?: HttpRequestOptions): Promise<Blob>;
+}

@@ -1,0 +1,106 @@
+/**
+ * British English catalogue. **It is the reference catalogue**: its keys define `MessageId`,
+ * and every other locale must translate exactly the same keys (enforced by the compiler).
+ *
+ * Messages use the ICU MessageFormat syntax (plurals, placeholders). Use typographic
+ * apostrophes (’) so that ICU never mistakes them for quoting characters.
+ */
+const enGB = {
+  'app.name': 'Game Art Downloader',
+  'app.loading': 'Loading…',
+  'language.label': 'Language',
+
+  'hero.title': 'Get the official art of any game',
+  'hero.lead':
+    'Paste the link to a game on PlayStation Store or PlayStation.com. You’ll see every cover, screenshot and logo it publishes, and choose which ones to download.',
+
+  'search.label': 'Game page link',
+  'search.placeholder': 'https://store.playstation.com/…',
+  'search.submit': 'Find images',
+  'search.cancel': 'Cancel',
+  'search.searching': 'Searching {host}…',
+  'search.supportedSites': 'Works with {sites}.',
+  'search.tryExample': 'Try an example',
+
+  'empty.title': 'Your images will appear here',
+  'empty.body':
+    'They’re grouped by type and shown in their real proportions. Pick the ones you want and download them in a single ZIP file.',
+
+  'error.title': 'Couldn’t load the images',
+  'error.invalidUrl': 'That isn’t a valid web address. Copy the link from your browser’s address bar and try again.',
+  'error.unsupportedSite': '{host} isn’t supported. Use a link from PlayStation Store or PlayStation.com.',
+  'error.unsupportedPage': 'This {host} page isn’t a game page. Open the game itself and copy that link.',
+  'error.network':
+    'Couldn’t connect to the proxy. Make sure the app is running with npm run dev or npm run preview, and check your connection.',
+  'error.httpStatus': 'The site answered with error {status}. Check the link or try again later.',
+  'error.invalidContent': 'The site sent something that isn’t an image.',
+  'error.noImages': 'This page doesn’t contain any images.',
+  'error.exportFailed': 'None of the selected images could be downloaded. Try again later.',
+  'error.aborted': 'Cancelled.',
+  'error.unknown': 'Something went wrong. Try again.',
+
+  'results.count': '{count, plural, one {# image} other {# images}}',
+  'results.source': 'Found on {provider}',
+  'results.openPage': 'Open page',
+  'results.untitled': 'Untitled game',
+
+  'category.cover': 'Covers',
+  'category.screenshot': 'Screenshots',
+  'category.artwork': 'Artwork',
+  'category.logo': 'Logos',
+  'category.other': 'Other images',
+
+  'kind.cover': 'Cover',
+  'kind.screenshot': 'Screenshot',
+  'kind.artwork': 'Artwork',
+  'kind.logo': 'Logo',
+  'kind.other': 'Image',
+
+  'variant.square': 'Square cover',
+  'variant.portrait': 'Portrait cover',
+  'variant.wide': 'Widescreen cover',
+  'variant.fourByThree': '4:3 cover',
+  'variant.edition': 'Edition cover',
+  'variant.background': 'Background',
+  'variant.backgroundLayer': 'Background layer',
+  'variant.character': 'Character',
+  'variant.mobile': 'Mobile crop',
+
+  'section.selectAll': 'Select all',
+  'section.deselectAll': 'Deselect all',
+
+  'image.numbered': '{name} {index}',
+  'image.select': 'Include {name} in the ZIP',
+  'image.preview': 'Enlarge',
+  'image.open': 'Open original',
+  'image.copyLink': 'Copy link',
+  'image.copied': 'Link copied',
+  'image.download': 'Download',
+  'image.unavailable': 'Preview unavailable',
+
+  'preview.close': 'Close',
+  'preview.previous': 'Previous',
+  'preview.next': 'Next',
+  'preview.position': '{current} of {total}',
+  'preview.include': 'Include in ZIP',
+
+  'export.summary': '{selected, plural, =0 {No images selected} one {# of {total} selected} other {# of {total} selected}}',
+  'export.includeSources': 'Include a list of links (sources.txt)',
+  'export.download': 'Download ZIP',
+  'export.progress': 'Downloading {completed} of {total} ({size})',
+  'export.packing': 'Creating the ZIP file…',
+  'export.cancel': 'Cancel',
+
+  'notify.exportDone': '{count, plural, one {Downloaded # image in {fileName}} other {Downloaded # images in {fileName}}}',
+  'notify.exportSkipped':
+    '{count, plural, one {# image couldn’t be downloaded and was left out.} other {# images couldn’t be downloaded and were left out.}}',
+  'notify.downloadDone': 'Downloaded {fileName}',
+  'notify.downloadFailed': 'Couldn’t download {name}.',
+  'notify.copyFailed': 'Couldn’t copy the link.',
+  'notify.dismiss': 'Dismiss',
+
+  'footer.disclaimer':
+    'Unofficial tool, not affiliated with Sony Interactive Entertainment. Images are the property of their respective owners.',
+} satisfies Record<string, string>;
+
+export default enGB;

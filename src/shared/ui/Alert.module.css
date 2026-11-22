@@ -1,0 +1,16 @@
+.alert {
+  max-width: 44rem;
+  padding: var(--space-4) var(--space-5);
+  border-left: 4px solid var(--color-danger);
+  border-radius: var(--radius-control);
+  background: var(--color-danger-soft);
+}
+
+.title {
+  font-weight: 700;
+  color: var(--color-danger);
+}
+
+.body {
+  margin-top: var(--space-1);
+}

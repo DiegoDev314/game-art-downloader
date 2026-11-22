@@ -1,0 +1,164 @@
+import { HostPolicy } from './HostPolicy.ts';
+
+/**
+ * Platform-agnostic CORS proxy, written against the standard Fetch API (`Request` → `Response`).
+ *
+ * The same handler runs inside the Vite dev/preview servers (see `adapters/vitePlugin.ts`) and
+ * on any platform that speaks Fetch, such as Cloudflare Workers (see `adapters/cloudflareWorker.ts`).
+ * Usage: `GET <proxy>?url=<encoded target URL>`.
+ */
+
+/** Options of {@link createProxyHandler}. */
+export interface ProxyHandlerOptions {
+  /** Host names the proxy may contact. Any other target is rejected with `403`. */
+  readonly allowedHosts: readonly string[];
+  /**
+   * Origins allowed to call the proxy from another site (CORS), or `'*'` for any.
+   * Same-origin calls (the local dev server) need nothing here. Defaults to none.
+   */
+  readonly allowedOrigins?: readonly string[] | '*';
+  /** Maximum redirects to follow; each hop is validated against the allow-list. Defaults to 5. */
+  readonly maxRedirects?: number;
+  /** Upstream timeout in milliseconds, body download included. Defaults to 60 seconds. */
+  readonly timeoutMs?: number;
+  /** `fetch` implementation, injectable for tests. Defaults to the global one. */
+  readonly fetchImpl?: typeof fetch;
+}
+
+/** A proxy request handler. */
+export type ProxyHandler = (request: Request) => Promise<Response>;
+
+/** Error codes returned in the JSON body of proxy errors. */
+export type ProxyErrorCode =
+  | 'method_not_allowed'
+  | 'missing_url'
+  | 'host_not_allowed'
+  | 'redirect_not_allowed'
+  | 'too_many_redirects'
+  | 'upstream_timeout'
+  | 'upstream_unreachable';
+
+const DEFAULT_MAX_REDIRECTS = 5;
+const DEFAULT_TIMEOUT_MS = 60_000;
+const REDIRECT_STATUSES: ReadonlySet<number> = new Set([301, 302, 303, 307, 308]);
+
+/** Response headers worth relaying. Encoding and length are dropped: `fetch` already decoded the body. */
+const RELAYED_HEADERS: readonly string[] = ['cache-control', 'etag', 'last-modified', 'expires'];
+
+/** Browser-like identity: some sites reject requests that do not look like they come from a browser. */
+const UPSTREAM_USER_AGENT =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36';
+
+/** Raised internally when a redirect points outside the allow-list. */
+class ProxyRejection extends Error {
+  readonly code: ProxyErrorCode;
+  readonly status: number;
+
+  constructor(code: ProxyErrorCode, status: number) {
+    super(code);
+    this.code = code;
+    this.status = status;
+  }
+}
+
+/**
+ * Creates the proxy request handler.
+ * @param options - Allow-lists and limits.
+ */
+export function createProxyHandler(options: ProxyHandlerOptions): ProxyHandler {
+  const policy = new HostPolicy(options.allowedHosts);
+  const fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
+  const maxRedirects = options.maxRedirects ?? DEFAULT_MAX_REDIRECTS;
+  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+
+  return async (request) => {
+    const cors = corsHeaders(request, options.allowedOrigins);
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    if (request.method !== 'GET' && request.method !== 'HEAD') return errorResponse(405, 'method_not_allowed', cors);
+
+    const target = new URL(request.url).searchParams.get('url');
+    if (!target) return errorResponse(400, 'missing_url', cors);
+    const targetUrl = policy.parse(target);
+    if (!targetUrl) return errorResponse(403, 'host_not_allowed', cors);
+
+    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(timeoutMs)]);
+    try {
+      let url = targetUrl;
+      for (let redirects = 0; ; redirects += 1) {
+        const upstream = await fetchImpl(url, {
+          method: request.method,
+          headers: upstreamHeaders(request),
+          redirect: 'manual',
+          signal,
+        });
+        if (!REDIRECT_STATUSES.has(upstream.status)) return relay(upstream, request.method, cors);
+
+        await upstream.body?.cancel();
+        if (redirects >= maxRedirects) throw new ProxyRejection('too_many_redirects', 508);
+        const next = policy.parse(upstream.headers.get('location') ?? '', url);
+        if (!next) throw new ProxyRejection('redirect_not_allowed', 403);
+        url = next;
+      }
+    } catch (error) {
+      if (error instanceof ProxyRejection) return errorResponse(error.status, error.code, cors);
+      if (isNamedError(error, 'TimeoutError')) return errorResponse(504, 'upstream_timeout', cors);
+      return errorResponse(502, 'upstream_unreachable', cors);
+    }
+  };
+}
+
+/** Headers sent upstream: a browser-like identity plus the client's language and format preferences. */
+function upstreamHeaders(request: Request): Headers {
+  const headers = new Headers({ 'user-agent': UPSTREAM_USER_AGENT });
+  headers.set('accept', request.headers.get('accept') ?? '*/*');
+  const language = request.headers.get('accept-language');
+  if (language) headers.set('accept-language', language);
+  return headers;
+}
+
+/**
+ * Relays an upstream response. Images keep their type; anything else is served as plain text
+ * so that a proxied HTML page can never run scripts on the proxy's origin.
+ */
+function relay(upstream: Response, method: string, cors: Headers): Response {
+  const headers = new Headers(cors);
+  for (const name of RELAYED_HEADERS) {
+    const value = upstream.headers.get(name);
+    if (value) headers.set(name, value);
+  }
+  const contentType = upstream.headers.get('content-type') ?? '';
+  const isRasterImage = /^image\//i.test(contentType) && !/svg/i.test(contentType);
+  headers.set('content-type', isRasterImage ? contentType : 'text/plain; charset=utf-8');
+  headers.set('x-content-type-options', 'nosniff');
+  headers.set('content-security-policy', "default-src 'none'; sandbox");
+  return new Response(method === 'HEAD' ? null : upstream.body, { status: upstream.status, headers });
+}
+
+/** CORS headers for the calling origin, when it is allowed. */
+function corsHeaders(request: Request, allowedOrigins: readonly string[] | '*' = []): Headers {
+  const headers = new Headers({ vary: 'Origin' });
+  const origin = request.headers.get('origin');
+  if (!origin) return headers;
+  if (allowedOrigins === '*') {
+    headers.set('access-control-allow-origin', '*');
+  } else if (allowedOrigins.includes(origin)) {
+    headers.set('access-control-allow-origin', origin);
+  } else {
+    return headers;
+  }
+  headers.set('access-control-allow-methods', 'GET, HEAD, OPTIONS');
+  headers.set('access-control-max-age', '86400');
+  return headers;
+}
+
+/** JSON error response, e.g. `{ "error": "host_not_allowed" }`, keeping the CORS headers. */
+function errorResponse(status: number, code: ProxyErrorCode, cors: Headers): Response {
+  const headers = new Headers(cors);
+  headers.set('content-type', 'application/json; charset=utf-8');
+  return new Response(JSON.stringify({ error: code }), { status, headers });
+}
+
+/** Tells whether a thrown value has the given `name` (e.g. `TimeoutError`). */
+function isNamedError(error: unknown, name: string): boolean {
+  return typeof error === 'object' && error !== null && 'name' in error && error.name === name;
+}

@@ -1,0 +1,105 @@
+import type { Messages } from '../types.ts';
+
+/** Russian catalogue. */
+const ruRU: Messages = {
+  'app.name': 'Game Art Downloader',
+  'app.loading': 'Загрузка…',
+  'language.label': 'Язык',
+
+  'hero.title': 'Официальные изображения любой игры',
+  'hero.lead':
+    'Вставьте ссылку на игру в PlayStation Store или на PlayStation.com. Вы увидите все опубликованные обложки, скриншоты и логотипы и сможете выбрать, какие скачать.',
+
+  'search.label': 'Ссылка на страницу игры',
+  'search.placeholder': 'https://store.playstation.com/…',
+  'search.submit': 'Найти изображения',
+  'search.cancel': 'Отмена',
+  'search.searching': 'Ищем на {host}…',
+  'search.supportedSites': 'Поддерживаются {sites}.',
+  'search.tryExample': 'Попробовать на примере',
+
+  'empty.title': 'Здесь появятся изображения',
+  'empty.body':
+    'Они сгруппированы по типу и показаны в реальных пропорциях. Выберите нужные и скачайте их одним ZIP-архивом.',
+
+  'error.title': 'Не удалось загрузить изображения',
+  'error.invalidUrl':
+    'Это не похоже на адрес сайта. Скопируйте ссылку из адресной строки браузера и попробуйте ещё раз.',
+  'error.unsupportedSite': '{host} не поддерживается. Используйте ссылку на PlayStation Store или PlayStation.com.',
+  'error.unsupportedPage': 'Эта страница {host} не является страницей игры. Откройте страницу самой игры и скопируйте её ссылку.',
+  'error.network':
+    'Не удалось подключиться к прокси. Убедитесь, что приложение запущено командой npm run dev или npm run preview, и проверьте подключение.',
+  'error.httpStatus': 'Сайт ответил ошибкой {status}. Проверьте ссылку или повторите попытку позже.',
+  'error.invalidContent': 'Сайт прислал данные, которые не являются изображением.',
+  'error.noImages': 'На этой странице нет изображений.',
+  'error.exportFailed': 'Не удалось скачать ни одно из выбранных изображений. Повторите попытку позже.',
+  'error.aborted': 'Отменено.',
+  'error.unknown': 'Что-то пошло не так. Повторите попытку.',
+
+  'results.count':
+    '{count, plural, one {# изображение} few {# изображения} many {# изображений} other {# изображения}}',
+  'results.source': 'Найдено на {provider}',
+  'results.openPage': 'Открыть страницу',
+  'results.untitled': 'Игра без названия',
+
+  'category.cover': 'Обложки',
+  'category.screenshot': 'Скриншоты',
+  'category.artwork': 'Арты',
+  'category.logo': 'Логотипы',
+  'category.other': 'Другие изображения',
+
+  'kind.cover': 'Обложка',
+  'kind.screenshot': 'Скриншот',
+  'kind.artwork': 'Арт',
+  'kind.logo': 'Логотип',
+  'kind.other': 'Изображение',
+
+  'variant.square': 'Квадратная обложка',
+  'variant.portrait': 'Вертикальная обложка',
+  'variant.wide': 'Широкоформатная обложка',
+  'variant.fourByThree': 'Обложка 4:3',
+  'variant.edition': 'Обложка издания',
+  'variant.background': 'Фон',
+  'variant.backgroundLayer': 'Слой фона',
+  'variant.character': 'Персонаж',
+  'variant.mobile': 'Мобильная версия',
+
+  'section.selectAll': 'Выбрать все',
+  'section.deselectAll': 'Снять выбор',
+
+  'image.numbered': '{name} {index}',
+  'image.select': 'Добавить «{name}» в ZIP',
+  'image.preview': 'Увеличить',
+  'image.open': 'Открыть оригинал',
+  'image.copyLink': 'Копировать ссылку',
+  'image.copied': 'Ссылка скопирована',
+  'image.download': 'Скачать',
+  'image.unavailable': 'Предпросмотр недоступен',
+
+  'preview.close': 'Закрыть',
+  'preview.previous': 'Предыдущее',
+  'preview.next': 'Следующее',
+  'preview.position': '{current} из {total}',
+  'preview.include': 'Добавить в ZIP',
+
+  'export.summary': '{selected, plural, =0 {Ничего не выбрано} other {Выбрано # из {total}}}',
+  'export.includeSources': 'Добавить список ссылок (sources.txt)',
+  'export.download': 'Скачать ZIP',
+  'export.progress': 'Скачивание: {completed} из {total} ({size})',
+  'export.packing': 'Создаём ZIP-архив…',
+  'export.cancel': 'Отмена',
+
+  'notify.exportDone':
+    '{count, plural, one {В архив {fileName} добавлено # изображение} few {В архив {fileName} добавлено # изображения} many {В архив {fileName} добавлено # изображений} other {В архив {fileName} добавлено # изображения}}',
+  'notify.exportSkipped':
+    '{count, plural, one {# изображение не удалось скачать, оно пропущено.} few {# изображения не удалось скачать, они пропущены.} many {# изображений не удалось скачать, они пропущены.} other {# изображения не удалось скачать, они пропущены.}}',
+  'notify.downloadDone': 'Файл {fileName} скачан',
+  'notify.downloadFailed': 'Не удалось скачать «{name}».',
+  'notify.copyFailed': 'Не удалось скопировать ссылку.',
+  'notify.dismiss': 'Закрыть уведомление',
+
+  'footer.disclaimer':
+    'Неофициальный инструмент, не связан с Sony Interactive Entertainment. Изображения принадлежат их правообладателям.',
+};
+
+export default ruRU;

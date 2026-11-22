@@ -1,0 +1,9 @@
+# Optional: CORS proxy for static hosting (e.g. GitHub Pages).
+# Deploy with: npx wrangler deploy --config proxy/wrangler.toml
+name = "game-art-downloader-proxy"
+main = "adapters/cloudflareWorker.ts"
+compatibility_date = "2026-01-01"
+
+[vars]
+# Origins allowed to call the proxy (comma-separated). Use your GitHub Pages origin.
+ALLOWED_ORIGINS = "https://YOUR-USER.github.io"

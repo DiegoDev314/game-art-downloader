@@ -1,0 +1,27 @@
+import '@fontsource-variable/unbounded';
+import './styles/global.css';
+
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { App } from './app/App.tsx';
+import { createAppServices } from './app/compositionRoot.ts';
+import { ServicesContext } from './app/servicesContext.ts';
+import { NotificationsProvider } from './features/notifications/NotificationsProvider.tsx';
+import { I18nProvider } from './i18n/I18nProvider.tsx';
+
+const container = document.getElementById('root');
+if (!container) throw new Error('Missing #root element');
+
+const services = createAppServices();
+
+createRoot(container).render(
+  <StrictMode>
+    <ServicesContext value={services}>
+      <I18nProvider>
+        <NotificationsProvider>
+          <App />
+        </NotificationsProvider>
+      </I18nProvider>
+    </ServicesContext>
+  </StrictMode>,
+);

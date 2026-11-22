@@ -1,0 +1,98 @@
+/*
+ * Design tokens.
+ * Concept: a light table. The interface stays neutral and quiet so that the game art is
+ * the only colourful thing on screen; one cobalt accent marks selection and actions.
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Palette (light) */
+  --color-canvas: #eef0f3;
+  --color-surface: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-ink: #171a21;
+  --color-ink-muted: #565e6c;
+  --color-line: #d5d9e0;
+  --color-line-strong: #b4bac5;
+  --color-accent: #2d47cf;
+  --color-accent-hover: #2339ad;
+  --color-accent-ink: #ffffff;
+  --color-accent-soft: #e2e7fb;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+  --color-success: #11734b;
+  --color-success-soft: #e1f3ea;
+  --color-warning: #8a5a00;
+  --color-warning-soft: #fcf0d6;
+  --color-backdrop: rgb(12 15 21 / 0.88);
+  --checker-a: #ffffff;
+  --checker-b: #e2e5ea;
+
+  /* Typography: system fonts render Latin, Cyrillic and Japanese natively; the display
+     face is only used for the wordmark and the main heading. */
+  --font-ui:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial, 'Hiragino Sans',
+    'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', Meiryo, sans-serif;
+  --font-display: 'Unbounded Variable', var(--font-ui);
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-hero: clamp(1.75rem, 1.15rem + 2.4vw, 2.75rem);
+
+  /* Spacing (4 px grid) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* Radii follow hierarchy: frames < controls < panels */
+  --radius-frame: 4px;
+  --radius-control: 8px;
+  --radius-panel: 14px;
+  --radius-pill: 999px;
+
+  /* Layout */
+  --content-width: 76rem;
+  --gutter: clamp(1rem, 4vw, 2.5rem);
+  --row-height: 168px;
+  --shadow-bar: 0 -1px 0 var(--color-line), 0 -16px 40px rgb(16 24 40 / 0.08);
+  --shadow-float: 0 10px 30px rgb(16 24 40 / 0.18);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-canvas: #181b21;
+    --color-surface: #21252d;
+    --color-surface-raised: #2a2f38;
+    --color-ink: #e9ecf1;
+    --color-ink-muted: #a3abb9;
+    --color-line: #343a45;
+    --color-line-strong: #4b5262;
+    --color-accent: #93a6ff;
+    --color-accent-hover: #b4c1ff;
+    --color-accent-ink: #0e1430;
+    --color-accent-soft: #2a3257;
+    --color-danger: #ff8a80;
+    --color-danger-soft: #3b2325;
+    --color-success: #6fd3a0;
+    --color-success-soft: #1c3328;
+    --color-warning: #f5c26b;
+    --color-warning-soft: #3a3020;
+    --checker-a: #2b3039;
+    --checker-b: #23272f;
+    --shadow-bar: 0 -1px 0 var(--color-line), 0 -16px 40px rgb(0 0 0 / 0.35);
+    --shadow-float: 0 10px 30px rgb(0 0 0 / 0.45);
+  }
+}
+
+@media (max-width: 40rem) {
+  :root {
+    --row-height: 112px;
+  }
+}

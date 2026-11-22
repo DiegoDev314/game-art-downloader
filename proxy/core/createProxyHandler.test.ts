@@ -1,0 +1,128 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createProxyHandler, type ProxyHandlerOptions } from './createProxyHandler.ts';
+
+const ALLOWED = ['store.playstation.com', 'image.api.playstation.com'];
+const proxyUrl = (target: string) => `http://localhost/api/proxy?url=${encodeURIComponent(target)}`;
+
+const ok = () => vi.fn<typeof fetch>(async () => new Response('ok'));
+const request = (origin: string, method = 'GET') =>
+  new Request(proxyUrl('https://store.playstation.com/'), { method, headers: { origin } });
+
+function setup(fetchImpl: typeof fetch, options: Partial<ProxyHandlerOptions> = {}) {
+  return createProxyHandler({ allowedHosts: ALLOWED, fetchImpl, ...options });
+}
+
+describe('createProxyHandler', () => {
+  it('requires a target URL', async () => {
+    const response = await setup(vi.fn())(new Request('http://localhost/api/proxy'));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'missing_url' });
+  });
+
+  it.each([
+    'https://evil.example.com/',
+    'http://store.playstation.com/',
+    'https://user:pass@store.playstation.com/',
+    'https://store.playstation.com:8443/',
+    'https://127.0.0.1/',
+    'not a url',
+  ])('refuses %s', async (target) => {
+    const fetchImpl = vi.fn<typeof fetch>();
+    const response = await setup(fetchImpl)(new Request(proxyUrl(target)));
+    expect(response.status).toBe(403);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('only accepts GET, HEAD and OPTIONS', async () => {
+    const response = await setup(vi.fn())(new Request(proxyUrl('https://store.playstation.com/'), { method: 'POST' }));
+    expect(response.status).toBe(405);
+  });
+
+  it('relays images with safe headers only', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(
+      async () =>
+        new Response(new Uint8Array([1, 2]), {
+          headers: { 'content-type': 'image/png', 'content-encoding': 'gzip', 'cache-control': 'max-age=60', 'set-cookie': 'a=b' },
+        }),
+    );
+    const response = await setup(fetchImpl)(new Request(proxyUrl('https://image.api.playstation.com/a.png')));
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('image/png');
+    expect(response.headers.get('cache-control')).toBe('max-age=60');
+    expect(response.headers.get('content-encoding')).toBeNull();
+    expect(response.headers.get('set-cookie')).toBeNull();
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(new Uint8Array([1, 2]));
+  });
+
+  it('serves pages as plain text so they never run on the proxy origin', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response('<script>alert(1)</script>', { headers: { 'content-type': 'text/html' } }));
+    const response = await setup(fetchImpl)(new Request(proxyUrl('https://store.playstation.com/en-gb/concept/1')));
+    expect(response.headers.get('content-type')).toBe('text/plain; charset=utf-8');
+    expect(response.headers.get('content-security-policy')).toContain('sandbox');
+  });
+
+  it('sends a browser-like identity and forwards language preferences', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response('ok'));
+    await setup(fetchImpl)(new Request(proxyUrl('https://store.playstation.com/'), { headers: { 'accept-language': 'es-ES' } }));
+    const init = fetchImpl.mock.calls[0]?.[1];
+    const headers = new Headers(init?.headers);
+    expect(headers.get('user-agent')).toContain('Mozilla/5.0');
+    expect(headers.get('accept-language')).toBe('es-ES');
+    expect(init?.redirect).toBe('manual');
+  });
+
+  it('follows redirects that stay on allowed hosts', async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 301, headers: { location: '/en-gb/concept/1' } }))
+      .mockResolvedValueOnce(new Response('page'));
+    const response = await setup(fetchImpl)(new Request(proxyUrl('https://store.playstation.com/concept/1')));
+    expect(await response.text()).toBe('page');
+    expect(String(fetchImpl.mock.calls[1]?.[0])).toBe('https://store.playstation.com/en-gb/concept/1');
+  });
+
+  it('refuses redirects to other hosts', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response(null, { status: 302, headers: { location: 'https://evil.example.com/' } }));
+    const response = await setup(fetchImpl)(new Request(proxyUrl('https://store.playstation.com/')));
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: 'redirect_not_allowed' });
+  });
+
+  it('stops after too many redirects', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response(null, { status: 302, headers: { location: '/loop' } }));
+    const response = await setup(fetchImpl, { maxRedirects: 2 })(new Request(proxyUrl('https://store.playstation.com/')));
+    expect(response.status).toBe(508);
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+
+  it('reports unreachable upstreams and timeouts', async () => {
+    const failing = vi.fn<typeof fetch>(async () => {
+      throw new TypeError('fetch failed');
+    });
+    expect((await setup(failing)(new Request(proxyUrl('https://store.playstation.com/')))).status).toBe(502);
+
+    const hanging = vi.fn<typeof fetch>(
+      (_input, init) =>
+        new Promise((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(init.signal?.reason))),
+    );
+    const response = await setup(hanging, { timeoutMs: 20 })(new Request(proxyUrl('https://store.playstation.com/')));
+    expect(response.status).toBe(504);
+  });
+
+  describe('CORS', () => {
+    it('allows configured origins only', async () => {
+      const handler = setup(ok(), { allowedOrigins: ['https://user.github.io'] });
+      expect((await handler(request('https://user.github.io'))).headers.get('access-control-allow-origin')).toBe('https://user.github.io');
+      expect((await handler(request('https://other.example.com'))).headers.get('access-control-allow-origin')).toBeNull();
+    });
+
+    it('supports a wildcard and answers preflight requests', async () => {
+      const response = await setup(ok(), { allowedOrigins: '*' })(request('https://anywhere.example.com', 'OPTIONS'));
+      expect(response.status).toBe(204);
+      expect(response.headers.get('access-control-allow-origin')).toBe('*');
+      expect(response.headers.get('access-control-allow-methods')).toContain('GET');
+    });
+  });
+});

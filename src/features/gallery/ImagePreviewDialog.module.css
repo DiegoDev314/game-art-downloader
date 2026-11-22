@@ -1,0 +1,205 @@
+.dialog {
+  width: min(100vw - 2rem, 96rem);
+  max-width: none;
+  height: min(100dvh - 2rem, 60rem);
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: #10131a;
+  color: #f2f4f8;
+}
+
+.dialog::backdrop {
+  background: var(--color-backdrop);
+}
+
+.dialog[open] {
+  animation: appear 160ms ease-out;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+.layout {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.position {
+  color: #a9b1c0;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Two-class selectors so these overrides win over the shared Button styles. */
+.dialog .onDark {
+  color: #f2f4f8;
+}
+
+.dialog .onDark:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.dialog .outlineOnDark {
+  border-color: rgb(255 255 255 / 0.28);
+  background: transparent;
+  color: #f2f4f8;
+}
+
+.dialog .outlineOnDark:hover:not(:disabled) {
+  border-color: rgb(255 255 255 / 0.6);
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 0;
+  padding: 0 var(--space-2);
+}
+
+.imageWrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  min-height: 0;
+}
+
+.image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: var(--radius-frame);
+  background: repeating-conic-gradient(#2b3039 0 25%, #23272f 0 50%) 0 0 / 20px 20px;
+}
+
+.image[data-loaded='false'] {
+  opacity: 0;
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #a9b1c0;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5) var(--space-4);
+}
+
+.include {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.include input {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: #93a6ff;
+}
+
+.toolbarActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-control);
+  color: #f2f4f8;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.link:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+
+@media (max-width: 40rem) {
+  .dialog {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+  }
+
+  .stage {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+  }
+
+  .dialog .stage > button {
+    position: absolute;
+    top: 50%;
+    z-index: 1;
+    background: rgb(0 0 0 / 0.5);
+    transform: translateY(-50%);
+  }
+
+  .dialog .stage > button:first-child {
+    left: var(--space-2);
+  }
+
+  .dialog .stage > button:last-child {
+    right: var(--space-2);
+  }
+
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+
+  .toolbarActions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .toolbarActions > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  .link {
+    justify-content: center;
+    border: 1px solid rgb(255 255 255 / 0.28);
+  }
+}
