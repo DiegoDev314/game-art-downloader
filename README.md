@@ -1,197 +1,146 @@
 # Game Art Downloader
 
-Web para encontrar, previsualizar y descargar las imágenes oficiales de un juego a partir del
-enlace de su página en **PlayStation Store** o **PlayStation.com**: portadas, capturas,
-ilustraciones y logotipos, en su resolución original y empaquetados en un ZIP.
+Get the official art of a PlayStation game (covers, screenshots, artwork and logos) at its
+original resolution, without duplicates, in one ZIP file.
 
-![Resultados agrupados por tipo, con las imágenes excluidas atenuadas](docs/screenshot.png)
+![The home page: paste the link of a game page](docs/images/home.webp)
 
-- Detecta automáticamente todas las imágenes de la página (no hay que guardarlas una a una).
-- Las clasifica por tipo y muestra cada una con sus proporciones reales.
-- Muestra la resolución real de cada original y oculta las copias de una misma imagen (aunque
-  tengan otro enlace, formato o resolución), conservando la de mayor resolución.
-- Permite elegir cuáles descargar, ampliarlas, copiar su enlace directo o descargarlas sueltas.
-- Incluye las imágenes de los DLC del juego, cada uno en su propia sección plegable. El juego
-  base aparece enseguida y los DLC se añaden cuando están listos.
-- Ordena por proporción, por resolución o como en la página, y compara cada duplicado lado a
-  lado con la imagen conservada.
-- Índice de secciones plegable en un icono, enlace a la página de cada DLC, selección por rangos (Mayús + clic) y
-  selectores de juego y DLC.
-- Enlaces compartibles (`?url=…`) y preferencias que se recuerdan en el navegador.
-- También funciona con copias de Internet Archive (`web.archive.org/web/<fecha>/<enlace>`), útil para
-  recuperar el arte que un juego tenía en otra época.
-- Genera un ZIP ordenado por carpetas (`covers/`, `screenshots/`, `dlc/<nombre del DLC>/`…) con un `sources.txt`
-  opcional
-  que enlaza cada archivo con su URL original.
-- Interfaz en 7 idiomas: inglés (Reino Unido y EE. UU.), español, portugués (Brasil), ruso,
-  francés y japonés.
+Store pages show their art small, cropped and spread over the page. Saving each picture by hand
+gives you thumbnails, copies of the same picture and files with random names. Game Art
+Downloader reads the page for you. It finds every image that the page publishes, gets the
+original file (for example 3840 × 2160), hides the copies, and saves your selection in a tidy ZIP.
 
-## Puesta en marcha
+It is useful when you need the art of a game for a wiki, an article, a video, a collection or
+a wallpaper.
 
-Requisitos: Node.js 20.19 o superior.
+## How to use it
+
+1. Open the page of a game on PlayStation Store or PlayStation.com and copy its link.
+2. Paste the link and select **Find images**.
+3. Clear the images that you do not want, then select **Download ZIP**.
+
+You can also try it with the **Try an example** link below the search box.
+
+## What you get
+
+### Every image, sorted and at full size
+
+![Results: images grouped by type, with their resolution, an index and the download bar](docs/images/results.webp)
+
+- The images are grouped by type: covers, screenshots, artwork and logos. Each image shows in
+  its real proportions, with the resolution of its original file.
+- The add-ons (DLC) of the game get a section each. The images of the game show at once; the
+  add-ons follow when they are ready.
+- An index takes you to any section. Checkboxes select a whole section, all the game images or
+  all the DLC images. Shift + click selects a range.
+- The character and background layers that the PS5 uses are included too. PlayStation does not
+  publish them in every country, so when the page lacks them, a few other regional stores are
+  checked for them.
+- Sort the images by shape, by resolution or in the order of the page.
+
+### No duplicates
+
+![Duplicates shown on request: the copy is greyed out and marked](docs/images/duplicates.webp)
+
+A store often publishes the same picture several times: under another link, in another format
+or at a lower resolution. Game Art Downloader shows each picture once and keeps the largest
+version. A cover that only changes its logo or subtitle for another language is not a copy, so
+it stays.
+
+The copies are hidden, not deleted. Select **Show** to see them, each with the reason why it is
+a copy, and compare it side by side with the image that was kept.
+
+### Art from other regions
+
+![Store picker: stores grouped by region, with the store of the link already checked](docs/images/languages-picker.webp)
+
+The same game often has different art in other countries: a translated logo, a localized cover,
+another edition. Open **Art in other languages**, pick the stores that you want, and search.
+
+![Results from other stores: each image has a badge with the stores where it was found](docs/images/languages-results.webp)
+
+- The new images go into their sections, each with a badge such as `JA-JP`. Hover the badge of
+  an image found in several stores to see all of them.
+- Copies are hidden, as usual: you only get the art that is really different.
+- Uncheck a store to hide its images again. Check it to show them; nothing is downloaded again.
+- The search is opt-in and paced, because PlayStation blocks addresses that send too many
+  requests. If it does, the search stops and keeps what it found.
+
+### Preview before you download
+
+![Preview: the full image, its resolution, zoom and download buttons](docs/images/preview.webp)
+
+Open any image to see it full size, zoom in up to 800 %, open the original, copy its direct
+link or download it alone.
+
+### A ZIP that is ready to use
+
+The ZIP is named after the game and sorted into folders, with clear file names:
+
+```text
+HELLDIVERS™ 2.zip
+├── covers/        cover-wide-01.jpg, cover-square-01.png, cover-square-ja-jp-01.png…
+├── screenshots/   screenshot-01.jpg…
+├── artwork/
+├── logos/         logo-01.png (with transparency)…
+├── dlc/
+│   └── <add-on name>/
+└── sources.txt    (optional) the original link of each file
+```
+
+### And also
+
+- **Shareable links:** the address of the page opens the same search, for example
+  `?url=https://store.playstation.com/…`.
+- **Old versions of a page:** paste a [Wayback Machine](https://web.archive.org) link of a store
+  page to get the art that the game had at that time.
+- **Preferences:** the order, the hidden copies, the DLC selection and the stores you picked
+  are remembered in your browser (you can turn this off).
+- **Your language:** English (UK and US), Spanish, French, Portuguese (Brazil), Russian and
+  Japanese. The light or dark theme follows your system.
+
+## Supported links
+
+| Site                    | Example                                                                                |
+|-------------------------|----------------------------------------------------------------------------------------|
+| PlayStation Store       | `https://store.playstation.com/en-us/concept/10000657` or `…/product/<id>`             |
+| PlayStation.com         | `https://www.playstation.com/en-us/games/helldivers-2/`                                |
+| Wayback Machine         | `https://web.archive.org/web/20230121145624/https://store.playstation.com/es-es/concept/228748` |
+
+## Run it on your computer
+
+You need [Node.js](https://nodejs.org) 20.19 or later.
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
+npm run dev
 ```
 
-Para usar la versión optimizada:
+Then open <http://localhost:5173>. The development server includes a small proxy: browsers
+cannot read PlayStation pages directly, so the app asks the proxy, which only talks to
+PlayStation hosts.
 
-```bash
-npm run build
-npm run preview    # http://localhost:4173
-```
+To use an optimized build, run `npm run build` and then `npm run preview`
+(<http://localhost:4173>). To publish the app on a static host such as GitHub Pages, see
+[Publish on GitHub Pages](docs/TECHNICAL.md#126-publish-on-github-pages).
 
-Ambos comandos incluyen el proxy local, así que no hace falta arrancar nada más.
+## For developers
 
-| Script              | Qué hace                                       |
-|---------------------|------------------------------------------------|
-| `npm run dev`       | Servidor de desarrollo con el proxy integrado. |
-| `npm run build`     | Comprobación de tipos y build de producción.   |
-| `npm run preview`   | Sirve la build con el proxy integrado.         |
-| `npm test`          | Tests unitarios (Vitest).                      |
-| `npm run lint`      | Linter (oxlint).                               |
-| `npm run typecheck` | Solo comprobación de tipos.                    |
+The [technical description](docs/TECHNICAL.md) explains the architecture, how each site is
+read, the duplicate detection, the [proxy and its security](docs/TECHNICAL.md#8-cors-proxy), and
+how to [add a site](docs/TECHNICAL.md#124-add-a-provider-for-a-new-site) or
+[a language](docs/TECHNICAL.md#125-add-a-language).
 
-## Cómo funciona
+| Script              | What it does                                    |
+|---------------------|-------------------------------------------------|
+| `npm run dev`       | Development server, with the proxy.             |
+| `npm run build`     | Type check and production build.                |
+| `npm run preview`   | Serves the production build, with the proxy.    |
+| `npm test`          | Unit tests (Vitest).                            |
+| `npm run lint`      | Linter (oxlint).                                |
+| `npm run typecheck` | Type check only.                                |
 
-1. El navegador no puede leer `store.playstation.com` ni descargar imágenes de
-   `image.api.playstation.com` directamente, porque estos servidores no permiten CORS. Por eso
-   todas las peticiones pasan por un **proxy** (`/api/proxy?url=…`) que solo acepta hosts de
-   PlayStation.
-2. El **proveedor** de la web correspondiente lee la página:
-    - **PlayStation Store** incrusta sus datos en JSON y describe cada imagen como
-      `{ role, type, url }`. El rol indica el tipo exacto (`MASTER`, `PORTRAIT_BANNER`,
-      `SCREENSHOT`, `LOGO`…). La URL sin parámetros es el original (por ejemplo, capturas de
-      3840×2160); `?w=440` da una miniatura.
-    - **PlayStation.com** sirve su arte desde Adobe Scene7 (`gmedia.playstation.com`). Sin
-      parámetros solo devuelve 400 px, así que se descarga con `?$native$&bfc=off` (resolución
-      nativa y formato original) y `--t` para conservar la transparencia de los logotipos. Estas
-      páginas también incluyen los datos de la Store, que se aprovechan.
-3. El caso de uso normaliza el resultado: elimina duplicados, ordena por categoría y asigna
-   nombres de archivo estables (`cover-portrait-01`, `screenshot-03`…).
-4. Al exportar, las imágenes se descargan en paralelo (4 a la vez), se empaquetan sin
-   recomprimir y se guardan como `<Título del juego>.zip`. Si alguna falla, se informa y el
-   resto se descarga igualmente.
+## Disclaimer
 
-## Arquitectura
-
-Arquitectura hexagonal ligera: el dominio no depende de React, del navegador ni de PlayStation.
-La descripción técnica completa (en inglés) está en [docs/TECHNICAL.md](docs/TECHNICAL.md).
-
-```
-proxy/                       Proxy CORS (se ejecuta en Node o en Cloudflare Workers)
-  core/                      Manejador Fetch independiente de la plataforma + lista blanca de hosts
-  adapters/                  Plugin de Vite (dev/preview) y Worker de Cloudflare
-src/
-  core/                      Dominio y casos de uso: sin dependencias externas
-    domain/                  ImageAsset, ExtractionResult, AppError
-    ports/                   Interfaces: HttpClient, ImageProvider, ArchiveWriter, FileSaver…
-    services/                ImageExtractionService, ZipExportService, ProviderRegistry…
-    naming/                  Estrategia de nombres de archivo
-  providers/                 Una carpeta por web. index.ts es el punto de extensión
-    shared/                  HtmlPageProvider (plantilla), utilidades HTML/JSON-LD
-    playstation/             PlayStation Store y PlayStation.com
-  infrastructure/            Implementaciones de los puertos: fetch, fflate, descarga, portapapeles
-  i18n/                      react-intl: catálogos ICU tipados, carga diferida, detección de idioma
-  features/                  UI por funcionalidad: search, gallery, export, notifications, layout
-  shared/ui/                 Componentes básicos (Button, Alert, ProgressBar…)
-  app/                       Composition root, contexto de servicios y App
-```
-
-**Patrones utilizados**
-
-| Patrón                    | Dónde                                                                                       |
-|---------------------------|---------------------------------------------------------------------------------------------|
-| Strategy                  | `ImageProvider` (una estrategia por web) y `FileNamingStrategy`.                            |
-| Registry + Chain of Resp. | `ProviderRegistry` elige el primer proveedor que reconoce la URL.                           |
-| Template Method           | `HtmlPageProvider.extract()` descarga la página y delega en `parse()`.                      |
-| Adapter                   | `FetchHttpClient`, `FflateArchiveWriter`, `AnchorFileSaver`, adaptadores del proxy.         |
-| Dependency Injection      | `compositionRoot.ts` + `ServicesContext`; los providers reciben el `HttpClient` por método. |
-| State machine / Reducer   | `searchReducer` y `selectionReducer` (lógica pura, testeada sin React).                     |
-| Observer                  | Notificaciones: los casos de uso publican y `Toaster` las muestra.                          |
-
-**SOLID**
-
-- **S**: cada clase hace una cosa (descargar, nombrar, empaquetar y guardar son piezas distintas).
-- **O**: una web nueva o un idioma nuevo se añaden sin tocar el código existente.
-- **L**: cualquier `ImageProvider`, `HttpClient` o `ArchiveWriter` es intercambiable (los tests usan dobles).
-- **I**: `ProviderDescriptor` (datos) y `ImageExtractor` (comportamiento) están separados. El proxy solo necesita el
-  primero.
-- **D**: los casos de uso dependen de interfaces (`core/ports`) y nunca de `fetch`, `fflate` o el DOM.
-
-## Añadir una web nueva
-
-1. Crea `src/providers/<web>/<Web>Provider.ts`. Si la información está en el HTML, extiende
-   `HtmlPageProvider`:
-
-   ```ts
-   export class ExampleProvider extends HtmlPageProvider {
-     override readonly id = 'example';
-     override readonly displayName = 'Example Store';
-     override readonly pageHosts: readonly string[] = ['store.example.com'];
-     override readonly assetHosts: readonly string[] = ['cdn.example.com'];
-
-     override exampleUrl(locale: string): string {
-       return `https://store.example.com/${locale}/game/123`;
-     }
-
-     override canHandle(url: URL): boolean {
-       return url.hostname === 'store.example.com' && url.pathname.includes('/game/');
-     }
-
-     protected override parse(html: string): ProviderResult {
-       // Devuelve el título y las imágenes (DiscoveredImage[]) encontradas en el HTML.
-     }
-   }
-   ```
-
-   Si la web tiene una API JSON, implementa `ImageProvider` directamente.
-2. Regístralo en `src/providers/index.ts`.
-
-Con eso la interfaz lo lista como web compatible y el proxy autoriza sus hosts. Los proveedores
-deben ser código puro (sin DOM ni `import.meta.env`), porque también se cargan en
-`vite.config.ts` y en el Worker.
-
-## Añadir un idioma
-
-1. Copia `src/i18n/messages/en-GB.ts` a `src/i18n/messages/<código>.ts`, tipa el objeto como
-   `Messages` y tradúcelo. El compilador avisa si falta o sobra alguna clave.
-2. Añádelo a `SUPPORTED_LOCALES` en `src/i18n/locales.ts`.
-
-Los tests comprueban que cada mensaje es ICU válido, que usa los mismos parámetros que el
-original y las formas de plural del idioma (por ejemplo, `one/few/many` en ruso). El idioma se
-elige por `?lang=`, por la preferencia guardada o por el navegador, en ese orden.
-
-## Publicar en GitHub Pages (opcional)
-
-GitHub Pages solo sirve archivos estáticos y no puede ejecutar el proxy. Para publicarlo:
-
-1. Despliega el proxy como Cloudflare Worker (plan gratuito). En `proxy/wrangler.toml`, pon tu
-   origen en `ALLOWED_ORIGINS` (por ejemplo, `https://tu-usuario.github.io`) y ejecuta:
-
-   ```bash
-   npx wrangler deploy --config proxy/wrangler.toml
-   ```
-
-2. En el repositorio, crea la variable `VITE_PROXY_URL` con la URL del Worker (*Settings → Secrets and variables →
-   Actions → Variables*) y elige *GitHub Actions* como
-   origen en *Settings → Pages*.
-3. Lanza manualmente el workflow **Deploy to GitHub Pages**. Calcula la ruta base (`BASE_PATH`) a partir del nombre del
-   repositorio.
-
-Para probar una build contra un proxy remoto en local, copia `.env.example` a `.env.local`.
-
-## Seguridad del proxy
-
-- Solo acepta URLs `https` de los hosts que declaran los proveedores. Valida también cada
-  redirección, para que no se pueda usar como proxy abierto ni para llegar a la red local.
-- No reenvía cookies ni cabeceras de autenticación.
-- Devuelve las páginas como `text/plain` y con `Content-Security-Policy: sandbox`, para que un
-  HTML ajeno nunca pueda ejecutarse en tu origen.
-- Corta las peticiones que tardan más de 60 s y aborta la descarga si el navegador la cancela.
-
-## Aviso
-
-Herramienta no oficial, sin relación con Sony Interactive Entertainment. Las imágenes pertenecen
-a sus respectivos propietarios: úsalas respetando sus condiciones.
+This is an unofficial tool, not affiliated with Sony Interactive Entertainment. The images
+belong to their owners: use them according to their terms.
