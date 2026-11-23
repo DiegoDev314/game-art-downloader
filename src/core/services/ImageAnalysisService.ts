@@ -3,6 +3,7 @@ import type {ImageDimensions, ImageInspection} from '../domain/ImageInspection.t
 import type {FileNamingStrategy} from '../ports/FileNamingStrategy.ts';
 import type {ImageInspector} from '../ports/ImageInspector.ts';
 import {mapSettledWithConcurrency} from '../utils/concurrency.ts';
+import {haveDifferentDetails} from '../utils/detail.ts';
 import {fingerprintDistance} from '../utils/fingerprint.ts';
 
 /** Collaborators of {@link ImageAnalysisService}. */
@@ -225,10 +226,17 @@ function groupSamePictures(assets: readonly ImageAsset[], inspections: ReadonlyM
 	return [...groups.values()].filter((group) => group.length > 1);
 }
 
-/** Close fingerprints and, when both sizes are known, the same shape (a crop is not a copy). */
+/**
+ * Close fingerprints, the same shape when both sizes are known (a crop is not a copy) and, when
+ * both have one, the same details: the regional versions of a cover differ only in a small area
+ * (a translated logo or subtitle), which the fingerprint cannot see.
+ */
 function isSamePicture(a: ImageInspection, b: ImageInspection): boolean {
+	// The same file under two URLs: no need to look at the pictures.
+	if (a.contentHash && a.contentHash === b.contentHash) return true;
 	if (!a.fingerprint || !b.fingerprint) return false;
-	return fingerprintDistance(a.fingerprint, b.fingerprint) <= DUPLICATE_MAX_DISTANCE && haveSameShape(a, b);
+	if (fingerprintDistance(a.fingerprint, b.fingerprint) > DUPLICATE_MAX_DISTANCE || !haveSameShape(a, b)) return false;
+	return !(a.detail && b.detail && haveDifferentDetails(a.detail, b.detail));
 }
 
 /** Same aspect ratio when both sizes are known; images of unknown size are given the benefit of the doubt. */

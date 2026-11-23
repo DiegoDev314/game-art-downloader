@@ -2,9 +2,11 @@ import {AppError, isAbortError} from '../../core/domain/AppError.ts';
 import type {ImageAsset} from '../../core/domain/ImageAsset.ts';
 import type {ImageDimensions, ImageInspection} from '../../core/domain/ImageInspection.ts';
 import type {ImageInspector} from '../../core/ports/ImageInspector.ts';
+import {DETAIL_SIZE, encodeDetail} from '../../core/utils/detail.ts';
 import {differenceHash, FINGERPRINT_ROWS, FINGERPRINT_SAMPLE_WIDTH} from '../../core/utils/fingerprint.ts';
 import {readImageDimensions} from '../../core/utils/imageHeader.ts';
 import type {RequestUrlResolver} from '../http/FetchHttpClient.ts';
+import {fileIdentity, fileSize, IDENTITY_BYTES} from './fileIdentity.ts';
 
 /** Bytes requested to read the size of an original; enough for PNG, GIF, WebP and most JPEG files. */
 const HEADER_RANGE_BYTES = 128 * 1024;
@@ -22,10 +24,12 @@ export interface CanvasImageInspectorOptions {
 /**
  * {@link ImageInspector} for browsers.
  *
- * - The resolution comes from the header of the original file: only its first bytes are read
- *   (with an HTTP `Range` request) and the download is cancelled as soon as the size is known.
- * - The fingerprint is computed from the small preview, drawn on a canvas. The preview goes
- *   through the proxy too, because a canvas cannot read the pixels of a cross-origin image.
+ * - The resolution comes from the header of the original file, and its identity from its first
+ *   64 KiB and its size: only these bytes are read (with an HTTP `Range` request), then the
+ *   download is cancelled.
+ * - The fingerprint and the detail thumbnail are computed from the small preview, drawn on a
+ *   canvas. The preview is downloaded once for both. It goes through the proxy too, because a
+ *   canvas cannot read the pixels of a cross-origin image.
  */
 export class CanvasImageInspector implements ImageInspector {
 	readonly #resolveUrl: RequestUrlResolver;
@@ -37,15 +41,19 @@ export class CanvasImageInspector implements ImageInspector {
 	}
 
 	async inspect(asset: ImageAsset, signal?: AbortSignal): Promise<ImageInspection> {
-		const [dimensions, fingerprint] = await Promise.all([
-			orUndefined(this.#readDimensions(asset.downloadUrl, signal)),
-			orUndefined(this.#fingerprint(asset.previewUrl, signal)),
+		const [original, samples] = await Promise.all([
+			orUndefined(this.#readOriginal(asset.downloadUrl, signal)),
+			orUndefined(this.#samplePreview(asset.previewUrl, signal)),
 		]);
 		signal?.throwIfAborted();
-		return {...(dimensions ? {dimensions} : {}), ...(fingerprint ? {fingerprint} : {})};
+		return {...original, ...samples};
 	}
 
-	async #readDimensions(url: string, signal?: AbortSignal): Promise<ImageDimensions | undefined> {
+	/**
+	 * Reads the start of the original file: enough for its size in pixels (the header) and for its
+	 * identity (the first {@link IDENTITY_BYTES} bytes and the size of the file).
+	 */
+	async #readOriginal(url: string, signal?: AbortSignal): Promise<Pick<ImageInspection, 'dimensions' | 'contentHash'> | undefined> {
 		const response = await this.#fetch(this.#resolveUrl(url), {
 			signal,
 			credentials: 'omit',
@@ -58,41 +66,63 @@ export class CanvasImageInspector implements ImageInspector {
 
 		const reader = response.body.getReader();
 		let bytes: Uint8Array = new Uint8Array(0);
+		let dimensions: ImageDimensions | 'unknown' | 'incomplete' = 'incomplete';
+		let isComplete = false;
 		try {
 			while (bytes.length < MAX_HEADER_BYTES) {
 				const {done, value} = await reader.read();
-				if (done) return undefined;
+				if (done) {
+					isComplete = true;
+					break;
+				}
 				bytes = concat(bytes, value);
-				const result = readImageDimensions(bytes);
-				if (result === 'unknown') return undefined;
-				if (result !== 'incomplete') return result;
+				if (dimensions === 'incomplete') dimensions = readImageDimensions(bytes);
+				if (dimensions !== 'incomplete' && bytes.length >= IDENTITY_BYTES) break;
 			}
-			return undefined;
 		} finally {
 			// Stops the download: the rest of the file is not needed.
 			reader.cancel().catch(() => undefined);
 		}
+		// Without the first bytes (a server that sends less), the file cannot be identified.
+		const contentHash = isComplete || bytes.length >= IDENTITY_BYTES ? await fileIdentity(bytes, fileSize(response)) : undefined;
+		return {
+			...(typeof dimensions === 'object' ? {dimensions} : {}),
+			...(contentHash ? {contentHash} : {}),
+		};
 	}
 
-	async #fingerprint(url: string, signal?: AbortSignal): Promise<string | undefined> {
+	/** Downloads the preview once and draws it twice: for the fingerprint and for the detail thumbnail. */
+	async #samplePreview(url: string, signal?: AbortSignal): Promise<Pick<ImageInspection, 'fingerprint' | 'detail'> | undefined> {
 		const response = await this.#fetch(this.#resolveUrl(url), {signal, credentials: 'omit'});
 		if (!response.ok) {
 			await response.body?.cancel();
 			return undefined;
 		}
-		const bitmap = await createImageBitmap(await response.blob(), {
-			resizeWidth: FINGERPRINT_SAMPLE_WIDTH,
-			resizeHeight: FINGERPRINT_ROWS,
-			resizeQuality: 'high',
-		});
-		try {
-			const context = createCanvasContext(FINGERPRINT_SAMPLE_WIDTH, FINGERPRINT_ROWS);
-			if (!context) return undefined;
-			context.drawImage(bitmap, 0, 0, FINGERPRINT_SAMPLE_WIDTH, FINGERPRINT_ROWS);
-			return differenceHash(context.getImageData(0, 0, FINGERPRINT_SAMPLE_WIDTH, FINGERPRINT_ROWS).data);
-		} finally {
-			bitmap.close();
-		}
+		const blob = await response.blob();
+		const [fingerprint, detail] = await Promise.all([
+			drawSample(blob, FINGERPRINT_SAMPLE_WIDTH, FINGERPRINT_ROWS, differenceHash),
+			drawSample(blob, DETAIL_SIZE, DETAIL_SIZE, encodeDetail),
+		]);
+		return {...(fingerprint ? {fingerprint} : {}), ...(detail ? {detail} : {})};
+	}
+}
+
+/**
+ * Draws a picture at a given size and reads its pixels.
+ * @param blob - The picture file.
+ * @param width - Width of the sample.
+ * @param height - Height of the sample; the picture is stretched to it.
+ * @param read - Turns the RGBA pixels into the stored value.
+ */
+async function drawSample(blob: Blob, width: number, height: number, read: (rgba: Uint8ClampedArray) => string): Promise<string | undefined> {
+	const bitmap = await createImageBitmap(blob, {resizeWidth: width, resizeHeight: height, resizeQuality: 'high'});
+	try {
+		const context = createCanvasContext(width, height);
+		if (!context) return undefined;
+		context.drawImage(bitmap, 0, 0, width, height);
+		return read(context.getImageData(0, 0, width, height).data);
+	} finally {
+		bitmap.close();
 	}
 }
 

@@ -3,7 +3,15 @@ import {FakeImageInspector, makeAsset} from '../../testing/fakes.ts';
 import {AppError} from '../domain/AppError.ts';
 import type {ImageInspection} from '../domain/ImageInspection.ts';
 import {CategoryFolderNamingStrategy} from '../naming/CategoryFolderNamingStrategy.ts';
+import {DETAIL_SIZE, encodeDetail} from '../utils/detail.ts';
 import {ImageAnalysisService} from './ImageAnalysisService.ts';
+
+/** A detail thumbnail whose first `changed` pixels are white and the rest black. */
+function detail(changed: number): string {
+	return encodeDetail(
+		Uint8ClampedArray.from({length: DETAIL_SIZE * DETAIL_SIZE * 4}, (_, index) => (index % 4 === 3 || Math.floor(index / 4) < changed ? 255 : 0)),
+	);
+}
 
 /** Fingerprint made of one repeated hexadecimal digit, with `changedBits` bits flipped at the start. */
 function fingerprint(digit: string, changedBits = 0): string {
@@ -198,5 +206,65 @@ describe('ImageAnalysisService sort orders', () => {
 		expect(order('page')).toEqual([small.id, large.id, tall.id]);
 		expect(order('aspectRatio')).toEqual([small.id, large.id, tall.id]);
 		expect(order('resolution')).toEqual([large.id, tall.id, small.id]);
+	});
+});
+
+describe('ImageAnalysisService regional versions', () => {
+	const spanish = makeAsset({id: 'https://cdn/es', category: 'cover', variant: 'square', fileStem: 'cover-square-01'});
+	const german = makeAsset({id: 'https://cdn/de', category: 'cover', variant: 'square', fileStem: 'cover-square-02'});
+	const square = size(2160, 2160);
+
+	it('keeps the same cover with a translated text, which the fingerprint cannot see', () => {
+		const {service} = setup({});
+		const inspections = new Map<string, ImageInspection>([
+			[spanish.id, {dimensions: square, fingerprint: fingerprint('3'), detail: detail(0)}],
+			// Almost the same fingerprint, but two full lines of pixels changed, like a subtitle.
+			[german.id, {dimensions: square, fingerprint: fingerprint('3', 1), detail: detail(2 * DETAIL_SIZE)}],
+		]);
+		expect(service.deduplicate([spanish, german], inspections).duplicates.size).toBe(0);
+	});
+
+	it('still hides a copy whose details match, or when the details are not known', () => {
+		const {service} = setup({});
+		const same = new Map<string, ImageInspection>([
+			[spanish.id, {dimensions: square, fingerprint: fingerprint('3'), detail: detail(0)}],
+			[german.id, {dimensions: size(1024, 1024), fingerprint: fingerprint('3', 2), detail: detail(0)}],
+		]);
+		expect(service.deduplicate([spanish, german], same).duplicates.get(german.id)).toEqual({keptId: spanish.id, reason: 'lowerResolution'});
+		const unknown = new Map<string, ImageInspection>([
+			[spanish.id, {dimensions: square, fingerprint: fingerprint('3'), detail: detail(0)}],
+			[german.id, {dimensions: square, fingerprint: fingerprint('3')}],
+		]);
+		expect(service.deduplicate([spanish, german], unknown).duplicates.has(german.id)).toBe(true);
+	});
+});
+
+describe('ImageAnalysisService file identity', () => {
+	const first = makeAsset({id: 'https://cdn/wide-1', category: 'cover', variant: 'wide', fileStem: 'cover-wide-01'});
+	const second = makeAsset({id: 'https://cdn/wide-3', category: 'cover', variant: 'wide', fileStem: 'cover-wide-03'});
+	const wide = size(3840, 2160);
+
+	it('groups the same file published under two URLs, even if the CDN scaled the previews differently', () => {
+		const {service} = setup({});
+		const inspections = new Map<string, ImageInspection>([
+			[first.id, {dimensions: wide, fingerprint: fingerprint('4'), detail: detail(0), contentHash: '1677876:abc'}],
+			// The previews look different (another sharpness), but the file is the same.
+			[second.id, {dimensions: wide, fingerprint: fingerprint('4', 5), detail: detail(2 * DETAIL_SIZE), contentHash: '1677876:abc'}],
+		]);
+		expect(service.deduplicate([first, second], inspections).duplicates.get(second.id)).toEqual({keptId: first.id, reason: 'identical'});
+	});
+
+	it('still compares the pictures of two different files', () => {
+		const {service} = setup({});
+		const copies = new Map<string, ImageInspection>([
+			[first.id, {dimensions: wide, fingerprint: fingerprint('4'), detail: detail(0), contentHash: '1677876:abc'}],
+			[second.id, {dimensions: size(1920, 1080), fingerprint: fingerprint('4', 2), detail: detail(0), contentHash: '412345:def'}],
+		]);
+		expect(service.deduplicate([first, second], copies).duplicates.get(second.id)).toEqual({keptId: first.id, reason: 'lowerResolution'});
+		const different = new Map<string, ImageInspection>([
+			[first.id, {dimensions: wide, fingerprint: fingerprint('4'), detail: detail(0), contentHash: '1677876:abc'}],
+			[second.id, {dimensions: wide, fingerprint: fingerprint('4', 2), detail: detail(2 * DETAIL_SIZE), contentHash: '1700157:def'}],
+		]);
+		expect(service.deduplicate([first, second], different).duplicates.size).toBe(0);
 	});
 });

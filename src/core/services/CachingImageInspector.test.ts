@@ -16,7 +16,7 @@ class MemoryCache implements InspectionCache {
 	}
 }
 
-const complete: ImageInspection = {dimensions: {width: 10, height: 10}, fingerprint: '0f'};
+const complete: ImageInspection = {dimensions: {width: 10, height: 10}, fingerprint: '0f', detail: 'AAAA'};
 
 describe('CachingImageInspector', () => {
 	it('answers from the cache and stores complete inspections', async () => {
@@ -48,5 +48,16 @@ describe('CachingImageInspector', () => {
 		};
 		const inspector = new CachingImageInspector(new FakeImageInspector({[asset.id]: complete}), broken);
 		expect(await inspector.inspect(asset)).toEqual(complete);
+	});
+
+	it('inspects again an entry saved before the detail thumbnail existed', async () => {
+		const asset = makeAsset({id: 'https://cdn/d.png'});
+		const cache = new MemoryCache();
+		await cache.set(inspectionCacheKey(asset), {dimensions: {width: 10, height: 10}, fingerprint: '0f'});
+		const inner = new FakeImageInspector({[asset.id]: complete});
+		const inspector = new CachingImageInspector(inner, cache);
+		expect(await inspector.inspect(asset)).toEqual(complete);
+		expect(inner.inspected).toEqual([asset.id]);
+		expect(cache.entries.get(inspectionCacheKey(asset))).toEqual(complete);
 	});
 });
