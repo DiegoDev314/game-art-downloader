@@ -13,7 +13,7 @@ import {ImageCollection} from '../shared/ImageCollection.ts';
 import {findJsonLdName} from '../shared/jsonLd.ts';
 import {stripTitleSuffix} from '../shared/titles.ts';
 import {createGmediaImage, scanGmediaAssets} from './gmediaCdn.ts';
-import {collectAddOnImages} from './addOnImages.ts';
+import {collectRelatedImages} from './relatedImages.ts';
 import {PLAYSTATION_HOSTS, toPlayStationLocale} from './hosts.ts';
 import {createImageApiImage, isImageApiArtUrl} from './imageApiCdn.ts';
 import {collectStoreMedia, storeMediaToImages} from './storeMedia.ts';
@@ -61,8 +61,7 @@ export class PlayStationWebsiteProvider extends HtmlPageProvider {
 	}
 
 	/** Images of the add-ons (DLC) of the game, read from their own Store pages. */
-	protected override async extractRelated(html: string, url: URL, context: ExtractionContext): Promise<RelatedImages> {
-		const {images} = await collectAddOnImages(parseJsonScripts(extractScriptElements(html).filter(isJsonDataScript)), url, context);
-		return {images};
+	protected override extractRelated(html: string, url: URL, context: ExtractionContext, base: ProviderResult): Promise<RelatedImages> {
+		return collectRelatedImages(html, url, context, base);
 	}
 }

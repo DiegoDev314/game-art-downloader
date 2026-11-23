@@ -211,7 +211,7 @@ describe('ImageAnalysisService sort orders', () => {
 
 describe('ImageAnalysisService regional versions', () => {
 	const spanish = makeAsset({id: 'https://cdn/es', category: 'cover', variant: 'square', fileStem: 'cover-square-01'});
-	const german = makeAsset({id: 'https://cdn/de', category: 'cover', variant: 'square', fileStem: 'cover-square-02'});
+	const german = makeAsset({id: 'https://cdn/de', category: 'cover', variant: 'square', fileStem: 'cover-square-de-de-01', locales: ['de-de']});
 	const square = size(2160, 2160);
 
 	it('keeps the same cover with a translated text, which the fingerprint cannot see', () => {

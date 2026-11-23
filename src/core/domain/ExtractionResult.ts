@@ -1,12 +1,15 @@
+import type {HttpClient} from '../ports/HttpClient.ts';
 import type {DiscoveredImage, ImageAsset} from './ImageAsset.ts';
 
 /**
  * Something the user should know about a result, to be translated by the interface:
  * - `addOnsNotListed`: the page does not list the add-ons (DLC) of the game, although another
  *   page of the same game may do so (`alternativeUrl`).
+ * - `storeBlocked`: the site refused the requests (HTTP 403 or 429) while the add-ons were being
+ *   read, so the search stopped early and the add-ons are incomplete.
  */
 export interface ProviderNotice {
-	readonly code: 'addOnsNotListed';
+	readonly code: 'addOnsNotListed' | 'storeBlocked';
 	/** A page where the missing information may be, e.g. a search on the publisher's site. */
 	readonly alternativeUrl?: string;
 }
@@ -19,6 +22,8 @@ export interface ProviderResult {
 	readonly images: readonly DiscoveredImage[];
 	/** Information for the user about the result. */
 	readonly notices?: readonly ProviderNotice[];
+	/** Set when the art of the game can also be searched in the stores of other languages. */
+	readonly languageSearch?: LanguageSearch;
 }
 
 /** UI-ready outcome of an extraction. */
@@ -38,6 +43,11 @@ export interface ExtractionResult {
 	/** Set when the page was read from a Wayback Machine snapshot (`sourceUrl` is then the snapshot). */
 	readonly snapshot?: PageSnapshot;
 	/**
+	 * Set when the art can also be searched in the stores of other languages. Never set for a
+	 * Wayback Machine snapshot: the archive rarely has those pages.
+	 */
+	readonly languageSearch?: LanguageSearch;
+	/**
 	 * `false` for the first, partial result: the images of the game itself, shown while the
 	 * related images (add-ons) are still being found. `true` for the final result.
 	 */
@@ -52,4 +62,72 @@ export interface PageSnapshot {
 	readonly capturedAt: string | null;
 	/** URL of the page on its own site. */
 	readonly originalUrl: string;
+}
+
+/**
+ * Kinds of related images, searched one after the other:
+ * - `addOns`: the add-ons (DLC) of the game, in the language of the page.
+ * - `languages`: the art of the game in the stores of other languages.
+ */
+export type RelatedStage = 'addOns' | 'languages';
+
+/** How far the search for related images is. */
+export interface RelatedProgress {
+	readonly stage: RelatedStage;
+	/** Pages read so far, successfully or not. */
+	readonly done: number;
+	/** Pages to read; it can grow while the search finds more pages. */
+	readonly total: number;
+}
+
+/** What the user asked for when searching the art in other languages. */
+export interface LanguageSearchRequest {
+	/** Store locales to read, e.g. `ja-jp`. */
+	readonly locales: readonly string[];
+	/** Also looks for the art of the add-ons (DLC) in those stores. */
+	readonly includeAddOns: boolean;
+}
+
+/** Dependencies of one search in other languages (method injection). */
+export interface LanguageSearchContext {
+	/** Client used to download pages; it already knows how to bypass CORS. */
+	readonly http: HttpClient;
+	/** Cancels the search when aborted. */
+	readonly signal?: AbortSignal;
+	/** Ends the search early when aborted, keeping the images found until then (unlike `signal`). */
+	readonly stopSignal?: AbortSignal;
+	/** Progress of the search (stage `languages`). */
+	readonly onProgress?: (progress: RelatedProgress) => void;
+}
+
+/** What a search in other languages found. */
+export interface LanguageSearchOutcome {
+	/** Images found, each one with the locales where it was found. */
+	readonly images: readonly DiscoveredImage[];
+	/**
+	 * `true` when the site refused the requests (for example HTTP 403 or 429) and the search
+	 * stopped early: `images` holds what was found until then.
+	 */
+	readonly blocked: boolean;
+}
+
+/**
+ * Capability of a result whose game is also sold in the stores of other regions, often with
+ * art of its own (a translated logo, a localised cover). The search is opt-in: the user picks
+ * the stores, because every store means more requests to the site.
+ */
+export interface LanguageSearch {
+	/** Store locale of the page itself (its art is already in the result), or `null`. */
+	readonly pageLocale: string | null;
+	/**
+	 * Stores of the regions, in display order. They include {@link pageLocale} when the page is one
+	 * of them: it is shown as already read, and a search never reads it again.
+	 */
+	readonly locales: readonly string[];
+	/**
+	 * Reads the given stores. A store that cannot be read only makes the result smaller; a
+	 * refusal of the site stops the search (see {@link LanguageSearchOutcome.blocked}).
+	 * @throws When the signal is aborted.
+	 */
+	search(request: LanguageSearchRequest, context: LanguageSearchContext): Promise<LanguageSearchOutcome>;
 }

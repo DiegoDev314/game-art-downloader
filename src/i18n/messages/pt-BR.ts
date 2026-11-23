@@ -34,6 +34,7 @@ const ptBR: Messages = {
 	'error.exportFailed': 'Não foi possível baixar nenhuma das imagens selecionadas. Tente mais tarde.',
 	'error.aborted': 'Cancelado.',
 	'error.unknown': 'Algo deu errado. Tente de novo.',
+	'error.blocked': '{host} está recusando as requisições deste app por enquanto (erro {status}). Tente daqui a pouco.',
 
 	'results.count': '{count, plural, one {# imagem} other {# imagens}}',
 	'results.source': 'Encontradas em {provider}',
@@ -140,6 +141,7 @@ const ptBR: Messages = {
 	'sort.page': 'Ordem da página',
 	'notify.linkShared': 'Link para este resultado copiado',
 	'results.addOnsLoading': 'Procurando DLC… {done} de {total}',
+	'results.storeBlocked': 'A PlayStation parou de responder enquanto os DLC carregavam, então podem faltar alguns. Tente mais tarde.',
 	'results.addOnsSearching': 'Procurando DLC…',
 	'results.addOnsStop': 'Parar',
 	'results.addOnsNotListed': 'Esta página da Store não lista DLC. Se o jogo tiver DLC, a página dele na PlayStation.com pode listá-los.',

@@ -6,6 +6,7 @@ import type {RelatedProgress} from '../../core/ports/ImageProvider.ts';
 import type {DuplicateInfo} from '../../core/services/ImageAnalysisService.ts';
 import {useTranslation} from '../../i18n/useTranslation.ts';
 import {Button} from '../../shared/ui/Button.tsx';
+import {classNames} from '../../shared/ui/classNames.ts';
 import {IconHistory} from '../../shared/ui/icons.tsx';
 import {Spinner} from '../../shared/ui/Spinner.tsx';
 import {StableLabel} from '../../shared/ui/StableLabel.tsx';
@@ -278,6 +279,9 @@ export function ResultsView({result, related = null, onStopRelated}: ResultsView
 							</a>
 						)}
 					</p>
+				)}
+				{result.notices.some(({code}) => code === 'storeBlocked') && (
+					<p className={classNames(styles.notice, styles.warning)}>{t('results.storeBlocked')}</p>
 				)}
 			</header>
 

@@ -34,6 +34,7 @@ const jaJP: Messages = {
 	'error.exportFailed': '選択した画像を1枚もダウンロードできませんでした。時間をおいて再度お試しください。',
 	'error.aborted': 'キャンセルしました。',
 	'error.unknown': '問題が発生しました。もう一度お試しください。',
+	'error.blocked': '{host}は現在、このアプリのリクエストを拒否しています（エラー {status}）。しばらくしてからもう一度お試しください。',
 
 	'results.count': '{count, plural, other {#枚の画像}}',
 	'results.source': '{provider} で見つかりました',
@@ -138,6 +139,7 @@ const jaJP: Messages = {
 	'sort.page': 'ページの順序',
 	'notify.linkShared': 'この結果へのリンクをコピーしました',
 	'results.addOnsLoading': 'DLCを検索中… {done} / {total}',
+	'results.storeBlocked': 'DLCの読み込み中にPlayStationが応答しなくなったため、一部のDLCが欠けている可能性があります。後でもう一度お試しください。',
 	'results.addOnsSearching': 'DLCを検索中…',
 	'results.addOnsStop': '停止',
 	'results.addOnsNotListed': 'このストアページにはDLCが掲載されていません。DLCがある場合、PlayStation.comのゲームページに掲載されている可能性があります。',

@@ -35,6 +35,7 @@ const ruRU: Messages = {
 	'error.exportFailed': 'Не удалось скачать ни одно из выбранных изображений. Повторите попытку позже.',
 	'error.aborted': 'Отменено.',
 	'error.unknown': 'Что-то пошло не так. Повторите попытку.',
+	'error.blocked': '{host} временно отклоняет запросы этого приложения (ошибка {status}). Повторите попытку чуть позже.',
 
 	'results.count':
 		'{count, plural, one {# изображение} few {# изображения} many {# изображений} other {# изображения}}',
@@ -146,6 +147,7 @@ const ruRU: Messages = {
 	'sort.page': 'Порядок страницы',
 	'notify.linkShared': 'Ссылка на этот результат скопирована',
 	'results.addOnsLoading': 'Поиск DLC… {done} из {total}',
+	'results.storeBlocked': 'PlayStation перестала отвечать во время загрузки DLC, поэтому некоторых DLC может не хватать. Повторите попытку позже.',
 	'results.addOnsSearching': 'Поиск DLC…',
 	'results.addOnsStop': 'Остановить',
 	'results.addOnsNotListed': 'На этой странице Store нет списка DLC. Если у игры есть DLC, их может показать её страница на PlayStation.com.',

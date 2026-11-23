@@ -140,7 +140,7 @@ describe('progressive search', () => {
 		const loading = searchReducer(initialSearchState, {type: 'started', host: 'a.com'});
 		const shown = searchReducer(loading, {type: 'partial', result: partial});
 		expect(shown).toEqual({status: 'success', result: partial, related: null});
-		const progressing = searchReducer(shown, {type: 'progress', progress: {done: 2, total: 5}});
+		const progressing = searchReducer(shown, {type: 'progress', progress: {stage: 'addOns', done: 2, total: 5}});
 		expect(progressing).toMatchObject({related: {done: 2, total: 5}});
 		expect(searchReducer(progressing, {type: 'cancelled'})).toEqual({
 			status: 'success',

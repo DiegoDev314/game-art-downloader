@@ -34,6 +34,7 @@ const enUS: Messages = {
 	'error.exportFailed': 'None of the selected images could be downloaded. Try again later.',
 	'error.aborted': 'Canceled.',
 	'error.unknown': 'Something went wrong. Try again.',
+	'error.blocked': '{host} is refusing the requests of this app for now (error {status}). Try again in a while.',
 
 	'results.count': '{count, plural, one {# image} other {# images}}',
 	'results.source': 'Found on {provider}',
@@ -139,6 +140,7 @@ const enUS: Messages = {
 	'sort.page': 'Order of the page',
 	'notify.linkShared': 'Link to this result copied',
 	'results.addOnsLoading': 'Looking for DLC… {done} of {total}',
+	'results.storeBlocked': 'PlayStation stopped answering while the DLC were loading, so some DLC may be missing. Try again later.',
 	'results.addOnsSearching': 'Looking for DLC…',
 	'results.addOnsStop': 'Stop',
 	'results.addOnsNotListed': 'This Store page does not list DLC. If the game has DLC, its PlayStation.com page may list them.',

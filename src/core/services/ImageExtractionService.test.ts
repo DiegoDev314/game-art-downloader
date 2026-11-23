@@ -1,6 +1,8 @@
 import {describe, expect, it} from 'vitest';
 import {FakeHttpClient, FakeProvider, makeImage} from '../../testing/fakes.ts';
 import {AppError} from '../domain/AppError.ts';
+import type {LanguageSearch, LanguageSearchContext, LanguageSearchRequest} from '../domain/ExtractionResult.ts';
+import type {DiscoveredImage} from '../domain/ImageAsset.ts';
 import {CategoryFolderNamingStrategy} from '../naming/CategoryFolderNamingStrategy.ts';
 import {ImageExtractionService} from './ImageExtractionService.ts';
 import {ProviderRegistry} from './ProviderRegistry.ts';
@@ -84,7 +86,7 @@ describe('ImageExtractionService progressive results', () => {
 		const provider = new FakeProvider({
 			extract: async (_url, context) => {
 				context.onPartialResult?.({title: 'Game', images: [game]});
-				context.onRelatedProgress?.({done: 1, total: 1});
+				context.onRelatedProgress?.({stage: 'addOns', done: 1, total: 1});
 				return {title: 'Game', images: [game, addOn], notices: [{code: 'addOnsNotListed'}]};
 			},
 		});
@@ -102,5 +104,105 @@ describe('ImageExtractionService progressive results', () => {
 		expect(result.isComplete).toBe(true);
 		expect(result.assets.map(({id}) => id)).toEqual([game.id, addOn.id]);
 		expect(result.notices).toEqual([{code: 'addOnsNotListed'}]);
+	});
+});
+
+/** Language search that answers with fixed images and records what it was asked. */
+function fakeLanguageSearch(images: readonly DiscoveredImage[], blocked = false) {
+	const calls: {request: LanguageSearchRequest; context: LanguageSearchContext}[] = [];
+	const search: LanguageSearch = {
+		pageLocale: 'en-us',
+		locales: ['ja-jp', 'fr-fr'],
+		search: async (request, context) => {
+			calls.push({request, context});
+			context.onProgress?.({stage: 'languages', done: 1, total: 1});
+			return {images, blocked};
+		},
+	};
+	return {search, calls};
+}
+
+describe('ImageExtractionService search in other languages', () => {
+	const own = makeImage({id: 'https://cdn.example.com/cover.png', category: 'cover', variant: 'square'});
+	const shot = makeImage({id: 'https://cdn.example.com/shot.png', category: 'screenshot'});
+	const dlc = makeImage({id: 'https://cdn.example.com/dlc.png', category: 'cover', addOn: {id: 'dlc:X', name: 'Pack'}});
+
+	async function extractWith(languageSearch: LanguageSearch, url = 'https://games.example.com/game/1') {
+		const service = createService(new FakeProvider({extract: async () => ({title: 'Game', images: [own, shot, dlc], languageSearch})}));
+		return {service, result: await service.extract(url)};
+	}
+
+	it('keeps the search offered by the provider, but not for an archived page', async () => {
+		const {search} = fakeLanguageSearch([]);
+		expect((await extractWith(search)).result.languageSearch).toBe(search);
+		const archived = await extractWith(search, 'https://web.archive.org/web/20230121145624/https://games.example.com/game/1');
+		expect(archived.result.snapshot).toBeDefined();
+		expect(archived.result.languageSearch).toBeUndefined();
+	});
+
+	it('adds the new images, joins the locales of repeated ones and keeps the names of the others', async () => {
+		const jp = makeImage({id: 'https://cdn.example.com/cover-jp.png', category: 'cover', variant: 'square', locales: ['ja-jp']});
+		const jpAgain = {...jp, locales: ['fr-fr']};
+		const jpDlc = makeImage({id: 'https://cdn.example.com/dlc-jp.png', category: 'cover', addOn: {id: 'dlc:X', name: 'パック'}, locales: ['ja-jp']});
+		// The page already shows this image: it is not repeated, and it gets no locale.
+		const ownAgain = {...own, locales: ['ja-jp']};
+		const {search, calls} = fakeLanguageSearch([jp, ownAgain, jpDlc, jpAgain]);
+		const {service, result} = await extractWith(search);
+		const progress: string[] = [];
+		const controller = new AbortController();
+		const stop = new AbortController();
+
+		const {result: merged, blocked} = await service.searchOtherLanguages(
+			result,
+			{locales: ['ja-jp', 'fr-fr'], includeAddOns: true},
+			{signal: controller.signal, stopSignal: stop.signal, onRelatedProgress: ({done, total}) => progress.push(`${done}/${total}`)},
+		);
+
+		expect(blocked).toBe(false);
+		expect(calls[0]?.request).toEqual({locales: ['ja-jp', 'fr-fr'], includeAddOns: true});
+		expect(calls[0]?.context.signal).toBe(controller.signal);
+		expect(calls[0]?.context.stopSignal).toBe(stop.signal);
+		expect(progress).toEqual(['1/1']);
+		expect(merged.assets.map(({id, fileStem, locales}) => [id.slice('https://cdn.example.com/'.length), fileStem, locales ?? null])).toEqual([
+			['cover.png', 'cover-square-01', null],
+			['cover-jp.png', 'cover-square-ja-jp-01', ['ja-jp', 'fr-fr']],
+			['shot.png', 'screenshot-01', null],
+			['dlc.png', 'cover-01', null],
+			['dlc-jp.png', 'cover-ja-jp-01', ['ja-jp']],
+		]);
+		// The images of the page keep their file names.
+		for (const asset of result.assets) expect(merged.assets.find(({id}) => id === asset.id)?.fileStem).toBe(asset.fileStem);
+		expect(merged).toMatchObject({title: 'Game', sourceUrl: result.sourceUrl, languageSearch: search, isComplete: true});
+	});
+
+	it('passes on a refusal of the site with the images found', async () => {
+		const jp = makeImage({id: 'https://cdn.example.com/cover-jp.png', category: 'cover', locales: ['ja-jp']});
+		const {search} = fakeLanguageSearch([jp], true);
+		const {service, result} = await extractWith(search);
+		const outcome = await service.searchOtherLanguages(result, {locales: ['ja-jp'], includeAddOns: false});
+		expect(outcome.blocked).toBe(true);
+		expect(outcome.result.assets).toHaveLength(4);
+	});
+
+	it('fails without a search, and when the user cancels', async () => {
+		const service = createService(new FakeProvider());
+		const plain = {
+			providerId: 'fake',
+			providerName: 'Fake',
+			sourceUrl: 'https://games.example.com/game/1',
+			title: null,
+			assets: [],
+			notices: [],
+			isComplete: true,
+		};
+		await expect(service.searchOtherLanguages(plain, {locales: ['ja-jp'], includeAddOns: false})).rejects.toMatchObject({code: 'unsupportedPage'});
+
+		const {search} = fakeLanguageSearch([]);
+		const {service: withSearch, result} = await extractWith(search);
+		const controller = new AbortController();
+		controller.abort();
+		await expect(
+			withSearch.searchOtherLanguages(result, {locales: ['ja-jp'], includeAddOns: false}, {signal: controller.signal}),
+		).rejects.toMatchObject({code: 'aborted'});
 	});
 });
