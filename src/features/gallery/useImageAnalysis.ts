@@ -56,17 +56,37 @@ export function useImageAnalysis(assets: readonly ImageAsset[]): ImageAnalysis {
 
 	const isCurrent = state.assets === assets;
 	const isRunning = !isCurrent || state.isRunning;
-	const deduplication = useMemo(
+	const finished = useMemo(
 		() => (isRunning ? null : analysis.deduplicate(assets, state.inspections)),
 		[analysis, assets, isRunning, state.inspections],
 	);
+	const inspections = isCurrent ? state.inspections : NO_INSPECTIONS;
+
+	// When images are added (the add-ons, the art of other languages), the copies and sizes
+	// found so far stay in use until the new analysis ends: dropping them for a few seconds
+	// would show the copies again and move the whole grid twice.
+	const [lastFinished, setLastFinished] = useState<FinishedAnalysis | null>(null);
+	if (finished && finished !== lastFinished?.deduplication) setLastFinished({deduplication: finished, inspections});
+	const previous = finished ? null : lastFinished;
+	const knownInspections = useMemo(
+		() => (previous ? new Map([...previous.inspections, ...inspections]) : inspections),
+		[inspections, previous],
+	);
 
 	return {
-		inspections: isCurrent ? state.inspections : new Map(),
+		inspections: knownInspections,
 		inspectedCount: isCurrent ? state.inspectedCount : 0,
 		isRunning,
-		deduplication,
+		deduplication: finished ?? previous?.deduplication ?? null,
 	};
+}
+
+const NO_INSPECTIONS: ReadonlyMap<string, ImageInspection> = new Map();
+
+/** Outcome of the last analysis that ended, kept while the next one runs. */
+interface FinishedAnalysis {
+	readonly deduplication: DeduplicationResult;
+	readonly inspections: ReadonlyMap<string, ImageInspection>;
 }
 
 interface AnalysisState {
