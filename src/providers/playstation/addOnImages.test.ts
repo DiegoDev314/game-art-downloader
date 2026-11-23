@@ -68,6 +68,11 @@ describe('Store add-on data', () => {
 		};
 		expect(findDefaultProductId([concept])).toBe(GAME_ID);
 		expect(findDefaultProductId([addOnListCache])).toBeNull();
+		// Real pages often keep the product in another script than the concept that points to it.
+		const split = [{cache: {'Concept:1': {name: 'Game'}}}, {cache: {'Concept:1': {defaultProduct: {__ref: `Product:${GAME_ID}`}}}}];
+		expect(findDefaultProductId(split)).toBe(GAME_ID);
+		expect(findDefaultProductId([{cache: {'Concept:1': {defaultProduct: {__ref: 'Product:'}}}}])).toBeNull();
+		expect(findDefaultProductId([{cache: {'Concept:1': {defaultProduct: {id: GAME_ID}}}}])).toBe(GAME_ID);
 	});
 
 	it('keeps the media of the add-on product only', () => {

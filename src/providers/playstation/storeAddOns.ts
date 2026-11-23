@@ -63,12 +63,18 @@ export function findDefaultProductId(documents: readonly unknown[]): string | nu
 	for (const cache of apolloCaches(documents)) {
 		for (const [key, value] of Object.entries(cache)) {
 			if (!key.startsWith('Concept:')) continue;
-			const product = asRecord(resolve(cache, asRecord(value)?.defaultProduct));
+			const defaultProduct = asRecord(value)?.defaultProduct;
+			// The pointer names the product, which is often stored in another script of the page.
+			const ref = asRecord(defaultProduct)?.['__ref'];
+			if (typeof ref === 'string' && ref.startsWith(PRODUCT_REF) && ref.length > PRODUCT_REF.length) return ref.slice(PRODUCT_REF.length);
+			const product = asRecord(resolve(cache, defaultProduct));
 			if (typeof product?.id === 'string') return product.id;
 		}
 	}
 	return null;
 }
+
+const PRODUCT_REF = 'Product:';
 
 /**
  * Media of one product only. Product pages also embed the media of the game (its concept),
