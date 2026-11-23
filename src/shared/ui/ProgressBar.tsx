@@ -25,7 +25,7 @@ export function ProgressBar({label, value, max}: ProgressBarProps) {
 		>
 			<div
 				className={isDeterminate ? styles.fill : styles.indeterminate}
-				style={isDeterminate ? {inlineSize: `${percentage}%`} : undefined}
+				style={isDeterminate ? {transform: `scaleX(${percentage / 100})`} : undefined}
 			/>
 		</div>
 	);

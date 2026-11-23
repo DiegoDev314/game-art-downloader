@@ -69,6 +69,59 @@ a {
 	border: 0;
 }
 
+/*
+ * Dialogs fade and rise when they open, and fade and sink when they close. `@starting-style`
+ * gives the state they open from; `allow-discrete` keeps a closing dialog (and its backdrop) on
+ * screen until its transition ends. Browsers without these features open and close at once.
+ */
+dialog {
+	opacity: 0;
+	transform: translateY(8px) scale(0.98);
+	transition: opacity var(--motion-base) var(--ease-out),
+	transform var(--motion-base) var(--ease-out),
+	overlay var(--motion-base) allow-discrete,
+	display var(--motion-base) allow-discrete;
+}
+
+dialog[open] {
+	opacity: 1;
+	transform: none;
+}
+
+@starting-style {
+	dialog[open] {
+		opacity: 0;
+		transform: translateY(8px) scale(0.98);
+	}
+}
+
+dialog::backdrop {
+	opacity: 0;
+	transition: opacity var(--motion-base) var(--ease-out),
+	overlay var(--motion-base) allow-discrete,
+	display var(--motion-base) allow-discrete;
+}
+
+dialog[open]::backdrop {
+	opacity: 1;
+}
+
+@starting-style {
+	dialog[open]::backdrop {
+		opacity: 0;
+	}
+}
+
+/*
+ * Changes of layout (copies shown or hidden, another order, stores hidden…) cross-fade instead
+ * of jumping, in browsers with view transitions (see `withViewTransition`).
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation-duration: var(--motion-base);
+	animation-timing-function: var(--ease-in-out);
+}
+
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,

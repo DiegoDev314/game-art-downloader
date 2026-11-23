@@ -54,13 +54,14 @@ export function ImageTile({
 	const {t} = useTranslation();
 	const [ratio, setRatio] = useState(() => estimateAspectRatio(asset));
 	const [hasFailed, setHasFailed] = useState(false);
+	const [hasLoaded, setHasLoaded] = useState(false);
 	// Shift state of the click that is toggling the checkbox (its change event does not carry it).
 	const extendRange = useRef(false);
 
 	return (
 		<li className={classNames(styles.tile, !isSelected && styles.excluded)}
 		    style={{'--ratio': ratio} as CSSProperties}>
-			<div className={styles.frame}>
+			<div className={classNames(styles.frame, !hasLoaded && !hasFailed && styles.pending)}>
 				<img
 					className={styles.image}
 					src={asset.previewUrl}
@@ -73,6 +74,7 @@ export function ImageTile({
 					onLoad={({currentTarget}) => {
 						const measured = clampAspectRatio(currentTarget.naturalWidth, currentTarget.naturalHeight);
 						if (measured) setRatio(measured);
+						setHasLoaded(true);
 					}}
 					onError={() => setHasFailed(true)}
 				/>

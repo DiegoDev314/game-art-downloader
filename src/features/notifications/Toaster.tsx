@@ -15,7 +15,7 @@ export function Toaster() {
 	return (
 		<div className={styles.region} aria-live="polite">
 			{notifications.map((notification) => (
-				<div key={notification.id} className={classNames(styles.toast, styles[notification.tone])}>
+				<div key={notification.id} className={classNames(styles.toast, styles[notification.tone], notification.isLeaving && styles.leaving)}>
 					<div className={styles.text}>
 						<p className={styles.message}>{translate(notification.message)}</p>
 						{notification.detail && <p className={styles.detail}>{translate(notification.detail)}</p>}

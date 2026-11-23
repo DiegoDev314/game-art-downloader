@@ -62,6 +62,21 @@
 	--row-height: 168px;
 	--shadow-bar: 0 -1px 0 var(--color-line), 0 -16px 40px rgb(16 24 40 / 0.08);
 	--shadow-float: 0 10px 30px rgb(16 24 40 / 0.18);
+
+	/*
+	 * Motion. One set of durations and curves for the whole app, so every change feels the same.
+	 * Feedback (hover, press) is fast; things that appear, move or change size take longer.
+	 * Only `transform` and `opacity` are animated where possible: they do not recompute the layout.
+	 */
+	--motion-fast: 140ms; /* hover, press, small colour changes */
+	--motion-base: 240ms; /* things that appear, fold or unfold */
+	--motion-slow: 360ms; /* larger surfaces: dialogs, sections */
+	/* Fast start, long soft landing: for things that enter or grow. */
+	--ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+	/* Soft start and end: for things that move or change from one state to another. */
+	--ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+	/* Quick start: for things that leave. */
+	--ease-in: cubic-bezier(0.55, 0, 1, 0.45);
 }
 
 @media (prefers-color-scheme: dark) {

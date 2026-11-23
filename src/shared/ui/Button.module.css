@@ -9,9 +9,15 @@
 	line-height: 1.2;
 	white-space: nowrap;
 	cursor: pointer;
-	transition: background-color 120ms ease,
-	border-color 120ms ease,
-	color 120ms ease;
+	transition: background-color var(--motion-fast) var(--ease-out),
+	border-color var(--motion-fast) var(--ease-out),
+	color var(--motion-fast) var(--ease-out),
+	transform var(--motion-fast) var(--ease-out);
+}
+
+/* A short press feedback: the button sinks a little. */
+.button:active:not(:disabled) {
+	transform: scale(0.97);
 }
 
 .button:disabled {

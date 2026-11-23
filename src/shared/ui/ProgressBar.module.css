@@ -6,27 +6,35 @@
 	background: var(--color-accent-soft);
 }
 
+/* The fill is scaled, not resized: a transform does not recompute the layout, so it stays smooth. */
 .fill {
 	height: 100%;
 	border-radius: inherit;
 	background: var(--color-accent);
-	transition: inline-size 200ms ease;
+	transform-origin: left center;
+	transition: transform var(--motion-base) var(--ease-out);
+}
+
+:dir(rtl) .fill {
+	transform-origin: right center;
 }
 
 .indeterminate {
 	position: absolute;
 	inset-block: 0;
+	inset-inline-start: 0;
 	inline-size: 35%;
 	border-radius: inherit;
 	background: var(--color-accent);
-	animation: slide 1.1s ease-in-out infinite;
+	animation: slide 1.2s var(--ease-in-out) infinite;
 }
 
+/* Moves from just before the track to just after it (the bar is 35% of the track). */
 @keyframes slide {
 	from {
-		inset-inline-start: -35%;
+		transform: translateX(-100%);
 	}
 	to {
-		inset-inline-start: 100%;
+		transform: translateX(calc(100% / 0.35));
 	}
 }
