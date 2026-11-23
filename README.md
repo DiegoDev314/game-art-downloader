@@ -129,7 +129,8 @@ To use an optimized build, run `npm run build` and then `npm run preview`
 The [technical description](docs/TECHNICAL.md) explains the architecture, how each site is
 read, the duplicate detection, the [proxy and its security](docs/TECHNICAL.md#8-cors-proxy), and
 how to [add a site](docs/TECHNICAL.md#124-add-a-provider-for-a-new-site) or
-[a language](docs/TECHNICAL.md#125-add-a-language).
+[a language](docs/TECHNICAL.md#125-add-a-language). The [known issues](docs/KNOWN_ISSUES.md) list
+the current problems, such as art that the application cannot find yet.
 
 | Script              | What it does                                    |
 |---------------------|-------------------------------------------------|

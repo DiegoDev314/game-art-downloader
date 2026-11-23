@@ -1339,6 +1339,9 @@ the exact origin of the site.
 
 ## 14. Limits and known problems
 
+The current problems, with their examples, checks and possible corrections, are in
+[KNOWN_ISSUES.md](KNOWN_ISSUES.md). This section gives the general limits.
+
 - **Changes on the PlayStation sites.** The application does not use an official API. If
   PlayStation changes its pages, a provider can find fewer images or no images.
 - **Category names on PlayStation.com.** The provider finds the category of Scene7 images from
