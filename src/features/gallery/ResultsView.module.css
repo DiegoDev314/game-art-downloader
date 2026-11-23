@@ -120,3 +120,22 @@
 .snapshot a {
 	font-weight: 600;
 }
+
+/* The site refused the requests: the result is fine, but incomplete. */
+.warning {
+	border-left-color: var(--color-warning);
+	background: var(--color-warning-soft);
+}
+
+/* Kinds of art the page lacks, with a shortcut to the search in other stores. */
+.missing {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-2) var(--space-4);
+}
+
+.missing p {
+	flex: 1 1 20rem;
+}

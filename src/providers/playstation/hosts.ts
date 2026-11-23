@@ -1,3 +1,5 @@
+import {isPlayStationLocale} from './storeLocales.ts';
+
 /** Host names of the PlayStation sites and image CDNs. */
 export const PLAYSTATION_HOSTS = {
 	/** PlayStation Store web shop. */
@@ -17,5 +19,5 @@ export const PLAYSTATION_HOSTS = {
  */
 export function toPlayStationLocale(locale: string): string {
 	const normalized = locale.toLowerCase();
-	return /^[a-z]{2}-[a-z]{2}$/.test(normalized) ? normalized : 'en-gb';
+	return isPlayStationLocale(normalized) ? normalized : 'en-gb';
 }

@@ -69,3 +69,15 @@ export function isAbortError(error: unknown): boolean {
 	if (error instanceof AppError) return error.code === 'aborted';
 	return typeof error === 'object' && error !== null && 'name' in error && error.name === 'AbortError';
 }
+
+/** HTTP statuses with which a site refuses a client: forbidden, or too many requests. */
+const BLOCKING_STATUSES: ReadonlySet<number> = new Set([403, 429]);
+
+/**
+ * Tells whether a site refused a request because of its source (for example a bot protection
+ * that blocks an address after too many requests). Going on would only make it worse.
+ * @param error - Value caught in a `catch` block.
+ */
+export function isBlockedError(error: unknown): boolean {
+	return error instanceof AppError && error.code === 'httpStatus' && BLOCKING_STATUSES.has(error.details.status ?? 0);
+}

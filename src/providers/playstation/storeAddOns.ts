@@ -93,6 +93,68 @@ export function findProductMedia(documents: readonly unknown[], productId: strin
 	return collectStoreMedia(media).filter(({url}) => !seen.has(url) && Boolean(seen.add(url)));
 }
 
+const CONCEPT_PATH = /\/concept\/(\d+)(?:\/|$)/;
+const CONCEPT_QUERY = /^conceptRetrieve\(\{"conceptId":"(\d+)"/;
+const PRODUCT_PATH = /\/product\/([^/?#]+)/;
+
+/**
+ * Id of the concept (the game, across platforms of one generation and across regions) shown by
+ * a PlayStation page. The same concept id is used by every regional Store, so it gives access to
+ * the art of the game in other languages.
+ *
+ * It comes, by priority, from the URL of a concept page, from the concept query of a
+ * PlayStation.com page, from the product of the URL, or from the concept the page mentions most.
+ * @param documents - Parsed JSON scripts of the page.
+ * @param pageUrl - URL of the page.
+ * @returns The concept id, or `null` when the page does not name one.
+ */
+export function findConceptId(documents: readonly unknown[], pageUrl: URL): string | null {
+	const fromPath = CONCEPT_PATH.exec(pageUrl.pathname)?.[1];
+	if (fromPath) return fromPath;
+
+	const caches = apolloCaches(documents);
+	for (const cache of caches) {
+		for (const key of Object.keys(asRecord(cache.ROOT_QUERY) ?? {})) {
+			const fromQuery = CONCEPT_QUERY.exec(key)?.[1];
+			if (fromQuery) return fromQuery;
+		}
+	}
+
+	const productId = decodeURIComponentSafe(PRODUCT_PATH.exec(pageUrl.pathname)?.[1] ?? '');
+	for (const cache of caches) {
+		const ref = asRecord(asRecord(cache[`Product:${productId}`])?.concept)?.['__ref'];
+		if (typeof ref === 'string' && ref.startsWith('Concept:')) return ref.slice('Concept:'.length);
+	}
+
+	const counts = new Map<string, number>();
+	for (const cache of caches) {
+		for (const key of Object.keys(cache)) {
+			if (key.startsWith('Concept:')) counts.set(key.slice('Concept:'.length), (counts.get(key.slice('Concept:'.length)) ?? 0) + 1);
+		}
+	}
+	return [...counts].toSorted((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+
+/**
+ * Key that joins the regional versions of an add-on. Each region publishes the same add-on as a
+ * product of its own (`EP0177-…`, `UP0177-…`, `JP0005-…`), but the last part of the product id,
+ * its label, stays the same: `ADDCONTENT100012`, `ELDENRINGDLC0000`…
+ * @param productId - Store product id, e.g. `JP0005-PPSA07651_00-ADDCONTENT100012`.
+ * @returns The label, or the whole id when it does not have the usual three parts.
+ */
+export function addOnGroupKey(productId: string): string {
+	const parts = productId.split('-');
+	return parts.length >= 3 && parts.at(-1) ? `dlc:${parts.slice(2).join('-')}` : productId;
+}
+
+function decodeURIComponentSafe(value: string): string {
+	try {
+		return decodeURIComponent(value);
+	} catch {
+		return value;
+	}
+}
+
 /** The Apollo caches embedded in a page. */
 function apolloCaches(documents: readonly unknown[]): Record<string, unknown>[] {
 	return documents.flatMap((document) => {

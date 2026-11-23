@@ -1,4 +1,6 @@
-import type {ProviderResult} from '../domain/ExtractionResult.ts';
+import type {ProviderResult, RelatedProgress} from '../domain/ExtractionResult.ts';
+
+export type {LanguageSearch, LanguageSearchContext, RelatedProgress, RelatedStage} from '../domain/ExtractionResult.ts';
 import type {HttpClient} from './HttpClient.ts';
 
 /**
@@ -37,15 +39,13 @@ export interface ExtractionContext {
 	readonly onPartialResult?: (result: ProviderResult) => void;
 	/** Progress of the search for related images, e.g. the add-on pages read so far. */
 	readonly onRelatedProgress?: (progress: RelatedProgress) => void;
+	/**
+	 * `true` when the page is read from a Wayback Machine snapshot (`http` then reads the archive).
+	 * Providers then read no other live pages, such as the Stores of other regions.
+	 */
+	readonly isArchive?: boolean;
 }
 
-/** Progress of the search for related images. */
-export interface RelatedProgress {
-	/** Pages read so far (successfully or not). */
-	readonly done: number;
-	/** Pages to read. */
-	readonly total: number;
-}
 
 /** Behaviour of a provider: recognising its URLs and extracting their images. */
 export interface ImageExtractor {

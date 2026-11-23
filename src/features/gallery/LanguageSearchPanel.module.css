@@ -1,0 +1,167 @@
+.panel {
+	display: grid;
+	gap: var(--space-3);
+	max-width: 64rem;
+	padding: var(--space-3) var(--space-4);
+	border: 1px solid var(--color-line);
+	border-radius: var(--radius-panel);
+	background: var(--color-surface);
+}
+
+.summary {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2) var(--space-3);
+}
+
+.globe {
+	flex: none;
+	color: var(--color-accent);
+}
+
+.summaryText {
+	flex: 1 1 16rem;
+	min-width: 0;
+}
+
+.title {
+	font-size: var(--text-md);
+	font-weight: 700;
+}
+
+.lead,
+.hint {
+	color: var(--color-ink-muted);
+	font-size: var(--text-sm);
+}
+
+.chevron {
+	transition: transform var(--motion-base) var(--ease-out);
+}
+
+.chevronOpen {
+	transform: rotate(180deg);
+}
+
+.status {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2) var(--space-3);
+	color: var(--color-ink-muted);
+	font-size: var(--text-sm);
+}
+
+/* The site refused the requests: the result is fine, but incomplete. */
+.warning {
+	padding: var(--space-2) var(--space-3);
+	border-left: 4px solid var(--color-warning);
+	border-radius: var(--radius-control);
+	background: var(--color-warning-soft);
+	color: var(--color-ink);
+}
+
+.error {
+	padding: var(--space-2) var(--space-3);
+	border-left: 4px solid var(--color-danger);
+	border-radius: var(--radius-control);
+	background: var(--color-danger-soft);
+	color: var(--color-ink);
+}
+
+.form {
+	display: grid;
+	gap: var(--space-4);
+}
+
+.regions {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+	gap: var(--space-4);
+}
+
+.region {
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.regionLegend {
+	margin-bottom: var(--space-2);
+	padding: 0;
+	font-size: var(--text-sm);
+	font-weight: 700;
+}
+
+.stores {
+	display: grid;
+	gap: var(--space-1);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.store {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	min-height: 2rem;
+	font-size: var(--text-sm);
+	cursor: pointer;
+}
+
+.store input,
+.addOns input {
+	flex: none;
+	width: 1rem;
+	height: 1rem;
+	margin: 0;
+	accent-color: var(--color-accent);
+	cursor: inherit;
+}
+
+/* The store of the page: its art is the result itself, so it stays checked. */
+.pageStore {
+	color: var(--color-ink-muted);
+	cursor: default;
+}
+
+/* Long names ("árabe (Emiratos Árabes Unidos)") wrap instead of being cut. */
+.storeName {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.code {
+	flex: none;
+	color: var(--color-ink-muted);
+	font-size: var(--text-xs);
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.02em;
+}
+
+.done {
+	display: inline-flex;
+	flex: none;
+	color: var(--color-success);
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-3);
+	padding-top: var(--space-3);
+	border-top: 1px solid var(--color-line);
+}
+
+.addOns {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
+	font-size: var(--text-sm);
+	cursor: pointer;
+}

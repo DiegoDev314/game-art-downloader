@@ -8,6 +8,9 @@ const CDN = 'https://image.api.playstation.com/vulcan/ap/rnd/202405';
 const GAME_ID = 'JP0005-PPSA07651_00-APPLICATION00000';
 const PASS_ID = 'JP0005-PPSA07651_00-ADDCONTENT200099';
 const COSTUME_ID = 'JP0005-PPSA07651_00-ADDCONTENT100001';
+/** Section of the add-ons: the label of the product, shared by its regional versions. */
+const PASS_KEY = 'dlc:ADDCONTENT200099';
+const COSTUME_KEY = 'dlc:ADDCONTENT100001';
 
 const media = (role: string, file: string, type = 'IMAGE') => ({
 	__typename: 'Media',
@@ -103,13 +106,13 @@ describe('collectAddOnImages', () => {
 			                   variant,
 			                   addOn
 		                   }) => [downloadUrl.slice(CDN.length + 1), category, variant, addOn?.id])).toEqual([
-			['pass.png', 'cover', 'square', PASS_ID],
-			['pass-wide.png', 'cover', 'wide', PASS_ID],
-			['pass-shot.jpg', 'screenshot', undefined, PASS_ID],
-			['costume.png', 'cover', 'square', COSTUME_ID],
+			['pass.png', 'cover', 'square', PASS_KEY],
+			['pass-wide.png', 'cover', 'wide', PASS_KEY],
+			['pass-shot.jpg', 'screenshot', undefined, PASS_KEY],
+			['costume.png', 'cover', 'square', COSTUME_KEY],
 		]);
 		expect(images[0]?.addOn).toEqual({
-			id: PASS_ID,
+			id: PASS_KEY,
 			name: 'Expansion Pass',
 			kind: 'Add-on',
 			pageUrl: storeProductUrl('ja-jp', PASS_ID)
@@ -122,8 +125,8 @@ describe('collectAddOnImages', () => {
 		const http = new FakeHttpClient({[storeProductUrl('ja-jp', PASS_ID)]: addOnPage(PASS_ID, [media('MASTER', 'pass.png')])});
 		const {images} = await collectAddOnImages([addOnListCache], pageUrl, {http});
 		expect(images.map(({downloadUrl, addOn}) => [downloadUrl.slice(CDN.length + 1), addOn?.id])).toEqual([
-			['pass.png', PASS_ID],
-			['costume-box.png', COSTUME_ID],
+			['pass.png', PASS_KEY],
+			['costume-box.png', COSTUME_KEY],
 		]);
 	});
 
@@ -152,8 +155,8 @@ describe('collectAddOnImages', () => {
 			}
 		};
 		const http = new FakeHttpClient();
-		expect(await collectAddOnImages([concept], pageUrl, {http})).toEqual({images: [], isListed: false});
-		expect(await collectAddOnImages([], pageUrl, {http})).toEqual({images: [], isListed: false});
+		expect(await collectAddOnImages([concept], pageUrl, {http})).toEqual({images: [], isListed: false, addOns: [], blocked: false});
+		expect(await collectAddOnImages([], pageUrl, {http})).toEqual({images: [], isListed: false, addOns: [], blocked: false});
 		expect(http.requests).toEqual([]);
 	});
 

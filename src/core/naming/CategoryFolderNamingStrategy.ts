@@ -49,7 +49,9 @@ export class CategoryFolderNamingStrategy implements FileNamingStrategy {
 	assignStems(images: readonly DiscoveredImage[]): ImageAsset[] {
 		const counters = new Map<string, number>();
 		return images.map((image) => {
-			const base = image.variant ? `${image.category}-${VARIANT_SLUGS[image.variant]}` : image.category;
+			const kind = image.variant ? `${image.category}-${VARIANT_SLUGS[image.variant]}` : image.category;
+			// Art of another language says which one, e.g. `cover-square-ja-jp-01`.
+			const base = image.locales?.[0] ? `${kind}-${image.locales[0]}` : kind;
 			// Each add-on has its own folder, so its numbers start again at 01.
 			const counter = `${imageGroupOf(image)}|${base}`;
 			const number = (counters.get(counter) ?? 0) + 1;

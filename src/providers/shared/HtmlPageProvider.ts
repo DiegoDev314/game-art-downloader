@@ -1,4 +1,4 @@
-import type {ProviderNotice, ProviderResult} from '../../core/domain/ExtractionResult.ts';
+import type {LanguageSearch, ProviderNotice, ProviderResult} from '../../core/domain/ExtractionResult.ts';
 import type {DiscoveredImage} from '../../core/domain/ImageAsset.ts';
 import type {ExtractionContext, ImageProvider} from '../../core/ports/ImageProvider.ts';
 
@@ -6,6 +6,8 @@ import type {ExtractionContext, ImageProvider} from '../../core/ports/ImageProvi
 export interface RelatedImages {
 	readonly images: readonly DiscoveredImage[];
 	readonly notices?: readonly ProviderNotice[];
+	/** Search of the same game in the stores of other languages, when the page allows it. */
+	readonly languageSearch?: LanguageSearch;
 }
 
 const NO_RELATED_IMAGES: RelatedImages = {images: []};
@@ -40,6 +42,7 @@ export abstract class HtmlPageProvider implements ImageProvider {
 			...result,
 			images: [...result.images, ...related.images],
 			notices: [...(result.notices ?? []), ...(related.notices ?? [])],
+			...(related.languageSearch ? {languageSearch: related.languageSearch} : {}),
 		};
 	}
 

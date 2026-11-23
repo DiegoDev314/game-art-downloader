@@ -1,9 +1,14 @@
 import {AppError} from '../domain/AppError.ts';
-import type {ExtractionResult, ProviderResult} from '../domain/ExtractionResult.ts';
+import type {
+	ExtractionResult,
+	LanguageSearchOutcome,
+	LanguageSearchRequest,
+	ProviderResult,
+	RelatedProgress,
+} from '../domain/ExtractionResult.ts';
 import {type DiscoveredImage, sortImagesByGroup} from '../domain/ImageAsset.ts';
 import type {FileNamingStrategy} from '../ports/FileNamingStrategy.ts';
 import type {HttpClient} from '../ports/HttpClient.ts';
-import type {RelatedProgress} from '../ports/ImageProvider.ts';
 import {parseArchivedUrl, snapshotDate} from '../utils/archive.ts';
 import {parseUserUrl} from '../utils/url.ts';
 import {ArchivedHttpClient} from './ArchivedHttpClient.ts';
@@ -18,14 +23,33 @@ export interface ImageExtractionDependencies {
 
 /** Receives the progress of an extraction. */
 export interface ExtractionListener {
-	/** The images of the game itself, while related images are still being found. */
+	/** Partial result while related images are still being found: the images of the game itself. */
 	readonly onPartialResult?: (result: ExtractionResult) => void;
-	/** Progress of the search for related images (add-on pages read so far). */
+	/** Progress of the search for related images (pages read so far). */
 	readonly onRelatedProgress?: (progress: RelatedProgress) => void;
 }
 
+/** Options of {@link ImageExtractionService.searchOtherLanguages}. */
+export interface LanguageSearchOptions {
+	/** Cancels the search when aborted: nothing is added to the result. */
+	readonly signal?: AbortSignal;
+	/** Ends the search early when aborted: the images found until then are added. */
+	readonly stopSignal?: AbortSignal;
+	/** Progress of the search (stage `languages`). */
+	readonly onRelatedProgress?: (progress: RelatedProgress) => void;
+}
+
+/** Outcome of {@link ImageExtractionService.searchOtherLanguages}. */
+export interface LanguageSearchResult {
+	/** The result with the images found in the other stores. */
+	readonly result: ExtractionResult;
+	/** `true` when the site refused the requests and the search stopped early. */
+	readonly blocked: boolean;
+}
+
 /**
- * Use case: "find every image of the game shown at this URL".
+ * Use case: "find every image of the game shown at this URL", and, when the user asks for it,
+ * "find its art in the stores of other languages too".
  *
  * It validates the URL (a Wayback Machine snapshot of a supported page is read as that page,
  * at the time of the capture), delegates the extraction to the matching provider and normalises
@@ -73,6 +97,8 @@ export class ImageExtractionService {
 			sourceUrl: inputUrl.href,
 			title: result.title?.trim() || null,
 			...(snapshot ? {snapshot} : {}),
+			// Other languages are searched on the live stores only: the archive rarely has those pages.
+			...(result.languageSearch && !snapshot ? {languageSearch: result.languageSearch} : {}),
 			assets: this.#naming.assignStems(sortImagesByGroup(uniqueById(result.images))),
 			notices: result.notices ?? [],
 			isComplete,
@@ -81,6 +107,7 @@ export class ImageExtractionService {
 		let result: ProviderResult;
 		try {
 			result = await provider.extract(url, {
+				...(archived ? {isArchive: true} : {}),
 				http,
 				signal,
 				onPartialResult: (partial) => {
@@ -100,14 +127,58 @@ export class ImageExtractionService {
 		}
 		return extraction;
 	}
+
+	/**
+	 * Searches the art of an extracted game in the stores of other languages that the user
+	 * picked, and adds it to the result. The new images carry the locales where they were found;
+	 * images already in the result are not repeated, and the file names of the images already
+	 * in the result do not change.
+	 * @param result - A result whose `languageSearch` is set.
+	 * @param request - Stores to read and whether to include the add-ons.
+	 * @param options - Cancellation, early stop and progress.
+	 * @returns The result with the new images, and whether the site stopped the search.
+	 * @throws {AppError} `unsupportedPage` when the result cannot be searched in other languages,
+	 *   or `aborted` when the signal is aborted.
+	 */
+	async searchOtherLanguages(
+		result: ExtractionResult,
+		request: LanguageSearchRequest,
+		{signal, stopSignal, onRelatedProgress}: LanguageSearchOptions = {},
+	): Promise<LanguageSearchResult> {
+		const {languageSearch} = result;
+		if (!languageSearch) throw new AppError('unsupportedPage', `No search in other languages for ${result.sourceUrl}`);
+		let outcome: LanguageSearchOutcome;
+		try {
+			outcome = await languageSearch.search(request, {
+				http: this.#http,
+				signal,
+				stopSignal,
+				onProgress: (progress) => {
+					if (!signal?.aborted) onRelatedProgress?.(progress);
+				},
+			});
+			signal?.throwIfAborted();
+		} catch (error) {
+			throw AppError.from(error);
+		}
+		const images = sortImagesByGroup(uniqueById([...result.assets, ...outcome.images]));
+		return {result: {...result, assets: this.#naming.assignStems(images)}, blocked: outcome.blocked};
+	}
 }
 
-/** Removes images with a repeated id, keeping the first occurrence. */
+/**
+ * Removes images with a repeated id, keeping the first occurrence. When an image of another
+ * language is found in several stores, its locales are joined; an image that the page itself
+ * shows keeps no locales.
+ */
 function uniqueById(images: readonly DiscoveredImage[]): DiscoveredImage[] {
-	const seen = new Set<string>();
-	return images.filter(({id}) => {
-		if (seen.has(id)) return false;
-		seen.add(id);
-		return true;
-	});
+	const unique = new Map<string, DiscoveredImage>();
+	for (const image of images) {
+		const first = unique.get(image.id);
+		if (!first) unique.set(image.id, image);
+		else if (first.locales && image.locales) {
+			unique.set(image.id, {...first, locales: [...new Set([...first.locales, ...image.locales])]});
+		}
+	}
+	return [...unique.values()];
 }

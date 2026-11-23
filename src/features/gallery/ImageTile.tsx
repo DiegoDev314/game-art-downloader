@@ -3,11 +3,12 @@ import type {ImageAsset} from '../../core/domain/ImageAsset.ts';
 import type {ImageDimensions} from '../../core/domain/ImageInspection.ts';
 import {useTranslation} from '../../i18n/useTranslation.ts';
 import {classNames} from '../../shared/ui/classNames.ts';
-import {IconCheck, IconDownload, IconEnlarge} from '../../shared/ui/icons.tsx';
+import {IconCheck, IconDownload, IconEnlarge, IconGlobe} from '../../shared/ui/icons.tsx';
 import {Spinner} from '../../shared/ui/Spinner.tsx';
 import {clampAspectRatio, estimateAspectRatio} from './aspectRatio.ts';
 import {DuplicateIcon} from './DuplicateIcon.tsx';
 import styles from './ImageTile.module.css';
+import {localeBadgeText, useLocaleNames} from './localeLabels.ts';
 import type {ImageRelation} from './relations.ts';
 
 /** Props of {@link ImageTile}. */
@@ -52,9 +53,12 @@ export function ImageTile({
 	                          onDownload
                           }: ImageTileProps) {
 	const {t} = useTranslation();
+	const localeNames = useLocaleNames();
+	const languages = asset.locales && asset.locales.length > 0 ? t('image.otherLanguage', {languages: localeNames(asset.locales)}) : null;
 	const [ratio, setRatio] = useState(() => estimateAspectRatio(asset));
 	const [hasFailed, setHasFailed] = useState(false);
 	const [hasLoaded, setHasLoaded] = useState(false);
+	const [firstLocale, ...otherLocales] = asset.locales ?? [];
 	// Shift state of the click that is toggling the checkbox (its change event does not carry it).
 	const extendRange = useRef(false);
 
@@ -84,6 +88,25 @@ export function ImageTile({
             <DuplicateIcon reasons={[relation.reason]} width={14} height={14}/>
 						{t('image.duplicate')}
           </span>
+				)}
+				{firstLocale && languages && (
+					// Several stores: "JA-JP +2" unfolds into one store per line on hover or focus.
+					<span className={classNames(styles.languageBadge, otherLocales.length > 0 && styles.expandable)} title={languages} aria-hidden="true">
+						<span className={styles.badgeHead}>
+							<IconGlobe width={13} height={13}/>
+							{localeBadgeText(firstLocale)}
+							{otherLocales.length > 0 && <span className={styles.badgeCount}>+{otherLocales.length}</span>}
+						</span>
+						{otherLocales.length > 0 && (
+							<span className={styles.badgeMore}>
+								<span className={styles.badgeList}>
+									{otherLocales.map((locale) => (
+										<span key={locale}>{localeBadgeText(locale)}</span>
+									))}
+								</span>
+							</span>
+						)}
+					</span>
 				)}
 
 				<label
@@ -133,6 +156,7 @@ export function ImageTile({
 			<p className={styles.caption} title={relation?.description ?? asset.altText ?? label}>
 				<span className={styles.label}>{label}</span>
 				{relation && <span className="visually-hidden">{relation.description}</span>}
+				{languages && <span className="visually-hidden">{languages}</span>}
 				{dimensions && (
 					<span className={styles.resolution}>
             {t('image.resolution', {width: String(dimensions.width), height: String(dimensions.height)})}

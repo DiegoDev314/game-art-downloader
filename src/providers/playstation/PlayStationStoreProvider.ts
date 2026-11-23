@@ -1,23 +1,16 @@
 import type {ProviderResult} from '../../core/domain/ExtractionResult.ts';
-import {
-	extractScriptElements,
-	findDocumentTitle,
-	isJsonDataScript,
-	isJsonLdScript,
-	parseJsonScripts
-} from '../shared/html.ts';
+import {extractScriptElements, findDocumentTitle, isJsonLdScript, parseJsonScripts} from '../shared/html.ts';
 import {HtmlPageProvider, type RelatedImages} from '../shared/HtmlPageProvider.ts';
 import type {ExtractionContext} from '../../core/ports/ImageProvider.ts';
-import {ImageCollection} from '../shared/ImageCollection.ts';
 import {findJsonLdName} from '../shared/jsonLd.ts';
 import {stripTitleSuffix} from '../shared/titles.ts';
-import {collectAddOnImages} from './addOnImages.ts';
+import {collectRelatedImages} from './relatedImages.ts';
 import {PLAYSTATION_HOSTS, toPlayStationLocale} from './hosts.ts';
-import {createImageApiImage, scanImageApiArtUrls} from './imageApiCdn.ts';
-import {collectStoreMedia, storeMediaToImages} from './storeMedia.ts';
+import {OPTIONAL_LOCALE_SEGMENT, playStationLocaleOf} from './storeLocales.ts';
+import {findStoreGameImages} from './storeGameImages.ts';
 
 /** Store pages that describe a game: `/{locale}/concept/{id}` and `/{locale}/product/{id}`. */
-const GAME_PAGE_PATH = /^\/(?:[a-z]{2}-[a-z]{2}\/)?(?:concept|product)\/[^/]+/i;
+const GAME_PAGE_PATH = new RegExp(`^/${OPTIONAL_LOCALE_SEGMENT}(?:concept|product)/[^/]+`, 'i');
 
 /** Concept id of God of War Ragnarök, used by the "Try an example" action. */
 const EXAMPLE_CONCEPT_ID = '10001850';
@@ -44,16 +37,8 @@ export class PlayStationStoreProvider extends HtmlPageProvider {
 
 	protected override parse(html: string): ProviderResult {
 		const scripts = extractScriptElements(html);
-		const images = new ImageCollection();
-		images.addAll(storeMediaToImages(collectStoreMedia(parseJsonScripts(scripts.filter(isJsonDataScript)))));
-
-		if (images.size === 0) {
-			// Fallback for pages without structured media: keep every art URL, uncategorised.
-			images.addAll(scanImageApiArtUrls(html).map((url) => createImageApiImage(url, {category: 'other'})));
-		}
-
 		const title = findJsonLdName(parseJsonScripts(scripts.filter(isJsonLdScript))) ?? stripTitleSuffix(findDocumentTitle(html));
-		return {title, images: images.toArray()};
+		return {title, images: findStoreGameImages(html)};
 	}
 
 	/**
@@ -61,19 +46,16 @@ export class PlayStationStoreProvider extends HtmlPageProvider {
 	 * does not list them, a notice points to a search on PlayStation.com, whose game pages
 	 * often list add-ons that the Store attaches to another product of the game.
 	 */
-	protected override async extractRelated(html: string, url: URL, context: ExtractionContext, base: ProviderResult): Promise<RelatedImages> {
-		const search = await collectAddOnImages(parseJsonScripts(extractScriptElements(html).filter(isJsonDataScript)), url, context);
-		if (search.isListed) return {images: search.images};
-		return {
-			images: search.images,
-			notices: [{code: 'addOnsNotListed', alternativeUrl: playStationSearchUrl(url, base.title)}]
-		};
+	protected override extractRelated(html: string, url: URL, context: ExtractionContext, base: ProviderResult): Promise<RelatedImages> {
+		return collectRelatedImages(html, url, context, base, {
+			unlistedAddOnsNotice: ({title}) => ({code: 'addOnsNotListed', alternativeUrl: playStationSearchUrl(url, title)}),
+		});
 	}
 }
 
 /** Search on PlayStation.com for a game, in the locale of the Store page. */
 function playStationSearchUrl(storeUrl: URL, title: string | null): string {
-	const locale = /^\/([a-z]{2}-[a-z]{2})(?:\/|$)/i.exec(storeUrl.pathname)?.[1]?.toLowerCase() ?? 'en-us';
+	const locale = playStationLocaleOf(storeUrl) ?? 'en-us';
 	const query = title ? `?q=${encodeURIComponent(title)}` : '';
 	return `https://${PLAYSTATION_HOSTS.website[0]}/${locale}/search/${query}`;
 }
