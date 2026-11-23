@@ -6,6 +6,8 @@ export interface UserPreferences {
 	readonly remember: boolean;
 	/** Order of the images inside each section. */
 	readonly sortOrder: ImageSortOrder;
+	/** Also searches the art of the add-ons (DLC) in the stores of other languages. */
+	readonly languageAddOns: boolean;
 	/** Folds the sections of the add-ons (DLC) when results appear. */
 	readonly collapseAddOns: boolean;
 	/** Selects the art of the add-ons when results appear. */
@@ -22,6 +24,7 @@ export interface UserPreferences {
 export const DEFAULT_PREFERENCES: UserPreferences = {
 	remember: true,
 	sortOrder: 'aspectRatio',
+	languageAddOns: true,
 	collapseAddOns: false,
 	selectAddOns: false,
 	showDuplicates: false,
@@ -37,6 +40,7 @@ export const PREFERENCES_VERSION = 2;
 
 const BOOLEAN_KEYS = [
 	'remember',
+	'languageAddOns',
 	'collapseAddOns',
 	'selectAddOns',
 	'showDuplicates',

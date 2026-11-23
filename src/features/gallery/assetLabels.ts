@@ -1,6 +1,7 @@
 import {useMemo} from 'react';
 import {type ImageAsset, imageGroupOf} from '../../core/domain/ImageAsset.ts';
 import {useTranslation} from '../../i18n/useTranslation.ts';
+import {localesBadgeText} from './localeLabels.ts';
 
 /**
  * Builds a readable, unique-enough label for every asset, e.g. "Screenshot 3" or "Portrait cover".
@@ -51,7 +52,9 @@ export function useAssetLabels(assets: readonly ImageAsset[]): AssetLabels {
 		);
 		const full = new Map(
 			assets.map((asset) => {
-				const label = short.get(asset.id) ?? asset.fileStem;
+				const own = short.get(asset.id) ?? asset.fileStem;
+				// Art of another language names it, e.g. "Square cover 2 · JA-JP".
+				const label = asset.locales?.length ? t('image.addOnLabel', {addOn: own, name: localesBadgeText(asset.locales)}) : own;
 				return [asset.id, asset.addOn ? t('image.addOnLabel', {addOn: asset.addOn.name, name: label}) : label];
 			}),
 		);

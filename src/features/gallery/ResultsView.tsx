@@ -1,8 +1,7 @@
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useId, useMemo, useRef, useState} from 'react';
 import {useServices} from '../../app/useServices.ts';
-import type {ExtractionResult, PageSnapshot} from '../../core/domain/ExtractionResult.ts';
+import type {ExtractionResult, LanguageSearchRequest, PageSnapshot, RelatedProgress} from '../../core/domain/ExtractionResult.ts';
 import type {ImageAsset} from '../../core/domain/ImageAsset.ts';
-import type {RelatedProgress} from '../../core/ports/ImageProvider.ts';
 import type {DuplicateInfo} from '../../core/services/ImageAnalysisService.ts';
 import {useTranslation} from '../../i18n/useTranslation.ts';
 import {Button} from '../../shared/ui/Button.tsx';
@@ -14,10 +13,13 @@ import {ExportBar} from '../export/ExportBar.tsx';
 import {useNotifications} from '../notifications/useNotifications.ts';
 import {usePreferences} from '../preferences/preferencesContext.ts';
 import {buildShareUrl} from '../search/shareLink.ts';
+import {initialLanguagesState, type LanguagesState} from '../search/searchReducer.ts';
 import {useAssetLabels} from './assetLabels.ts';
 import {CategorySection} from './CategorySection.tsx';
 import {useDuplicateTexts} from './duplicateTexts.ts';
 import {ImagePreviewDialog} from './ImagePreviewDialog.tsx';
+import {LanguageSearchPanel} from './LanguageSearchPanel.tsx';
+import {withoutHiddenStores} from './localeLabels.ts';
 import {relationOf as findRelation} from './relations.ts';
 import {ResultsToolbar} from './ResultsToolbar.tsx';
 import styles from './ResultsView.module.css';
@@ -42,6 +44,14 @@ export interface ResultsViewProps {
 	readonly related?: RelatedProgress | null;
 	/** Stops the search for add-ons, keeping the images already found. */
 	readonly onStopRelated?: () => void;
+	/** State of the search in the stores of other languages. */
+	readonly languages?: LanguagesState;
+	/** Searches the art in the stores of other languages that the user picked. */
+	readonly onSearchLanguages?: (request: LanguageSearchRequest) => void;
+	/** Ends the search in other languages early, keeping what it found. */
+	readonly onStopLanguages?: () => void;
+	/** Shows or hides the images of stores already searched, without reading them again. */
+	readonly onSetLanguagesVisible?: (locales: readonly string[], visible: boolean) => void;
 }
 
 /**
@@ -53,14 +63,26 @@ export interface ResultsViewProps {
  * Copies of the same picture are hidden once the background analysis has found them. Each section can show its own copies again; the heading can show or hide
  * all of them at once. Copies start excluded from the ZIP.
  */
-export function ResultsView({result, related = null, onStopRelated}: ResultsViewProps) {
+export function ResultsView({
+	result,
+	related = null,
+	onStopRelated,
+	languages = initialLanguagesState,
+	onSearchLanguages,
+	onStopLanguages,
+	onSetLanguagesVisible,
+}: ResultsViewProps) {
 	const {t, intl} = useTranslation();
 	const {analysis: analysisService, clipboard} = useServices();
 	const {notify} = useNotifications();
 	const {preferences, updatePreferences} = usePreferences();
 	const isWideScreen = useMediaQuery(WIDE_SCREEN_QUERY);
 	const [isIndexOpenHere, setIsIndexOpenHere] = useState(false);
-	const analysis = useImageAnalysis(result.assets);
+	// The images of the stores the user hid are left out before the analysis: a hidden image must
+	// not hide its copies from other stores.
+	const hiddenStores = useMemo(() => new Set(languages.hidden), [languages.hidden]);
+	const visibleAssets = useMemo(() => withoutHiddenStores(result.assets, hiddenStores), [hiddenStores, result.assets]);
+	const analysis = useImageAnalysis(visibleAssets);
 	const {deduplication, inspections} = analysis;
 	const duplicates = deduplication?.duplicates ?? NO_DUPLICATES;
 
@@ -80,9 +102,9 @@ export function ResultsView({result, related = null, onStopRelated}: ResultsView
 	const assets = useMemo(
 		() =>
 			deduplication
-				? analysisService.arrange(result.assets, inspections, duplicates, (asset) => areCopiesShown(sectionKeyOf(asset)), preferences.sortOrder)
-				: result.assets,
-		[analysisService, areCopiesShown, deduplication, duplicates, inspections, preferences.sortOrder, result.assets],
+				? analysisService.arrange(visibleAssets, inspections, duplicates, (asset) => areCopiesShown(sectionKeyOf(asset)), preferences.sortOrder)
+				: visibleAssets,
+		[analysisService, areCopiesShown, deduplication, duplicates, inspections, preferences.sortOrder, visibleAssets],
 	);
 	const {short: labels, full: fullLabels} = useAssetLabels(assets);
 	const {selected, toggle, setSelected} = useSelection(result.assets, {includeAddOns: preferences.selectAddOns});
@@ -99,7 +121,7 @@ export function ResultsView({result, related = null, onStopRelated}: ResultsView
 			findRelation(asset.id, duplicates, (info, id) => describe(info, fullLabels, inspections, id)),
 		[describe, duplicates, fullLabels, inspections],
 	);
-	const findAsset = useCallback((id: string) => result.assets.find((asset) => asset.id === id), [result.assets]);
+	const findAsset = useCallback((id: string) => visibleAssets.find((asset) => asset.id === id), [visibleAssets]);
 
 	// The preview follows an image, not a position: the list changes when duplicates are hidden.
 	const [previewId, setPreviewId] = useState<string | null>(null);
@@ -109,11 +131,11 @@ export function ResultsView({result, related = null, onStopRelated}: ResultsView
 		[assets],
 	);
 
-	const sections = useMemo(() => buildSections(result.assets, assets, duplicates), [assets, duplicates, result.assets]);
+	const sections = useMemo(() => buildSections(visibleAssets, assets, duplicates), [assets, duplicates, visibleAssets]);
 	const selectedAssets = useMemo(() => assets.filter(({id}) => selected.has(id)), [assets, selected]);
 	const hiddenCount = useMemo(
-		() => result.assets.filter((asset) => duplicates.has(asset.id) && !areCopiesShown(sectionKeyOf(asset))).length,
-		[areCopiesShown, duplicates, result.assets],
+		() => visibleAssets.filter((asset) => duplicates.has(asset.id) && !areCopiesShown(sectionKeyOf(asset))).length,
+		[areCopiesShown, duplicates, visibleAssets],
 	);
 	const groupCount = (inGroup: (asset: ImageAsset) => boolean) => {
 		const members = assets.filter(inGroup);
@@ -206,6 +228,9 @@ export function ResultsView({result, related = null, onStopRelated}: ResultsView
 	};
 
 	const addOnNotice = result.notices.find(({code}) => code === 'addOnsNotListed');
+
+	const languagePanelId = useId();
+	const [isLanguagePanelOpen, setIsLanguagePanelOpen] = useState(false);
 	const showIndex = sections.length >= INDEX_MIN_SECTIONS;
 	// Wide screens dock the index beside the gallery and remember whether it is open; narrow ones
 	// show it over the page, so it starts folded and its state is not a preference.
@@ -222,7 +247,7 @@ export function ResultsView({result, related = null, onStopRelated}: ResultsView
 					{analysis.isRunning && (
 						<span role="status">{t('results.analyzing', {
 							done: analysis.inspectedCount,
-							total: result.assets.length
+							total: visibleAssets.length
 						})}</span>
 					)}
 					{duplicates.size > 0 && (
@@ -282,6 +307,20 @@ export function ResultsView({result, related = null, onStopRelated}: ResultsView
 				)}
 				{result.notices.some(({code}) => code === 'storeBlocked') && (
 					<p className={classNames(styles.notice, styles.warning)}>{t('results.storeBlocked')}</p>
+				)}
+				{result.languageSearch && onSearchLanguages && (
+					<LanguageSearchPanel
+						id={languagePanelId}
+						isOpen={isLanguagePanelOpen}
+						onOpenChange={setIsLanguagePanelOpen}
+						search={result.languageSearch}
+						state={languages}
+						progress={languages.running ? related : null}
+						canSearch={result.isComplete}
+						onSearch={onSearchLanguages}
+						onStop={onStopLanguages ?? (() => undefined)}
+						onSetVisible={(locales, visible) => withViewTransition(() => onSetLanguagesVisible?.(locales, visible))}
+					/>
 				)}
 			</header>
 

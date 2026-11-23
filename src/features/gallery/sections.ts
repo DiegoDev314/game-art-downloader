@@ -27,8 +27,10 @@ export function sectionKeyOf(asset: Pick<ImageAsset, 'category' | 'addOn'>): str
 
 /**
  * Splits the images into sections: the categories of the game in {@link IMAGE_CATEGORIES} order,
- * then one section per add-on in the order the add-ons were found. Empty sections are left out,
- * except the ones that only have hidden copies (so their copies can still be shown).
+ * then one section per add-on in the order the add-ons were found. Empty sections are left out.
+ * A section that only has hidden copies stays (so its copies can still be shown), unless all
+ * those copies come from the stores of other languages: a regional add-on whose art is the same
+ * as the one already shown is noise (the copies can still be shown with the heading toggle).
  * @param allAssets - Every image of the result, copies included.
  * @param visible - The images to show, in display order.
  * @param duplicates - Copies found by the analysis.
@@ -49,7 +51,9 @@ export function buildSections(
 		assets: visible.filter((asset) => sectionKeyOf(asset) === section.key),
 		copies: allAssets.filter((asset) => sectionKeyOf(asset) === section.key && duplicates.has(asset.id)),
 	}));
-	return sections.filter((section) => section.assets.length > 0 || section.copies.length > 0);
+	return sections.filter(
+		(section) => section.assets.length > 0 || (section.copies.length > 0 && !section.copies.every((copy) => copy.locales?.length)),
+	);
 }
 
 /** `id` of the element of a section, used by the index to jump to it. */

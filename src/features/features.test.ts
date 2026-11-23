@@ -8,7 +8,8 @@ import {buildSections} from './gallery/sections.ts';
 import {DEFAULT_PREFERENCES, parsePreferences, PREFERENCES_VERSION} from './preferences/preferences.ts';
 import {buildShareUrl, readSharedPageUrl} from './search/shareLink.ts';
 import {sortImagesByGroup} from '../core/domain/ImageAsset.ts';
-import {initialSearchState, searchReducer} from './search/searchReducer.ts';
+import {initialLanguagesState, initialSearchState, searchReducer, type SearchState} from './search/searchReducer.ts';
+import {groupStoresByRegion, localeBadgeText, localesBadgeText, storeRegionOf, withoutHiddenStores} from './gallery/localeLabels.ts';
 
 describe('selectionReducer', () => {
 	it('toggles single images without mutating the previous state', () => {
@@ -139,19 +140,21 @@ describe('progressive search', () => {
 	it('shows the partial result, tracks the add-on progress and keeps the images when stopped', () => {
 		const loading = searchReducer(initialSearchState, {type: 'started', host: 'a.com'});
 		const shown = searchReducer(loading, {type: 'partial', result: partial});
-		expect(shown).toEqual({status: 'success', result: partial, related: null});
+		expect(shown).toEqual({status: 'success', result: partial, related: null, languages: initialLanguagesState});
 		const progressing = searchReducer(shown, {type: 'progress', progress: {stage: 'addOns', done: 2, total: 5}});
 		expect(progressing).toMatchObject({related: {done: 2, total: 5}});
 		expect(searchReducer(progressing, {type: 'cancelled'})).toEqual({
 			status: 'success',
 			result: {...partial, isComplete: true},
 			related: null,
+			languages: initialLanguagesState,
 		});
 		const complete = {...partial, isComplete: true};
 		expect(searchReducer(progressing, {type: 'succeeded', result: complete})).toEqual({
 			status: 'success',
 			result: complete,
-			related: null
+			related: null,
+			languages: initialLanguagesState,
 		});
 	});
 });
@@ -197,5 +200,160 @@ describe('preferences', () => {
 			addOn: {id: 'X', name: 'X'}
 		})];
 		expect([...defaultSelection(assets, {includeAddOns: true})]).toEqual(['a', 'd']);
+	});
+});
+
+describe('search in other languages', () => {
+	const result = {
+		providerId: 'p',
+		providerName: 'P',
+		sourceUrl: 'https://a.com/',
+		title: 'Game',
+		assets: [makeAsset({id: 'own', category: 'cover'})],
+		notices: [],
+		isComplete: true,
+	};
+	const shown: SearchState = {status: 'success', result, related: null, languages: initialLanguagesState};
+	const withMore = {...result, assets: [...result.assets, makeAsset({id: 'jp', category: 'cover', locales: ['ja-jp']})]};
+
+	it('runs one search at a time, tracks its progress and adds what it found', () => {
+		const running = searchReducer(shown, {type: 'languagesStarted', locales: ['ja-jp', 'ko-kr']});
+		expect(running).toMatchObject({languages: {running: ['ja-jp', 'ko-kr'], searched: []}});
+		// A second search is ignored while the first one runs.
+		expect(searchReducer(running, {type: 'languagesStarted', locales: ['fr-fr']})).toBe(running);
+		const progressing = searchReducer(running, {type: 'progress', progress: {stage: 'languages', done: 1, total: 2}});
+		expect(progressing).toMatchObject({related: {stage: 'languages', done: 1, total: 2}});
+
+		const done = searchReducer(progressing, {type: 'languagesSucceeded', result: withMore, locales: ['ja-jp', 'ko-kr'], blocked: false, stopped: false});
+		expect(done).toEqual({
+			status: 'success',
+			result: withMore,
+			related: null,
+			languages: {searched: ['ja-jp', 'ko-kr'], running: null, blocked: false, added: 1, hidden: [], error: null},
+		});
+		// Progress outside a search is ignored.
+		expect(searchReducer(done, {type: 'progress', progress: {stage: 'languages', done: 1, total: 1}})).toBe(done);
+		// A later search adds its stores to the ones already searched.
+		const again = searchReducer(searchReducer(done, {type: 'languagesStarted', locales: ['fr-fr']}), {
+			type: 'languagesSucceeded',
+			result: withMore,
+			locales: ['fr-fr', 'ja-jp'],
+			blocked: false,
+			stopped: false,
+		});
+		expect(again).toMatchObject({languages: {searched: ['ja-jp', 'ko-kr', 'fr-fr'], added: 0}});
+	});
+
+	it('keeps the images of a refused or stopped search, but not its stores as searched', () => {
+		const running = searchReducer(shown, {type: 'languagesStarted', locales: ['ja-jp']});
+		for (const flags of [{blocked: true, stopped: false}, {blocked: false, stopped: true}]) {
+			const ended = searchReducer(running, {type: 'languagesSucceeded', result: withMore, locales: ['ja-jp'], ...flags});
+			expect(ended).toMatchObject({result: withMore, languages: {searched: [], running: null, blocked: flags.blocked, added: 1}});
+		}
+		// A new search clears the refusal of the previous one.
+		const blocked = searchReducer(running, {type: 'languagesSucceeded', result: withMore, locales: ['ja-jp'], blocked: true, stopped: false});
+		expect(searchReducer(blocked, {type: 'languagesStarted', locales: ['ja-jp']})).toMatchObject({languages: {blocked: false, added: null}});
+	});
+
+	it('records a failure, and a cancellation keeps the result', () => {
+		const running = searchReducer(shown, {type: 'languagesStarted', locales: ['ja-jp']});
+		const error = new AppError('network');
+		expect(searchReducer(running, {type: 'languagesFailed', error})).toMatchObject({result, languages: {running: null, error}});
+		expect(searchReducer(running, {type: 'cancelled'})).toEqual(shown);
+		// A finished search cannot be overwritten by a late answer.
+		expect(searchReducer(shown, {type: 'languagesSucceeded', result: withMore, locales: [], blocked: false, stopped: false})).toBe(shown);
+		expect(searchReducer(shown, {type: 'languagesFailed', error})).toBe(shown);
+	});
+
+	it('does not start while the result is still loading, and a new search resets it', () => {
+		const partial: SearchState = {...shown, result: {...result, isComplete: false}};
+		expect(searchReducer(partial, {type: 'languagesStarted', locales: ['ja-jp']})).toBe(partial);
+		const done = searchReducer(searchReducer(shown, {type: 'languagesStarted', locales: ['ja-jp']}), {
+			type: 'languagesSucceeded',
+			result: withMore,
+			locales: ['ja-jp'],
+			blocked: false,
+			stopped: false,
+		});
+		const next = searchReducer(searchReducer(done, {type: 'started', host: 'b.com'}), {type: 'succeeded', result});
+		expect(next).toMatchObject({languages: initialLanguagesState});
+	});
+});
+
+describe('store preferences and labels', () => {
+	it('remembers the DLC choice, but not the stores: each new link starts with none', () => {
+		expect(DEFAULT_PREFERENCES.languageAddOns).toBe(true);
+		expect(parsePreferences({languageAddOns: false}).languageAddOns).toBe(false);
+		// Stores saved by an older version are dropped.
+		expect(parsePreferences({languageStores: ['ja-jp']})).not.toHaveProperty('languageStores');
+	});
+
+	it('groups the stores by region in a fixed order', () => {
+		expect(storeRegionOf('en-us')).toBe('americas');
+		expect(storeRegionOf('fr-ca')).toBe('americas');
+		expect(storeRegionOf('pt-pt')).toBe('europe');
+		expect(storeRegionOf('ar-ae')).toBe('middleEast');
+		expect(storeRegionOf('zh-hant-hk')).toBe('asiaPacific');
+		expect(storeRegionOf('xx-zz')).toBe('other');
+		expect(groupStoresByRegion(['ja-jp', 'xx-zz', 'de-de', 'en-us', 'ko-kr'])).toEqual([
+			{region: 'americas', locales: ['en-us']},
+			{region: 'europe', locales: ['de-de']},
+			{region: 'asiaPacific', locales: ['ja-jp', 'ko-kr']},
+			{region: 'other', locales: ['xx-zz']},
+		]);
+		expect(groupStoresByRegion([])).toEqual([]);
+	});
+
+	it('writes short badges for store locales', () => {
+		expect(localeBadgeText('ja-jp')).toBe('JA-JP');
+		expect(localeBadgeText('zh-hant-hk')).toBe('ZH-HANT-HK');
+		// Hong Kong has a store in each script: the codes must differ.
+		expect(localeBadgeText('zh-hans-hk')).toBe('ZH-HANS-HK');
+		expect(localesBadgeText(['ja-jp'])).toBe('JA-JP');
+		expect(localesBadgeText(['ja-jp', 'ko-kr', 'zh-hant-tw'])).toBe('JA-JP +2');
+		expect(localesBadgeText([])).toBe('');
+	});
+});
+
+describe('hidden stores', () => {
+	const result = {
+		providerId: 'p',
+		providerName: 'P',
+		sourceUrl: 'https://a.com/',
+		title: 'Game',
+		assets: [makeAsset({id: 'own', category: 'cover'}), makeAsset({id: 'jp', category: 'cover', locales: ['ja-jp']})],
+		notices: [],
+		isComplete: true,
+	};
+	const shown: SearchState = {status: 'success', result, related: null, languages: {...initialLanguagesState, searched: ['ja-jp', 'ko-kr']}};
+
+	it('hides and shows stores without searching them again', () => {
+		const hidden = searchReducer(shown, {type: 'languagesVisibility', locales: ['ja-jp', 'ko-kr'], visible: false});
+		expect(hidden).toMatchObject({result, languages: {searched: ['ja-jp', 'ko-kr'], hidden: ['ja-jp', 'ko-kr'], running: null}});
+		const again = searchReducer(hidden, {type: 'languagesVisibility', locales: ['ja-jp'], visible: true});
+		expect(again).toMatchObject({languages: {hidden: ['ko-kr'], searched: ['ja-jp', 'ko-kr']}});
+		// Hiding twice changes nothing more; a new search starts with every store shown.
+		expect(searchReducer(hidden, {type: 'languagesVisibility', locales: ['ja-jp'], visible: false})).toMatchObject({languages: {hidden: ['ja-jp', 'ko-kr']}});
+		expect(searchReducer(searchReducer(hidden, {type: 'started', host: 'b.com'}), {type: 'succeeded', result})).toMatchObject({languages: {hidden: []}});
+		expect(searchReducer(initialSearchState, {type: 'languagesVisibility', locales: ['ja-jp'], visible: false})).toBe(initialSearchState);
+	});
+
+	it('keeps the hidden stores after a later search', () => {
+		const hidden = searchReducer(shown, {type: 'languagesVisibility', locales: ['ja-jp'], visible: false});
+		const running = searchReducer(hidden, {type: 'languagesStarted', locales: ['fr-fr']});
+		const done = searchReducer(running, {type: 'languagesSucceeded', result, locales: ['fr-fr'], blocked: false, stopped: false});
+		expect(done).toMatchObject({languages: {hidden: ['ja-jp'], searched: ['ja-jp', 'ko-kr', 'fr-fr']}});
+	});
+
+	it('leaves out only the images found in hidden stores alone', () => {
+		const assets = [
+			makeAsset({id: 'own'}),
+			makeAsset({id: 'jp', locales: ['ja-jp']}),
+			makeAsset({id: 'jp-kr', locales: ['ja-jp', 'ko-kr']}),
+			makeAsset({id: 'kr', locales: ['ko-kr']}),
+		];
+		expect(withoutHiddenStores(assets, new Set())).toBe(assets);
+		expect(withoutHiddenStores(assets, new Set(['ja-jp'])).map(({id}) => id)).toEqual(['own', 'jp-kr', 'kr']);
+		expect(withoutHiddenStores(assets, new Set(['ja-jp', 'ko-kr'])).map(({id}) => id)).toEqual(['own']);
 	});
 });
