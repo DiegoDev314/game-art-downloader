@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {FakeHttpClient} from '../../testing/fakes.ts';
 import storeConceptHtml from './__fixtures__/store-concept.html?raw';
+import {storeConceptUrl} from './addOnImages.ts';
 import {PlayStationStoreProvider} from './PlayStationStoreProvider.ts';
 
 const PAGE_URL = 'https://store.playstation.com/en-gb/concept/10001850';
@@ -34,9 +35,10 @@ describe('PlayStationStoreProvider', () => {
 		expect(provider.exampleUrl('es-ES')).toBe('https://store.playstation.com/es-es/concept/10001850');
 	});
 
-	it('downloads the page through the HTTP client', async () => {
+	it('downloads the page through the HTTP client, then the console art it lacks', async () => {
 		const {http} = await extractFrom(storeConceptHtml);
-		expect(http.requests).toEqual([PAGE_URL]);
+		// The page has no character or background layer: the other Stores are asked for them.
+		expect(http.requests).toEqual([PAGE_URL, ...['en-us', 'ja-jp', 'en-sg', 'ko-kr'].map((locale) => storeConceptUrl(locale, '10001850'))]);
 	});
 
 	it('reads the title from the JSON-LD data', async () => {

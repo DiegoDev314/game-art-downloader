@@ -384,8 +384,12 @@ describe('collectRelatedImages', () => {
 		expect(related.notices).toEqual([]);
 		expect(related.languageSearch?.pageLocale).toBe('ja-jp');
 		expect(related.languageSearch?.locales).toContain('ja-jp');
-		// Only the add-on page: the search in other languages waits for the user.
-		expect(http.requests).toEqual([storeProductUrl('ja-jp', JP_PACK.productId)]);
+		// The add-on page, and the concept pages of the Stores that may have the console art. No product
+		// page of another Store is read: the search in other languages waits for the user.
+		expect(http.requests).toEqual([
+			storeProductUrl('ja-jp', JP_PACK.productId),
+			...['en-us', 'en-gb', 'en-sg', 'ko-kr'].map((locale) => storeConceptUrl(locale, CONCEPT_ID)),
+		]);
 	});
 
 	it('says that the add-ons are incomplete when the Store refuses their pages', async () => {
