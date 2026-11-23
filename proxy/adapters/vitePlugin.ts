@@ -4,6 +4,7 @@ import {pipeline} from 'node:stream/promises';
 import type {ReadableStream as NodeReadableStream} from 'node:stream/web';
 import type {Plugin} from 'vite';
 import {createProxyHandler, type ProxyHandler, type ProxyHandlerOptions} from '../core/createProxyHandler.ts';
+import {createNodeFetch} from './nodeFetch.ts';
 
 /** Options of {@link corsProxyPlugin}. */
 export interface CorsProxyPluginOptions extends Omit<ProxyHandlerOptions, 'fetchImpl'> {
@@ -19,7 +20,8 @@ type NextFunction = (error?: unknown) => void;
  * It adapts Node's `IncomingMessage`/`ServerResponse` to the Fetch-based proxy handler.
  */
 export function corsProxyPlugin({path, ...handlerOptions}: CorsProxyPluginOptions): Plugin {
-	const handler = createProxyHandler(handlerOptions);
+	// Node's own client, not the global `fetch`: see `nodeFetch.ts` for why.
+	const handler = createProxyHandler({...handlerOptions, fetchImpl: createNodeFetch()});
 	const middleware = (request: IncomingMessage, response: ServerResponse, next: NextFunction): void => {
 		handleNodeRequest(handler, request, response).catch((error: unknown) => {
 			// The browser went away (e.g. it only needed the first bytes of an image): nothing to report.

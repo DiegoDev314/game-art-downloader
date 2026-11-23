@@ -21,9 +21,24 @@ export interface ProxyHandlerOptions {
 	readonly maxRedirects?: number;
 	/** Upstream timeout in milliseconds, body download included. Defaults to 60 seconds. */
 	readonly timeoutMs?: number;
-	/** `fetch` implementation, injectable for tests. Defaults to the global one. */
-	readonly fetchImpl?: typeof fetch;
+	/**
+	 * Client for the upstream requests. Defaults to the global `fetch`. Tests inject a fake; the
+	 * Vite adapter injects a Node client (see `adapters/nodeFetch.ts`).
+	 */
+	readonly fetchImpl?: UpstreamFetch;
 }
+
+/** What the proxy asks of an upstream request. The global `fetch` meets it. */
+export interface UpstreamRequestInit {
+	readonly method: string;
+	readonly headers: Headers;
+	/** Redirects are not followed: the proxy validates each hop itself. */
+	readonly redirect: 'manual';
+	readonly signal: AbortSignal;
+}
+
+/** Sends one upstream request; the response body is not decoded beyond what the server sent. */
+export type UpstreamFetch = (url: URL, init: UpstreamRequestInit) => Promise<Response>;
 
 /** A proxy request handler. */
 export type ProxyHandler = (request: Request) => Promise<Response>;
@@ -45,7 +60,10 @@ const REDIRECT_STATUSES: ReadonlySet<number> = new Set([301, 302, 303, 307, 308]
 /** Only simple ranges such as `bytes=0-131071` are forwarded. */
 const SINGLE_BYTE_RANGE = /^bytes=\d+-\d*$/;
 
-/** Response headers worth relaying. Encoding and length are dropped: `fetch` already decoded the body. */
+/**
+ * Response headers worth relaying. Encoding and length are dropped: the body is never encoded
+ * here (`fetch` decodes it; the Node client of `adapters/nodeFetch.ts` asks for no encoding).
+ */
 const RELAYED_HEADERS: readonly string[] = ['cache-control', 'etag', 'last-modified', 'expires', 'accept-ranges', 'content-range'];
 
 /** Browser-like identity: some sites reject requests that do not look like they come from a browser. */
