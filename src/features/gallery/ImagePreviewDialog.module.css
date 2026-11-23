@@ -14,17 +14,6 @@
 	background: var(--color-backdrop);
 }
 
-.dialog[open] {
-	animation: appear 160ms ease-out;
-}
-
-@keyframes appear {
-	from {
-		opacity: 0;
-		transform: scale(0.98);
-	}
-}
-
 .layout {
 	display: grid;
 	grid-template-rows: auto minmax(0, 1fr) auto;

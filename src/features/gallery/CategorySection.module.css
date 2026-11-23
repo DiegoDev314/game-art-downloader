@@ -35,11 +35,11 @@
 	padding: 0;
 }
 
-/* Soaks up the free space of the last row so its tiles keep their natural size. */
-.grid::after {
-	content: '';
-	flex: 1e4 1 0;
-}
+/*
+ * No filler after the last tile: the last row grows to the full width too, like the others. Each
+ * tile grows at most to 1.8 times its natural size (see `ImageTile.module.css`), so a short last
+ * row (one or two images) is not blown up: it stops at that size.
+ */
 
 .headerActions {
 	display: flex;
@@ -107,7 +107,7 @@
 	flex: none;
 	align-self: center;
 	color: var(--color-ink-muted);
-	transition: transform 120ms ease;
+	transition: transform var(--motion-fast) var(--ease-out);
 }
 
 .chevronCollapsed {

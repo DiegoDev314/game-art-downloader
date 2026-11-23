@@ -15,6 +15,8 @@ export interface NotificationInput {
 /** A notification on screen. */
 export interface Notification extends NotificationInput {
 	readonly id: number;
+	/** `true` while it fades out, just before it is removed. */
+	readonly isLeaving?: boolean;
 }
 
 /** API shared by `NotificationsProvider`. */

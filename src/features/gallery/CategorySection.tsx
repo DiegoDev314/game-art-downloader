@@ -4,6 +4,7 @@ import type {ImageInspection} from '../../core/domain/ImageInspection.ts';
 import type {DuplicateInfo} from '../../core/services/ImageAnalysisService.ts';
 import {useTranslation} from '../../i18n/useTranslation.ts';
 import {Button} from '../../shared/ui/Button.tsx';
+import {Collapsible} from '../../shared/ui/Collapsible.tsx';
 import {Fraction} from '../../shared/ui/Fraction.tsx';
 import {classNames} from '../../shared/ui/classNames.ts';
 import {IconChevronDown, IconOpen} from '../../shared/ui/icons.tsx';
@@ -140,7 +141,7 @@ export function CategorySection({
 					)}
 				</div>
 			</div>
-			<div id={contentId} hidden={isCollapsed}>
+			<Collapsible id={contentId} isOpen={!isCollapsed}>
 				{assets.length === 0 ? (
 					<p className={styles.empty}>{t('section.duplicates.onlyHidden')}</p>
 				) : (
@@ -161,7 +162,7 @@ export function CategorySection({
 						))}
 					</ul>
 				)}
-			</div>
+			</Collapsible>
 		</section>
 	);
 }

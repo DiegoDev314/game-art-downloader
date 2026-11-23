@@ -13,16 +13,26 @@ const DURATIONS: Readonly<Record<NotificationTone, number>> = {success: 5000, wa
 /** At most this many notifications are kept; older ones are dropped. */
 const MAX_VISIBLE = 4;
 
+/** Time a dismissed notification takes to fade out: the `--motion-base` duration of `tokens.css`. */
+const LEAVE_MS = 240;
+
 /** Keeps the list of notifications and their timers (Observer: the toaster renders them). */
 export function NotificationsProvider({children}: { readonly children: ReactNode }) {
 	const [notifications, setNotifications] = useState<readonly Notification[]>([]);
 	const nextId = useRef(1);
 	const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
 
+	// A dismissed notification first fades out (`isLeaving`), then it is removed.
 	const dismiss = useCallback((id: number) => {
 		clearTimeout(timers.current.get(id));
-		timers.current.delete(id);
-		setNotifications((current) => current.filter((notification) => notification.id !== id));
+		setNotifications((current) => current.map((notification) => (notification.id === id ? {...notification, isLeaving: true} : notification)));
+		timers.current.set(
+			id,
+			setTimeout(() => {
+				timers.current.delete(id);
+				setNotifications((current) => current.filter((notification) => notification.id !== id));
+			}, LEAVE_MS),
+		);
 	}, []);
 
 	const notify = useCallback(

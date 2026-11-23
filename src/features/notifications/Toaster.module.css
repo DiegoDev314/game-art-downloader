@@ -20,7 +20,7 @@
 	background: var(--color-surface-raised);
 	box-shadow: var(--shadow-float);
 	pointer-events: auto;
-	animation: enter 180ms ease-out;
+	animation: enter var(--motion-base) var(--ease-out);
 }
 
 .success {
@@ -80,5 +80,18 @@
 	.region {
 		right: 50%;
 		transform: translateX(50%);
+	}
+}
+
+/* A dismissed notification fades and rises out before it is removed. */
+.leaving {
+	animation: leave var(--motion-base) var(--ease-in) forwards;
+	pointer-events: none;
+}
+
+@keyframes leave {
+	to {
+		opacity: 0;
+		transform: translateY(-6px) scale(0.98);
 	}
 }

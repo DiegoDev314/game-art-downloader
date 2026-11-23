@@ -27,6 +27,7 @@ import {useCopyLink} from './useCopyLink.ts';
 import {useImageAnalysis} from './useImageAnalysis.ts';
 import {useSingleDownload} from './useSingleDownload.ts';
 import {useMediaQuery} from '../../shared/ui/useMediaQuery.ts';
+import {withViewTransition} from '../../shared/ui/viewTransition.ts';
 
 const NO_DUPLICATES: ReadonlyMap<string, DuplicateInfo> = new Map();
 const NO_OVERRIDES: ReadonlyMap<string, boolean> = new Map();
@@ -143,13 +144,15 @@ export function ResultsView({result, related = null, onStopRelated}: ResultsView
 		[singleDownload, fullLabels],
 	);
 	const onToggleCopies = useCallback(
-		(sectionKey: string) => setCopiesOverrides((current) => new Map(current).set(sectionKey, !areCopiesShown(sectionKey))),
+		(sectionKey: string) =>
+			withViewTransition(() => setCopiesOverrides((current) => new Map(current).set(sectionKey, !areCopiesShown(sectionKey)))),
 		[areCopiesShown],
 	);
-	const setAllCopiesShown = (shown: boolean) => {
-		setCopiesShownByDefault(shown);
-		setCopiesOverrides(NO_OVERRIDES);
-	};
+	const setAllCopiesShown = (shown: boolean) =>
+		withViewTransition(() => {
+			setCopiesShownByDefault(shown);
+			setCopiesOverrides(NO_OVERRIDES);
+		});
 	const onToggleCollapsed = useCallback(
 		(sectionKey: string) => {
 			const section = sections.find(({key}) => key === sectionKey);
@@ -280,7 +283,7 @@ export function ResultsView({result, related = null, onStopRelated}: ResultsView
 
 			<ResultsToolbar
 				sortOrder={preferences.sortOrder}
-				onSortOrderChange={(sortOrder) => updatePreferences({sortOrder})}
+				onSortOrderChange={(sortOrder) => withViewTransition(() => updatePreferences({sortOrder}))}
 				game={groupCount((asset) => !asset.addOn)}
 				addOns={addOnSections.length > 0 ? groupCount((asset) => Boolean(asset.addOn)) : null}
 				onSelectGroup={(group, value) => setSelected(assets.filter((asset) => Boolean(asset.addOn) === (group === 'addOns')).map(({id}) => id), value)}
