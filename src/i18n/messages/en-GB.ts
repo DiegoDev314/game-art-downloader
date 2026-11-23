@@ -167,6 +167,8 @@ const enGB = {
 	'languages.failed': 'The search in other stores failed. {reason}',
 	'languages.found': '{count, plural, =0 {No new art found in those stores.} one {# new image found.} other {# new images found.}}',
 	'results.storeBlocked': 'PlayStation stopped answering while the DLC were loading, so some DLC may be missing. Try again later.',
+	'results.missingTypes': 'Not found on this page: {types}. Other regions or languages may have them.',
+	'results.missingTypesSearch': 'Search other regions',
 	'results.addOnsSearching': 'Looking for DLC…',
 	'results.addOnsStop': 'Stop',
 	'results.addOnsNotListed': 'This Store page does not list DLC. If the game has DLC, its PlayStation.com page may list them.',

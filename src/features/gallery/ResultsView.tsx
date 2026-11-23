@@ -18,6 +18,7 @@ import {useAssetLabels} from './assetLabels.ts';
 import {CategorySection} from './CategorySection.tsx';
 import {useDuplicateTexts} from './duplicateTexts.ts';
 import {ImagePreviewDialog} from './ImagePreviewDialog.tsx';
+import {missingImageTypes} from './imageTypes.ts';
 import {LanguageSearchPanel} from './LanguageSearchPanel.tsx';
 import {withoutHiddenStores} from './localeLabels.ts';
 import {relationOf as findRelation} from './relations.ts';
@@ -229,8 +230,15 @@ export function ResultsView({
 
 	const addOnNotice = result.notices.find(({code}) => code === 'addOnsNotListed');
 
+	// Kinds of game art that this page lacks: other regional stores often have them.
+	const missingTypes = useMemo(() => missingImageTypes(visibleAssets), [visibleAssets]);
+	const showMissingTypes = Boolean(result.languageSearch && onSearchLanguages) && result.isComplete && !languages.running && missingTypes.length > 0;
 	const languagePanelId = useId();
 	const [isLanguagePanelOpen, setIsLanguagePanelOpen] = useState(false);
+	const openLanguagePanel = () => {
+		setIsLanguagePanelOpen(true);
+		requestAnimationFrame(() => document.getElementById(languagePanelId)?.scrollIntoView({behavior: 'smooth', block: 'start'}));
+	};
 	const showIndex = sections.length >= INDEX_MIN_SECTIONS;
 	// Wide screens dock the index beside the gallery and remember whether it is open; narrow ones
 	// show it over the page, so it starts folded and its state is not a preference.
@@ -307,6 +315,23 @@ export function ResultsView({
 				)}
 				{result.notices.some(({code}) => code === 'storeBlocked') && (
 					<p className={classNames(styles.notice, styles.warning)}>{t('results.storeBlocked')}</p>
+				)}
+				{showMissingTypes && (
+					<div className={classNames(styles.notice, styles.missing)}>
+						<p>
+							{t('results.missingTypes', {
+								types: intl.formatList(
+									missingTypes.map(({category, variant}) => (variant ? t(`variant.${variant}`) : t(`category.${category}`))),
+									{type: 'conjunction'},
+								),
+							})}
+						</p>
+						{!isLanguagePanelOpen && (
+							<Button size="sm" onClick={openLanguagePanel}>
+								{t('results.missingTypesSearch')}
+							</Button>
+						)}
+					</div>
 				)}
 				{result.languageSearch && onSearchLanguages && (
 					<LanguageSearchPanel

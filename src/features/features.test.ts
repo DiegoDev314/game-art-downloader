@@ -8,6 +8,7 @@ import {buildSections} from './gallery/sections.ts';
 import {DEFAULT_PREFERENCES, parsePreferences, PREFERENCES_VERSION} from './preferences/preferences.ts';
 import {buildShareUrl, readSharedPageUrl} from './search/shareLink.ts';
 import {sortImagesByGroup} from '../core/domain/ImageAsset.ts';
+import {EXPECTED_IMAGE_TYPES, missingImageTypes} from './gallery/imageTypes.ts';
 import {initialLanguagesState, initialSearchState, searchReducer, type SearchState} from './search/searchReducer.ts';
 import {groupStoresByRegion, localeBadgeText, localesBadgeText, storeRegionOf, withoutHiddenStores} from './gallery/localeLabels.ts';
 
@@ -355,5 +356,29 @@ describe('hidden stores', () => {
 		expect(withoutHiddenStores(assets, new Set())).toBe(assets);
 		expect(withoutHiddenStores(assets, new Set(['ja-jp'])).map(({id}) => id)).toEqual(['own', 'jp-kr', 'kr']);
 		expect(withoutHiddenStores(assets, new Set(['ja-jp', 'ko-kr'])).map(({id}) => id)).toEqual(['own']);
+	});
+});
+
+describe('missing kinds of art', () => {
+	it('lists the expected kinds of game art that a result lacks, in a fixed order', () => {
+		const assets = [
+			makeAsset({id: 'square', category: 'cover', variant: 'square'}),
+			makeAsset({id: 'shot', category: 'screenshot'}),
+			makeAsset({id: 'jp-logo', category: 'logo', locales: ['ja-jp']}),
+			// The art of an add-on does not count for the game.
+			makeAsset({id: 'dlc-character', category: 'artwork', variant: 'character', addOn: {id: 'dlc:X', name: 'X'}}),
+		];
+		expect(missingImageTypes(assets)).toEqual([
+			{category: 'cover', variant: 'portrait'},
+			{category: 'cover', variant: 'wide'},
+			{category: 'artwork', variant: 'backgroundLayer'},
+			{category: 'artwork', variant: 'character'},
+		]);
+	});
+
+	it('lists nothing when every expected kind is there, and everything for an empty result', () => {
+		const complete = EXPECTED_IMAGE_TYPES.map((type, index) => makeAsset({id: String(index), ...type}));
+		expect(missingImageTypes(complete)).toEqual([]);
+		expect(missingImageTypes([])).toEqual(EXPECTED_IMAGE_TYPES);
 	});
 });

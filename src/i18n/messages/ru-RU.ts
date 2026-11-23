@@ -170,6 +170,8 @@ const ruRU: Messages = {
 	'languages.failed': 'Поиск в других магазинах не удался. {reason}',
 	'languages.found': '{count, plural, =0 {В этих магазинах нового оформления нет.} one {Найдено # новое изображение.} few {Найдено # новых изображения.} many {Найдено # новых изображений.} other {Найдено # нового изображения.}}',
 	'results.storeBlocked': 'PlayStation перестала отвечать во время загрузки DLC, поэтому некоторых DLC может не хватать. Повторите попытку позже.',
+	'results.missingTypes': 'Не найдено на этой странице: {types}. Возможно, это есть в других регионах или на других языках.',
+	'results.missingTypesSearch': 'Искать в других регионах',
 	'results.addOnsSearching': 'Поиск DLC…',
 	'results.addOnsStop': 'Остановить',
 	'results.addOnsNotListed': 'На этой странице Store нет списка DLC. Если у игры есть DLC, их может показать её страница на PlayStation.com.',

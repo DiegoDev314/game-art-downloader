@@ -162,6 +162,8 @@ const jaJP: Messages = {
 	'languages.failed': '他のストアでの検索に失敗しました。{reason}',
 	'languages.found': '{count, plural, =0 {これらのストアに新しいアートはありませんでした。} other {新しい画像が#件見つかりました。}}',
 	'results.storeBlocked': 'DLCの読み込み中にPlayStationが応答しなくなったため、一部のDLCが欠けている可能性があります。後でもう一度お試しください。',
+	'results.missingTypes': 'このページには見つかりません：{types}。他の地域や言語のストアにあるかもしれません。',
+	'results.missingTypesSearch': '他の地域で探す',
 	'results.addOnsSearching': 'DLCを検索中…',
 	'results.addOnsStop': '停止',
 	'results.addOnsNotListed': 'このストアページにはDLCが掲載されていません。DLCがある場合、PlayStation.comのゲームページに掲載されている可能性があります。',

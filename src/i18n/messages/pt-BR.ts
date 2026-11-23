@@ -164,6 +164,8 @@ const ptBR: Messages = {
 	'languages.failed': 'A busca em outras lojas falhou. {reason}',
 	'languages.found': '{count, plural, =0 {Nenhuma arte nova nessas lojas.} one {# imagem nova encontrada.} other {# imagens novas encontradas.}}',
 	'results.storeBlocked': 'A PlayStation parou de responder enquanto os DLC carregavam, então podem faltar alguns. Tente mais tarde.',
+	'results.missingTypes': 'Não encontrado nesta página: {types}. Outras regiões ou idiomas podem ter.',
+	'results.missingTypesSearch': 'Buscar em outras regiões',
 	'results.addOnsSearching': 'Procurando DLC…',
 	'results.addOnsStop': 'Parar',
 	'results.addOnsNotListed': 'Esta página da Store não lista DLC. Se o jogo tiver DLC, a página dele na PlayStation.com pode listá-los.',
