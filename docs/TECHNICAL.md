@@ -184,9 +184,15 @@ available during the analysis. This sequence occurs:
    6 images at the same time.
 2. The inspector reads the first bytes of the original file (HTTP `Range` request, maximum
    128 KiB). `readImageDimensions` finds the width and the height in the file header (PNG,
-   JPEG, GIF or WebP). Then the inspector cancels the download.
-3. The inspector draws the preview image on a canvas at 17 × 16 pixels. `differenceHash`
-   makes a 256-bit perceptual fingerprint (dHash) from these pixels.
+   JPEG, GIF or WebP). `fileIdentity` makes the identity of the file from its size (from
+   `Content-Range`) and a SHA-256 hash of its first 64 KiB. Then the inspector cancels the
+   download.
+3. The inspector downloads the preview image one time and draws it on a canvas two times:
+   - At 17 × 16 pixels. `differenceHash` makes a 256-bit perceptual fingerprint (dHash) from
+     these pixels.
+   - At 128 × 128 pixels (the picture is stretched to a square). `encodeDetail` keeps these
+     pixels in 16 grey levels: the detail thumbnail (8 KiB, base64). It confirms that two images
+     with near fingerprints are copies (see [9.3](#93-gallery)).
 4. The gallery shows the resolution of each image when it is available.
 5. When all the images are inspected, `ImageAnalysisService.deduplicate` finds the copies of
    the same picture (see [9.3](#93-gallery)).
@@ -195,7 +201,10 @@ available during the analysis. This sequence occurs:
 
 **Cache:** `CachingImageInspector` (a decorator) answers from `IndexedDbInspectionCache` first.
 The key is the URL of the original and the URL of the preview. The cache keeps complete
-inspections only, for a maximum of 30 days. Thus, a second search of the same game, or of
+inspections only (size, fingerprint and detail thumbnail), for a maximum of 30 days. The key
+also contains the version of the inspection (`INSPECTION_VERSION`), so the entries of an older
+version are not used again: an inspection made in a different way is not compared with a new
+one. Thus, a second search of the same game, or of
 the same art from another link, does not download the images again.
 
 The preview image goes through the proxy. A canvas cannot read the pixels of an image from a
@@ -243,7 +252,7 @@ The linter makes sure that there are no import cycles (`import/no-cycle`).
 | `ArchiveWriter`         | `FflateArchiveWriter`                                    | Makes the ZIP file in memory.                         |
 | `FileSaver`             | `AnchorFileSaver`                                        | Starts a browser download.                            |
 | `TextClipboard`         | `NavigatorClipboard`                                     | Copies the image URL to the clipboard.                |
-| `ImageInspector`        | `CanvasImageInspector`                                   | Reads the resolution and the fingerprint of an image. |
+| `ImageInspector`        | `CanvasImageInspector`                                   | Reads the resolution, the file identity, the fingerprint and the detail thumbnail of an image. |
 | `InspectionCache`       | `IndexedDbInspectionCache`                               | Keeps inspections between searches and visits.        |
 | `FileNamingStrategy`    | `CategoryFolderNamingStrategy`                           | Gives names to files and folders.                     |
 
@@ -319,6 +328,10 @@ contain text for the user.
 | `unknown`         | An unexpected error occurred.                                             |
 
 `AppError.from` changes any other error into an `AppError`.
+
+An `httpStatus` error with the status 403 or 429 is a refusal of the site (`isBlockedError`). The
+interface shows the message `error.blocked` for it, because the user must wait: a different URL
+does not help.
 
 ---
 
@@ -467,15 +480,25 @@ function `collectAddOnImages` (`src/providers/playstation/addOnImages.ts`) uses 
    lists a maximum of 48 add-ons.
 2. If the page has no list (for example a concept page), it reads `Concept.defaultProduct`. Then
    it downloads the Store page of that product and reads the list there.
-3. It downloads the Store page of each add-on. It downloads a maximum of 6 pages at the same
-   time. It keeps only the media of `Product:<add-on id>`, because these pages also contain the
+3. It downloads the Store page of each add-on, at the pace of [6.10](#610-pace-of-the-store-requests).
+   It keeps only the media of `Product:<add-on id>`, because these pages also contain the
    art of the game.
 4. If the page of an add-on cannot be read, it uses the square cover (`boxArt`) of the list.
 
-Each image of an add-on has the field `addOn` (`AddOnReference`): the product id, the name and
-the kind of add-on in the language of the page (for example "Costume"). A failure in this
-procedure does not stop the search: the result then contains fewer images. Only a
-cancellation stops it.
+Each image of an add-on has the field `addOn` (`AddOnReference`): the group key, the name and
+the kind of add-on in the language of the page (for example "Costume"). The group key is the
+last part of the product id, for example `dlc:ADDCONTENT100012` for
+`JP0005-PPSA07651_00-ADDCONTENT100012` (`addOnGroupKey`). Each region sells the same add-on as a
+different product (`EP…`, `UP…`, `JP…`), but this part does not change. Thus, the art of one
+add-on from different stores goes into one section.
+
+A failure in this procedure does not stop the search: the result then contains fewer images.
+If the Store refuses a request (HTTP 403 or 429), the procedure stops, and the result has the
+notice `storeBlocked`. Only a cancellation stops the search completely.
+
+`Concept.defaultProduct` is a pointer (`{"__ref": "Product:<id>"}`). The product that it points
+to is often in a different JSON script of the page, so `findDefaultProductId` reads the id from
+the pointer.
 
 The URL of each Store page uses the locale of the URL of the user (for example `ja-jp`). If the
 URL has no locale, the provider uses `en-us`.
@@ -514,6 +537,113 @@ month.
 > closest capture, which can be from a different time. A page that the archive does not have
 > gives fewer images or no images.
 
+The search in other languages ([6.9](#69-art-in-other-languages)) is not available for a
+snapshot.
+
+### 6.9 Art in other languages
+
+Each regional Store sells the same game, often with different art: a translated logo, a
+localised cover or a different edition. For example, Gravity Rush is "Gravity Daze" in Japan.
+All the regional Stores use the same concept id, so the application can find the same game in
+each Store.
+
+The search is opt-in. The user selects the Stores after the result shows
+([9.12](#912-search-in-other-languages)), because each Store adds requests and the Store blocks
+an address that sends too many requests.
+
+`collectRelatedImages` (`src/providers/playstation/relatedImages.ts`) finds the concept id of the
+page (`findConceptId`) and adds a `LanguageSearch` to the result. `findConceptId` uses, in this
+order: the concept id of the URL, the root query `conceptRetrieve(…)` of a PlayStation.com page,
+the concept of the product of the URL, and the concept that the page mentions most. The
+`LanguageSearch` is `RegionalLanguageSearch` (`regionalImages.ts`). It contains:
+
+- `pageLocale`: the locale of the page. Its images are already in the result.
+- `locales`: the Stores of the regions (`REGIONAL_STORE_LOCALES`, 23 Stores). The list contains
+  `pageLocale` when the page is one of them: the panel shows it as checked, and `search` never
+  reads it again. Chinese has four Stores: traditional (`zh-hant-hk`, `zh-hant-tw`) and
+  simplified (`zh-hans-hk`, `zh-hans-cn`). The Store of mainland China sells fewer games: for
+  the other games, it answers with an error page without images.
+- `search(request, context)`: reads the Stores of `request.locales`.
+
+`search` uses this procedure:
+
+1. It reads the concept page of each Store: `store.playstation.com/<locale>/concept/<id>`. The
+   page gives the art of the game in that language and the main product of the Store.
+2. If `includeAddOns` is set, it reads the page of the main product of each Store. The page
+   gives the add-ons of the region. The add-ons join the known add-ons by their group key
+   ([6.7](#67-add-ons-dlc)). An add-on that only one region sells gets a new section.
+3. It reads the page of a regional add-on only if its square cover is new. The add-on art is
+   frequently the same in all the regions, so this step prevents hundreds of identical pages.
+   A cover that the search saw for one add-on is not read again for a different add-on.
+
+Each image has the field `locales`: the Stores where the search found it. The object keeps the
+add-ons and the covers that it saw, so a second search with more Stores reads only new pages.
+
+`ImageExtractionService.searchOtherLanguages(result, request, options)` runs the search and adds
+the images to the result:
+
+- An image that the result already has is not added again. If two Stores have the same image,
+  its `locales` contains the two Stores. An image of the page itself never gets `locales`.
+- The images of the result keep their file names. The new images get names with the locale,
+  for example `cover-square-ja-jp-01` ([7](#7-file-names)).
+- `options.signal` cancels the search: the result does not change.
+- `options.stopSignal` stops the search early: the result gets the images found before the stop.
+
+If the Store refuses a request (HTTP 403 or 429), the search stops immediately. The result gets
+the images found before the refusal, and `blocked` is `true`. The interface tells the user to try
+again later.
+
+The analysis ([3.5](#35-analyse-the-images)) then finds the copies. An image of another language
+that is a copy of an image of the page is hidden, like all the copies.
+
+### 6.10 Pace of the Store requests
+
+The Store blocks an address that sends many requests in a short time (HTTP 403 "Access Denied"
+for some hours). `mapStorePages` (`src/providers/playstation/storeRequests.ts`) reads each batch
+of Store pages at a pace that agrees with the size of the batch:
+
+| Pages in the batch | Pages at the same time | Pause before each request |
+|--------------------|------------------------|---------------------------|
+| 1 to 12            | 6                      | 0 ms                      |
+| 13 to 40           | 3                      | 100 ms                    |
+| More than 40       | 2                      | 250 ms                    |
+
+`StoreBlockGuard` monitors all the requests of one search. When one request gets HTTP 403 or 429
+(`isBlockedError`), the guard cancels the requests in progress, and no new request starts. The
+batch waits until each request in progress stops, so no response that arrived before the refusal
+is lost. The guard also applies the stop of the user (`stopSignal`).
+
+### 6.11 Console art (character and background layers)
+
+The PS5 shows each game with layered art: a background and the characters, without text, as
+separate images. The Store publishes them with the roles `BACKGROUND_LAYER_ART` and
+`HERO_CHARACTER` (variants `backgroundLayer` and `character`). But PlayStation does not publish
+them in every regional Store, and the product id does not tell which Stores have them:
+
+| Game           | United States | United Kingdom | Japan | Singapore | Korea |
+|----------------|---------------|----------------|-------|-----------|-------|
+| Dark Souls III | No            | No             | No    | Yes       | Yes   |
+| Sekiro         | No            | No             | Yes   | No        | Yes   |
+| Elden Ring     | No            | Yes            | Yes   | Yes       | Yes   |
+| Bloodborne     | Yes           | Yes            | Yes   | Yes       | Yes   |
+
+(Measured in 2026. For Sekiro, Singapore and Korea sell the same product, but only Korea
+publishes the layers.)
+
+`collectConsoleArt` (`src/providers/playstation/consoleArt.ts`) completes them:
+
+1. If the images of the page already contain both layers, nothing is read.
+2. Else it reads the concept page of each Store of `CONSOLE_ART_STORES` (`en-us`, `en-gb`,
+   `ja-jp`, `en-sg`, `ko-kr`), but not the Store of the page: a maximum of 5 pages, at the same
+   time, at the pace of [6.10](#610-pace-of-the-store-requests).
+3. It keeps only the images of the missing layers, without duplicates, in the order of the
+   Stores. The layers have no text, so they are art of the game whatever Store they come from:
+   they have no `locales` and no language badge.
+
+`collectRelatedImages` runs it after the add-ons, when the page names its concept. It does not
+run for a Wayback Machine snapshot (`ExtractionContext.isArchive`). If a Store refuses the
+requests, the result has the notice `storeBlocked`.
+
 ---
 
 ## 7. File names
@@ -523,6 +653,7 @@ month.
 | Item               | Format                                      | Example                               |
 |--------------------|---------------------------------------------|---------------------------------------|
 | File stem          | `<category>[-<variant>]-<number>`           | `cover-portrait-01`                   |
+| Other language     | `<category>[-<variant>]-<locale>-<number>`  | `cover-square-ja-jp-01`               |
 | Path in the ZIP    | `<folder>/<file stem>.<extension>`          | `screenshots/screenshot-03.jpg`       |
 | Add-on in the ZIP  | `dlc/<add-on name>/<file stem>.<extension>` | `dlc/Episode Aigis/cover-wide-01.png` |
 | One image          | `<title> - <file stem>.<extension>`         | `God of War - logo-01.png`            |
@@ -582,6 +713,16 @@ the same handler operates in Node.js and in Cloudflare Workers.
 |--------------------------------------|------------------------------------------------------------------------------------------------|
 | `proxy/adapters/vitePlugin.ts`       | Development and preview servers. It changes the Node.js request and response to Fetch objects. |
 | `proxy/adapters/cloudflareWorker.ts` | Static hosting, for example GitHub Pages.                                                      |
+| `proxy/adapters/nodeFetch.ts`        | Upstream client of the Vite adapter, on `node:https` (HTTP/1.1).                               |
+
+The Vite adapter does not use the global `fetch` of Node.js for the upstream requests. In
+Node.js 26, this `fetch` (undici) uses HTTP/2 with the PlayStation servers. When a server
+closes a connection while a cancelled stream is open (for example after a `Range` request),
+undici emits an `error` event that has no listener (`UND_ERR_SOCKET: other side closed`), and
+Node.js stops the development server. `createNodeFetch` uses HTTP/1.1 only: each failure goes to
+its own request or response body. It does not follow redirects and it sends
+`accept-encoding: identity`, so the body is relayed as the server sends it. The Cloudflare
+Worker keeps the `fetch` of the platform.
 
 ### 8.3 Validation of the target URL
 
@@ -608,6 +749,7 @@ The proxy sends only these headers to PlayStation:
 - `accept-language`: the value from the browser, if there is one.
 - `range`: the value from the browser, only if it is one simple byte range (for example
   `bytes=0-131071`).
+- `accept-encoding: identity`: development and preview servers only (see [8.2](#82-adapters)).
 
 The proxy does not send cookies or authentication headers.
 
@@ -680,11 +822,22 @@ stateDiagram-v2
     error --> loading: started
 ```
 
+In the state `success`, the field `languages` (`LanguagesState`) contains the search in other
+languages: the Stores already searched (`searched`), the Stores of the search in progress
+(`running`), `blocked`, the number of images added (`added`), the Stores whose images the user
+hid (`hidden`) and an unexpected error. The events are `languagesStarted`, `languagesSucceeded`,
+`languagesFailed` and `languagesVisibility`. Only one search runs at a
+time, and only after the result is complete. After a refusal or a stop, the Stores are not
+marked as searched, so the user can search them again.
+
 ### 9.3 Gallery
 
 - The gallery shows one section for each category.
 - Each image shows with its real aspect ratio. The CSS variable `--ratio` controls the width
   of each image in the row. Thus, all the images in a row have the same height.
+- The last row of a section also fills the width. Each image can grow to a maximum of 1.8 times
+  its natural size (the row height `--row-height` multiplied by its ratio). Thus, a last row with
+  only one or two images stops at that size and does not become very large.
 - The user can select or clear the selection of all the images in a category.
 - Each image has these actions: select, show a large preview and download.
 - The preview dialog uses the HTML `<dialog>` element. The user can go to the previous or
@@ -705,9 +858,33 @@ stateDiagram-v2
 **Duplicate images:** a store can publish the same picture more than one time, with different
 URLs, formats or resolutions. Two images are copies of the same picture when:
 
-- Their fingerprints have a maximum difference of 12 bits (of 256). Copies have a difference
-  of 0 to 3 bits. Different pictures of the same series have a difference of 25 bits or more.
-- Their aspect ratios have a maximum difference of 2 %. Thus, a crop is not a copy.
+- They are the same file (`contentHash`): the same size in bytes and the same first 64 KiB.
+  The Store often publishes one file under several URLs and roles (for example a wide cover
+  and an edition cover). Then the other conditions are not examined.
+- Or all these conditions are true:
+  - Their fingerprints have a maximum difference of 12 bits (of 256). Copies have a difference
+    of 0 to 3 bits. Different pictures of the same series have a difference of 25 bits or more.
+  - Their aspect ratios have a maximum difference of 2 %. Thus, a crop is not a copy.
+  - Their detail thumbnails do not show a changed area. The fingerprint sees the picture as a
+    16 × 16 grid, so the regional versions of a cover (a translated logo or subtitle) get a
+    difference of 1 to 11 bits, the same as copies. `changedPixels` (`src/core/utils/detail.ts`)
+    compares the two 128 × 128 thumbnails in 16 grey levels. A pixel is changed when its level
+    differs by 2 or more and by half of the local contrast or more (the range of levels in the
+    3 × 3 area around it). If an area of 8 × 8 pixels contains 7 changed pixels or more
+    (`DETAIL_MIN_CHANGED_PIXELS`), the images are different pictures. If one of the images has
+    no thumbnail, the fingerprint decides alone.
+
+Why the file identity and the local contrast: the image CDN does not always scale a preview in
+the same way. The same file can get previews with a different sharpness at different times.
+That changes the contrast of every edge a little (up to 24 changed pixels without the local
+contrast, up to 8 with it). A changed text puts a stroke where the other picture has
+background, so its difference is near the full local contrast.
+
+Measured on real Store art (local contrast applied): copies exported as different files give 0
+to 7 changed pixels; translated subtitles give 7 (Chinese and Japanese) to more than 30. The
+limit 7 shows a picture as different when the result is not clear, so that a regional version
+is never hidden by error. Thus, some copies that are different files, for example two exports
+of one cover for two regions, can show as different pictures.
 
 In each group of copies, the application keeps the image with the most pixels. If the
 images have the same size, it keeps the first image in the display order. The gallery hides
@@ -837,6 +1014,11 @@ The preferences dialog opens from the button in the header. Each change applies 
 | Add sources.txt         | On            | The same option as in the export bar.                                    |
 | Remember my preferences | On            | Saves the preferences in this browser.                                   |
 
+The panel of other languages ([9.12](#912-search-in-other-languages)) also keeps one value in
+the preferences, without a control in the dialog: the "Include DLC" checkbox (`languageAddOns`,
+on by default). The Stores are not kept: each new link starts with no Store selected. A value
+`languageStores` saved by an older version is ignored.
+
 The application keeps the preferences in `localStorage` with the key
 `game-art-downloader.preferences`. `parsePreferences` replaces each missing or incorrect value
 with its default. The stored value has a version (`PREFERENCES_VERSION`). Version 2 changed
@@ -866,7 +1048,86 @@ The images of the game show before the images of the add-ons:
 The stop button keeps the images that the application found before the stop.
 
 If a Store page does not list add-ons, the result shows a notice (`addOnsNotListed`) with a
-link to a search on PlayStation.com.
+link to a search on PlayStation.com. If the Store refuses the requests while the add-ons load,
+the result shows the notice `storeBlocked`.
+
+When a list of images changes, the copies and the sizes found before stay in use until the new
+analysis ends (`useImageAnalysis`). Thus, the hidden copies do not show again for some seconds.
+
+### 9.12 Search in other languages
+
+**Missing kinds of art.** Most game pages publish a square, a portrait and a wide cover,
+screenshots, logos, and the character and background layers of the PS5. When the art of the
+game (add-ons excluded) has none of one of these kinds (`missingImageTypes`, list
+`EXPECTED_IMAGE_TYPES` in `src/features/gallery/imageTypes.ts`), a notice above the panel names
+the missing kinds and suggests the stores of other regions or languages. Its button "Search
+other regions" unfolds the panel and scrolls to it. The notice shows only for a complete result
+that can be searched in other languages, and not during a search. It follows the images shown:
+images of hidden Stores do not count. Rarer kinds (4:3 cover, edition cover, the PS4
+background) are left out, so the notice does not show for most games.
+
+If the result has a `LanguageSearch`, the panel "Art in other languages" (`LanguageSearchPanel`)
+shows below the heading. The panel is folded at the start. The button "Pick stores" unfolds it.
+
+1. The Stores are in groups by region: Americas, Europe, Middle East, Asia and Pacific
+   (`groupStoresByRegion`). Each Store shows its name in the interface language
+   (`Intl.DisplayNames`) and its code, for example "JA-JP".
+2. The checkbox of a region selects or clears all its Stores. It shows a dash if only some
+   Stores are selected.
+3. Each checkbox means "show the art of this Store":
+   - The Store of the page is always checked and cannot be changed. A check mark and the
+     tooltip "Store of the link" identify it.
+   - A Store already searched has a check mark. Clear its checkbox to hide its images, and
+     select it again to show them. Nothing is downloaded again: the images stay in the result
+     (`languagesVisibility`). An image found in several Stores is hidden only when all its
+     Stores are hidden (`withoutHiddenStores`). The hidden images are removed before the
+     analysis of copies, so a hidden image never hides its copies from other Stores.
+   - Any other Store is selected for the next search. A new link starts with none selected.
+4. "Include DLC" also searches the add-ons.
+5. The button "Search N stores" starts the search. During the search, the panel shows the
+   progress and the button "Stop and keep what was found".
+
+When the search ends, the panel shows the number of new images, a warning if the Store refused
+the requests, or the error. The new images go into the sections of their category or add-on.
+Each one has a badge with its Store, for example "JA-JP" or "ZH-HANT-HK +1". The code keeps the
+script, because Hong Kong has a Store in each script. When an image comes from more than one
+Store, the badge unfolds on hover, or when the image has the keyboard focus: the other Stores
+show below the first one, one on each line (see [9.13](#913-motion)). The full names of the Stores are in the tooltip and in the text
+for screen readers. The new images of the game are
+selected. The new images of the add-ons follow the preference "Select the DLC images". Copies
+are hidden and not selected, like all the copies.
+
+### 9.13 Motion
+
+All the animations use the motion tokens of `src/styles/tokens.css`:
+
+| Token           | Value                               | Use                                         |
+|-----------------|-------------------------------------|---------------------------------------------|
+| `--motion-fast` | 140 ms                              | Hover, press and small colour changes.      |
+| `--motion-base` | 240 ms                              | Things that appear, fold or unfold.         |
+| `--motion-slow` | 360 ms                              | Larger surfaces.                            |
+| `--ease-out`    | `cubic-bezier(0.22, 1, 0.36, 1)`    | Things that enter or grow (soft landing).   |
+| `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)`    | Things that change from one state to another. |
+| `--ease-in`     | `cubic-bezier(0.55, 0, 1, 0.45)`    | Things that leave.                          |
+
+Where possible, the animations change `transform` and `opacity` only, because these
+properties do not recompute the layout. For example, the progress bar scales its fill.
+
+| Element                            | Animation                                                                                     |
+|------------------------------------|-----------------------------------------------------------------------------------------------|
+| Gallery sections, store panel      | `Collapsible` animates the height and the opacity (Web Animations API). The content is clipped only during the animation. A new click starts from the current height. |
+| Images                             | Each image fades in when it has loaded. The veil of an excluded image fades in and out.       |
+| Language badge                     | The list of Stores unfolds below the first Store: the grid tracks go from `0fr` to `1fr`, so the badge grows in height and width at the same time. |
+| Dialogs                            | They fade and rise when they open and fade when they close (`@starting-style`, `allow-discrete`). |
+| Notifications                      | They enter from above. When dismissed, they fade out (`isLeaving`) before they are removed.   |
+| Section index                      | The index and its round icon enter with a fade and a short slide from the right edge.         |
+| Buttons                            | A short press feedback (scale 0.97).                                                          |
+| Copies shown or hidden, order, Stores hidden | `withViewTransition` cross-fades the old page into the new one (View Transitions API).       |
+
+If the user asks for reduced motion (`prefers-reduced-motion: reduce`), the changes occur at
+once: `global.css` makes all the CSS animations and transitions instant, and `Collapsible` and
+`withViewTransition` do not animate. Browsers without a feature (view transitions,
+`@starting-style`) show the change at once.
 
 ---
 
@@ -1063,6 +1324,7 @@ Then set the variables.
 | `unsupportedSite` | The site has no provider.                                  | Use a PlayStation Store or PlayStation.com page.                                                      |
 | `unsupportedPage` | The page is not a game page, for example a Store category. | Open the game page and use its URL.                                                                   |
 | `network`         | The proxy is not available.                                | Make sure that the development server or the Worker runs. Make sure that `VITE_PROXY_URL` is correct. |
+| `blocked`         | The Store refused the requests (HTTP 403 or 429) after too many requests. | Wait some hours. Search fewer Stores at a time.                                         |
 | `httpStatus` 403  | The proxy refused the host or a redirect.                  | Make sure that the provider declares the host in `pageHosts` or `assetHosts`.                         |
 | `httpStatus` 404  | The page does not exist on PlayStation.                    | Make sure that the URL is correct.                                                                    |
 | `httpStatus` 504  | PlayStation did not reply in 60 seconds.                   | Try again later.                                                                                      |
@@ -1081,11 +1343,19 @@ the exact origin of the site.
   PlayStation changes its pages, a provider can find fewer images or no images.
 - **Category names on PlayStation.com.** The provider finds the category of Scene7 images from
   their names. Some images can get an incorrect category or the category `other`.
-- **Duplicate detection.** The detection compares the pictures, not the files. Two very similar
-  pictures, for example the same art with a small text change, can show as copies. The user
-  can show the hidden copies to examine them.
+- **Duplicate detection.** The same file under two URLs is always found. For different files,
+  the detection compares the pictures. The detail thumbnail finds a changed text or logo, but a
+  change smaller than about 1 % of the width of the picture (a very small mark or a single
+  letter) can still show as a copy. When the result is not clear, two pictures show as
+  different: some copies that are different files (for example two exports of one cover for
+  two regions) are not hidden. Two copies of a picture that are moved by some pixels also show
+  as different pictures. The user can show the hidden copies to examine them.
 - **Add-ons.** The add-on search downloads one Store page for each add-on. A game with 48
   add-ons makes the search slower (about 15 seconds) and gives hundreds of images.
+- **Blocks of the Store.** The Store blocks an address that sends too many requests, for some
+  hours. The pace of [6.10](#610-pace-of-the-store-requests) makes this less probable, but a
+  search of many Stores with their add-ons can still cause it. When it occurs, the application
+  stops the search and keeps the images that it found.
 - **Archived pages.** The Internet Archive can be slow (20 seconds or more for a page with many
   add-ons) and does not have a capture of every page.
 - **Memory use.** The application makes the ZIP file in the memory of the browser. A very large
