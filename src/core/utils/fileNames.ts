@@ -31,6 +31,23 @@ export function extensionFromMimeType(mimeType: string): string | undefined {
 }
 
 /**
+ * Image extension matching the signature ("magic number") at the start of a file. Used when a
+ * server labels a picture with a generic type such as `application/octet-stream`.
+ * @param bytes - The first bytes of the file; 12 are enough for every supported format.
+ * @returns The extension without the dot, or `undefined` when the data is not a known image format.
+ */
+export function extensionFromSignature(bytes: Uint8Array): string | undefined {
+	const ascii = (start: number, end: number) => String.fromCharCode(...bytes.subarray(start, end));
+	if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'jpg';
+	if (bytes[0] === 0x89 && ascii(1, 4) === 'PNG') return 'png';
+	if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return 'webp';
+	if (ascii(0, 4) === 'GIF8') return 'gif';
+	if (ascii(4, 8) === 'ftyp' && /^avi[fs]$/.test(ascii(8, 12))) return 'avif';
+	if (ascii(0, 2) === 'BM') return 'bmp';
+	return undefined;
+}
+
+/**
  * Image extension found at the end of a URL path, ignoring the query string.
  * @example extensionFromUrl('https://a.com/b.JPEG?w=10') // 'jpg'
  */

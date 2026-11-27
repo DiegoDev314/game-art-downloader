@@ -130,8 +130,14 @@ function upstreamHeaders(request: Request): Headers {
 }
 
 /**
- * Relays an upstream response. Images keep their type; anything else is served as plain text
- * so that a proxied HTML page can never run scripts on the proxy's origin.
+ * Generic binary types. Some image CDNs (for example the Nintendo eShop one) label pictures with
+ * them; a browser never renders such a response, it only downloads it.
+ */
+const GENERIC_BINARY_TYPE = /^(?:application|binary)\/octet-stream\s*(?:;|$)/i;
+
+/**
+ * Relays an upstream response. Images and generic binary files keep their type; anything else is
+ * served as plain text so that a proxied HTML page can never run scripts on the proxy's origin.
  */
 function relay(upstream: Response, method: string, cors: Headers): Response {
 	const headers = new Headers(cors);
@@ -141,7 +147,8 @@ function relay(upstream: Response, method: string, cors: Headers): Response {
 	}
 	const contentType = upstream.headers.get('content-type') ?? '';
 	const isRasterImage = /^image\//i.test(contentType) && !/svg/i.test(contentType);
-	headers.set('content-type', isRasterImage ? contentType : 'text/plain; charset=utf-8');
+	const keepsType = isRasterImage || GENERIC_BINARY_TYPE.test(contentType);
+	headers.set('content-type', keepsType ? contentType : 'text/plain; charset=utf-8');
 	headers.set('x-content-type-options', 'nosniff');
 	headers.set('content-security-policy', "default-src 'none'; sandbox");
 	return new Response(method === 'HEAD' ? null : upstream.body, {status: upstream.status, headers});

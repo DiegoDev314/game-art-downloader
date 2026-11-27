@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {AppError} from '../domain/AppError.ts';
 import {mapSettledWithConcurrency} from './concurrency.ts';
-import {extensionFromMimeType, extensionFromUrl, sanitizeFileName} from './fileNames.ts';
+import {extensionFromMimeType, extensionFromSignature, extensionFromUrl, sanitizeFileName} from './fileNames.ts';
 import {fileNameWithoutExtension, hostOf, parseUserUrl, stripQueryAndHash} from './url.ts';
 
 describe('parseUserUrl', () => {
@@ -34,11 +34,23 @@ describe('url helpers', () => {
 	});
 });
 
+/** Bytes from numbers and ASCII text, e.g. `bytes(0x89, 'PNG')`. */
+const bytes = (...values: (number | string)[]) =>
+	new Uint8Array(values.flatMap((value) => (typeof value === 'string' ? [...value].map((char) => char.charCodeAt(0)) : [value])));
+
 describe('file name helpers', () => {
 	it('maps MIME types to extensions', () => {
 		expect(extensionFromMimeType('image/jpeg')).toBe('jpg');
 		expect(extensionFromMimeType('image/png; charset=binary')).toBe('png');
 		expect(extensionFromMimeType('text/html')).toBeUndefined();
+	});
+
+	it('recognises image formats from their signature', () => {
+		expect(extensionFromSignature(bytes(0xff, 0xd8, 0xff, 0xe0))).toBe('jpg');
+		expect(extensionFromSignature(bytes(0x89, 'PNG', 0x0d, 0x0a))).toBe('png');
+		expect(extensionFromSignature(bytes('RIFF', 0, 0, 0, 0, 'WEBP'))).toBe('webp');
+		expect(extensionFromSignature(bytes(0, 0, 0, 0x1c, 'ftypavif'))).toBe('avif');
+		expect(extensionFromSignature(bytes('<html>'))).toBeUndefined();
 	});
 
 	it('reads image extensions from URLs', () => {

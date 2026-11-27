@@ -673,6 +673,9 @@ ZIP file.
 
 The file extension comes from the `Content-Type` of the response. If the type is not known,
 the extension comes from the URL. If the URL has no known extension, the extension is `jpg`.
+Some CDNs (for example the Nintendo eShop CDN) send images as `application/octet-stream`. For
+this type, the extension comes from the signature of the file (its first bytes). If the
+signature is not an image signature, the download fails with `invalidContent`.
 
 ### 7.1 sources.txt
 
@@ -756,6 +759,9 @@ The proxy does not send cookies or authentication headers.
 ### 8.5 Response
 
 - Raster images keep their `Content-Type`.
+- Generic binary data (`application/octet-stream` and `binary/octet-stream`) keeps its
+  `Content-Type`. A browser does not show this type, it only downloads it. Some image CDNs
+  use it for images.
 - All other content (HTML, JSON and SVG) goes to the browser as `text/plain; charset=utf-8`.
 - Each response has `X-Content-Type-Options: nosniff` and
   `Content-Security-Policy: default-src 'none'; sandbox`.
