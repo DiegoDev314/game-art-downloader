@@ -28,6 +28,18 @@ describe('FetchHttpClient', () => {
 		expect(blob.size).toBe(3);
 	});
 
+	it('checks that a resource exists with a HEAD request', async () => {
+		const fetchImpl = vi
+			.fn<typeof fetch>()
+			.mockResolvedValueOnce(new Response(null, {status: 200}))
+			.mockResolvedValueOnce(new Response(null, {status: 404}));
+		const client = new FetchHttpClient({fetchImpl});
+
+		await expect(client.exists('https://a.com/original.jpg')).resolves.toBe(true);
+		await expect(client.exists('https://a.com/missing.jpg')).resolves.toBe(false);
+		expect(fetchImpl).toHaveBeenCalledWith('https://a.com/original.jpg', expect.objectContaining({method: 'HEAD', credentials: 'omit'}));
+	});
+
 	it('turns HTTP errors into httpStatus errors', async () => {
 		const fetchImpl = vi.fn<typeof fetch>(async () => new Response('nope', {status: 404}));
 		await expect(new FetchHttpClient({fetchImpl}).getText('https://a.com/missing')).rejects.toMatchObject({

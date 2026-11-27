@@ -247,7 +247,7 @@ The linter makes sure that there are no import cycles (`import/no-cycle`).
 
 | Port (`src/core/ports`) | Adapter                                                  | Function                                              |
 |-------------------------|----------------------------------------------------------|-------------------------------------------------------|
-| `HttpClient`            | `FetchHttpClient`                                        | Gets text and binary data through the proxy.          |
+| `HttpClient`            | `FetchHttpClient`                                        | Gets text and binary data through the proxy. `exists` makes a `HEAD` request to find if a file exists. |
 | `ImageProvider`         | `PlayStationStoreProvider`, `PlayStationWebsiteProvider` | Reads the pages of one site.                          |
 | `ArchiveWriter`         | `FflateArchiveWriter`                                    | Makes the ZIP file in memory.                         |
 | `FileSaver`             | `AnchorFileSaver`                                        | Starts a browser download.                            |

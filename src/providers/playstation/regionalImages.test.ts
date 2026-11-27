@@ -109,6 +109,10 @@ class HookedHttpClient implements HttpClient {
 	getBlob(url: string, options?: HttpRequestOptions): Promise<Blob> {
 		return this.#inner.getBlob(url, options);
 	}
+
+	exists(url: string, options?: HttpRequestOptions): Promise<boolean> {
+		return this.#inner.exists(url, options);
+	}
 }
 
 describe('Store request pacing', () => {

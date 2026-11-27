@@ -6,7 +6,7 @@ import {rawSnapshotUrl} from '../utils/archive.ts';
  * (Decorator pattern). Providers stay unaware of the archive: they ask for the usual Store
  * pages, and get the snapshots closest to that time.
  *
- * Only pages (`getText`) are read from the archive. Binary files (`getBlob`) keep their own URLs:
+ * Only pages (`getText`) are read from the archive. Binary files (`getBlob`, `exists`) keep their own URLs:
  * image CDNs give every version of a picture its own URL, so old art stays available there.
  */
 export class ArchivedHttpClient implements HttpClient {
@@ -28,5 +28,10 @@ export class ArchivedHttpClient implements HttpClient {
 
 	getBlob(url: string, options?: HttpRequestOptions): Promise<Blob> {
 		return this.#inner.getBlob(url, options);
+	}
+
+	/** Checks the live file, like {@link getBlob}: the files of the archived pages stay on their CDNs. */
+	exists(url: string, options?: HttpRequestOptions): Promise<boolean> {
+		return this.#inner.exists(url, options);
 	}
 }

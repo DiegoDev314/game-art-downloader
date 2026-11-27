@@ -34,6 +34,14 @@ export class FakeHttpClient implements HttpClient {
 		return typeof response === 'string' ? new Blob([response], {type: 'text/plain'}) : response;
 	}
 
+	/** Recorded as `HEAD <url>`: a URL exists when it has a response that is not an error. */
+	async exists(url: string, options?: HttpRequestOptions): Promise<boolean> {
+		this.requests.push(`HEAD ${url}`);
+		if (options?.signal?.aborted) throw new AppError('aborted');
+		const response = this.#responses.get(url);
+		return response !== undefined && !(response instanceof AppError);
+	}
+
 	#respond(url: string, options?: HttpRequestOptions): string | Blob {
 		this.requests.push(url);
 		if (options?.signal?.aborted) throw new AppError('aborted');
