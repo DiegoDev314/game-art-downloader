@@ -107,6 +107,13 @@ describe('createProxyHandler', () => {
 		expect(response.headers.get('content-security-policy')).toContain('sandbox');
 	});
 
+	it('keeps the generic binary type, which some image CDNs use for pictures', async () => {
+		const fetchImpl = vi.fn<typeof fetch>(async () => new Response(new Uint8Array([0xff, 0xd8]), {headers: {'content-type': 'application/octet-stream'}}));
+		const response = await setup(fetchImpl)(new Request(proxyUrl('https://image.api.playstation.com/a.jpg')));
+		expect(response.headers.get('content-type')).toBe('application/octet-stream');
+		expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+	});
+
 	it('sends a browser-like identity and forwards language preferences', async () => {
 		const fetchImpl = vi.fn<typeof fetch>(async () => new Response('ok'));
 		await setup(fetchImpl)(new Request(proxyUrl('https://store.playstation.com/'), {headers: {'accept-language': 'es-ES'}}));

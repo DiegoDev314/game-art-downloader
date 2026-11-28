@@ -49,6 +49,17 @@ export class FetchHttpClient implements HttpClient {
 		return this.#readBody(url, () => response.blob());
 	}
 
+	async exists(url: string, {signal}: HttpRequestOptions = {}): Promise<boolean> {
+		let response: Response;
+		try {
+			response = await this.#fetch(this.#resolveUrl(url), {method: 'HEAD', signal, credentials: 'omit'});
+		} catch (error) {
+			throw this.#toAppError(url, error);
+		}
+		await response.body?.cancel();
+		return response.ok;
+	}
+
 	async #request(url: string, {signal}: HttpRequestOptions = {}): Promise<Response> {
 		let response: Response;
 		try {

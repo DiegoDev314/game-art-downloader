@@ -25,11 +25,15 @@ export const EXPECTED_IMAGE_TYPES: readonly ImageType[] = [
  * The expected kinds of game art that a result does not have. Only the art of the game counts:
  * an add-on with a logo does not give the game one.
  * @param assets - Images of the result (the ones shown, after the hidden stores are left out).
- * @returns The missing kinds, in the order of {@link EXPECTED_IMAGE_TYPES}.
+ * @param expected - Kinds that the stores of the site usually publish (`LanguageSearch.expectedImageTypes`).
+ * @returns The missing kinds, in the order of `expected`.
  */
-export function missingImageTypes(assets: readonly Pick<ImageAsset, 'category' | 'variant' | 'addOn'>[]): ImageType[] {
+export function missingImageTypes(
+	assets: readonly Pick<ImageAsset, 'category' | 'variant' | 'addOn'>[],
+	expected: readonly ImageType[] = EXPECTED_IMAGE_TYPES,
+): ImageType[] {
 	const game = assets.filter(({addOn}) => !addOn);
-	return EXPECTED_IMAGE_TYPES.filter(
+	return expected.filter(
 		(type) => !game.some(({category, variant}) => category === type.category && (type.variant === undefined || variant === type.variant)),
 	);
 }

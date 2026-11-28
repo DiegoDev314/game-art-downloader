@@ -8,7 +8,7 @@ const enUS: Messages = {
 
 	'hero.title': 'Get the official art of any game',
 	'hero.lead':
-		'Paste the link to a game on PlayStation Store or PlayStation.com. You’ll see every cover, screenshot, and logo it publishes, and choose which ones to download.',
+		'Paste the link to a game on a PlayStation or Nintendo store or website. You’ll see every cover, screenshot, and logo it publishes, and choose which ones to download.',
 
 	'search.label': 'Game page link',
 	'search.placeholder': 'https://store.playstation.com/…',
@@ -24,7 +24,7 @@ const enUS: Messages = {
 
 	'error.title': 'Couldn’t load the images',
 	'error.invalidUrl': 'That isn’t a valid web address. Copy the link from your browser’s address bar and try again.',
-	'error.unsupportedSite': '{host} isn’t supported. Use a link from PlayStation Store or PlayStation.com.',
+	'error.unsupportedSite': '{host} isn’t supported. Use a link from a PlayStation or Nintendo store or website.',
 	'error.unsupportedPage': 'This {host} page isn’t a game page. Open the game itself and copy that link.',
 	'error.network':
 		'Couldn’t connect to the proxy. Make sure the app is running with npm run dev or npm run preview, and check your connection.',
@@ -147,7 +147,7 @@ const enUS: Messages = {
 	'languages.searchedSummary': 'Searched in: {stores}.',
 	'languages.open': 'Pick stores',
 	'languages.close': 'Hide stores',
-	'languages.hint': 'Each store adds requests to PlayStation, which may block them for a while if there are too many. Pick only the stores you need.',
+	'languages.hint': 'Each store adds requests to the site, which may block them for a while if there are too many. Pick only the stores you need.',
 	'languages.region.americas': 'Americas',
 	'languages.region.europe': 'Europe',
 	'languages.region.middleEast': 'Middle East',

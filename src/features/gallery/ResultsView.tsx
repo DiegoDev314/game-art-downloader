@@ -231,7 +231,8 @@ export function ResultsView({
 	const addOnNotice = result.notices.find(({code}) => code === 'addOnsNotListed');
 
 	// Kinds of game art that this page lacks: other regional stores often have them.
-	const missingTypes = useMemo(() => missingImageTypes(visibleAssets), [visibleAssets]);
+	const expectedTypes = result.languageSearch?.expectedImageTypes;
+	const missingTypes = useMemo(() => missingImageTypes(visibleAssets, expectedTypes), [visibleAssets, expectedTypes]);
 	const showMissingTypes = Boolean(result.languageSearch && onSearchLanguages) && result.isComplete && !languages.running && missingTypes.length > 0;
 	const languagePanelId = useId();
 	const [isLanguagePanelOpen, setIsLanguagePanelOpen] = useState(false);

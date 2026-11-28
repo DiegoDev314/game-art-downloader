@@ -7,6 +7,7 @@ import {type ExportProgress, SOURCE_LIST_FILE_NAME, ZipExportService} from './Zi
 
 const png = (bytes: number) => new Blob([new Uint8Array(bytes)], {type: 'image/png'});
 const jpeg = (bytes: number) => new Blob([new Uint8Array(bytes)], {type: 'image/jpeg'});
+const binary = (...bytes: number[]) => new Blob([new Uint8Array(bytes)], {type: 'application/octet-stream'});
 
 const cover = makeAsset({
 	id: 'https://cdn.example.com/cover',
@@ -65,6 +66,13 @@ describe('ZipExportService', () => {
 			'screenshot-01:httpStatus',
 			'logo-01:invalidContent',
 		]);
+	});
+
+	it('recognises pictures served as generic binary data by their signature', async () => {
+		const {archive, service} = setup({[cover.downloadUrl]: binary(0xff, 0xd8, 0xff, 0xe0), [shot.downloadUrl]: binary(0x3c, 0x68, 0x74)});
+		const report = await service.export([cover, shot], {title: 'Game X'});
+		expect([...archive.files.keys()]).toEqual(['covers/cover-square-01.jpg']);
+		expect(report.failures.map(({error}) => error.code)).toEqual(['invalidContent']);
 	});
 
 	it('fails without saving anything when no image can be downloaded', async () => {

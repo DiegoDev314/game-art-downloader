@@ -8,7 +8,7 @@ const frFR: Messages = {
 
 	'hero.title': 'Récupérez les visuels officiels de n’importe quel jeu',
 	'hero.lead':
-		'Collez le lien d’un jeu sur PlayStation Store ou PlayStation.com. Vous verrez toutes les jaquettes, captures d’écran et logos publiés, et choisirez ceux à télécharger.',
+		'Collez le lien d’un jeu sur une boutique ou un site PlayStation ou Nintendo. Vous verrez toutes les jaquettes, captures d’écran et logos publiés, et choisirez ceux à télécharger.',
 
 	'search.label': 'Lien de la page du jeu',
 	'search.placeholder': 'https://store.playstation.com/…',
@@ -25,7 +25,7 @@ const frFR: Messages = {
 	'error.title': 'Impossible de charger les images',
 	'error.invalidUrl':
 		'Cette adresse web n’est pas valide. Copiez le lien depuis la barre d’adresse du navigateur et réessayez.',
-	'error.unsupportedSite': '{host} n’est pas pris en charge. Utilisez un lien PlayStation Store ou PlayStation.com.',
+	'error.unsupportedSite': '{host} n’est pas pris en charge. Utilisez un lien d’une boutique ou d’un site PlayStation ou Nintendo.',
 	'error.unsupportedPage': 'Cette page de {host} n’est pas celle d’un jeu. Ouvrez la page du jeu et copiez ce lien.',
 	'error.network':
 		'Impossible de joindre le proxy. Vérifiez que l’application tourne avec npm run dev ou npm run preview, ainsi que votre connexion.',
@@ -150,7 +150,7 @@ const frFR: Messages = {
 	'languages.searchedSummary': 'Recherché dans : {stores}.',
 	'languages.open': 'Choisir les Stores',
 	'languages.close': 'Masquer les Stores',
-	'languages.hint': 'Chaque Store ajoute des requêtes à PlayStation, qui peut les bloquer un moment s’il y en a trop. Choisissez seulement les Stores utiles.',
+	'languages.hint': 'Chaque Store ajoute des requêtes au site, qui peut les bloquer un moment s’il y en a trop. Choisissez seulement les Stores utiles.',
 	'languages.region.americas': 'Amériques',
 	'languages.region.europe': 'Europe',
 	'languages.region.middleEast': 'Moyen-Orient',

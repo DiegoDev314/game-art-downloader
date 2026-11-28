@@ -1,4 +1,7 @@
 import type {ImageProvider, ProviderDescriptor} from '../core/ports/ImageProvider.ts';
+import {MyNintendoStoreProvider} from './nintendo/MyNintendoStoreProvider.ts';
+import {NintendoEshopProvider} from './nintendo/NintendoEshopProvider.ts';
+import {NintendoWebsiteProvider} from './nintendo/NintendoWebsiteProvider.ts';
 import {PlayStationStoreProvider} from './playstation/PlayStationStoreProvider.ts';
 import {PlayStationWebsiteProvider} from './playstation/PlayStationWebsiteProvider.ts';
 
@@ -13,7 +16,13 @@ import {PlayStationWebsiteProvider} from './playstation/PlayStationWebsiteProvid
  * `import.meta.env`): this module is also imported by `vite.config.ts` and by the
  * Cloudflare Worker in `proxy/`.
  */
-export const imageProviders: readonly ImageProvider[] = [new PlayStationStoreProvider(), new PlayStationWebsiteProvider()];
+export const imageProviders: readonly ImageProvider[] = [
+	new PlayStationStoreProvider(),
+	new PlayStationWebsiteProvider(),
+	new NintendoWebsiteProvider(),
+	new MyNintendoStoreProvider(),
+	new NintendoEshopProvider(),
+];
 
 /**
  * Hosts the CORS proxy may contact: every page host and asset host of the given providers.

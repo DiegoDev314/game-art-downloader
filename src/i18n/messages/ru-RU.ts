@@ -8,7 +8,7 @@ const ruRU: Messages = {
 
 	'hero.title': 'Официальные изображения любой игры',
 	'hero.lead':
-		'Вставьте ссылку на игру в PlayStation Store или на PlayStation.com. Вы увидите все опубликованные обложки, скриншоты и логотипы и сможете выбрать, какие скачать.',
+		'Вставьте ссылку на игру в магазине или на сайте PlayStation или Nintendo. Вы увидите все опубликованные обложки, скриншоты и логотипы и сможете выбрать, какие скачать.',
 
 	'search.label': 'Ссылка на страницу игры',
 	'search.placeholder': 'https://store.playstation.com/…',
@@ -25,7 +25,7 @@ const ruRU: Messages = {
 	'error.title': 'Не удалось загрузить изображения',
 	'error.invalidUrl':
 		'Это не похоже на адрес сайта. Скопируйте ссылку из адресной строки браузера и попробуйте ещё раз.',
-	'error.unsupportedSite': '{host} не поддерживается. Используйте ссылку на PlayStation Store или PlayStation.com.',
+	'error.unsupportedSite': '{host} не поддерживается. Используйте ссылку на магазин или сайт PlayStation или Nintendo.',
 	'error.unsupportedPage': 'Эта страница {host} не является страницей игры. Откройте страницу самой игры и скопируйте её ссылку.',
 	'error.network':
 		'Не удалось подключиться к прокси. Убедитесь, что приложение запущено командой npm run dev или npm run preview, и проверьте подключение.',
@@ -154,7 +154,7 @@ const ruRU: Messages = {
 	'languages.searchedSummary': 'Проверено: {stores}.',
 	'languages.open': 'Выбрать магазины',
 	'languages.close': 'Скрыть магазины',
-	'languages.hint': 'Каждый магазин добавляет запросы к PlayStation, и при слишком большом их числе она может временно их блокировать. Выбирайте только нужные магазины.',
+	'languages.hint': 'Каждый магазин добавляет запросы к сайту, и при слишком большом их числе он может временно их блокировать. Выбирайте только нужные магазины.',
 	'languages.region.americas': 'Америка',
 	'languages.region.europe': 'Европа',
 	'languages.region.middleEast': 'Ближний Восток',

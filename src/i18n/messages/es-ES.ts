@@ -8,7 +8,7 @@ const esES: Messages = {
 
 	'hero.title': 'Consigue el arte oficial de cualquier juego',
 	'hero.lead':
-		'Pega el enlace de un juego de PlayStation Store o PlayStation.com. Verás todas las portadas, capturas y logotipos que publica y podrás elegir cuáles descargar.',
+		'Pega el enlace de un juego de una tienda o web de PlayStation o Nintendo. Verás todas las portadas, capturas y logotipos que publica y podrás elegir cuáles descargar.',
 
 	'search.label': 'Enlace de la página del juego',
 	'search.placeholder': 'https://store.playstation.com/…',
@@ -25,7 +25,7 @@ const esES: Messages = {
 	'error.title': 'No se han podido cargar las imágenes',
 	'error.invalidUrl':
 		'Esa dirección web no es válida. Copia el enlace desde la barra de direcciones del navegador y vuelve a intentarlo.',
-	'error.unsupportedSite': '{host} no es compatible. Usa un enlace de PlayStation Store o PlayStation.com.',
+	'error.unsupportedSite': '{host} no es compatible. Usa un enlace de una tienda o web de PlayStation o Nintendo.',
 	'error.unsupportedPage': 'Esta página de {host} no es la de un juego. Abre la página del juego y copia ese enlace.',
 	'error.network':
 		'No se ha podido conectar con el proxy. Comprueba que la aplicación se está ejecutando con npm run dev o npm run preview y revisa tu conexión.',
@@ -150,7 +150,7 @@ const esES: Messages = {
 	'languages.searchedSummary': 'Buscado en: {stores}.',
 	'languages.open': 'Elegir tiendas',
 	'languages.close': 'Ocultar tiendas',
-	'languages.hint': 'Cada tienda suma peticiones a PlayStation, que puede bloquearlas un tiempo si son demasiadas. Elige solo las tiendas que necesites.',
+	'languages.hint': 'Cada tienda suma peticiones a la web, que puede bloquearlas un tiempo si son demasiadas. Elige solo las tiendas que necesites.',
 	'languages.region.americas': 'América',
 	'languages.region.europe': 'Europa',
 	'languages.region.middleEast': 'Oriente Medio',

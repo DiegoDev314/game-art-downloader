@@ -8,7 +8,7 @@ const jaJP: Messages = {
 
 	'hero.title': 'ゲームの公式画像をまとめてダウンロード',
 	'hero.lead':
-		'PlayStation Store または PlayStation.com のゲームページのリンクを貼り付けてください。公開されているカバー、スクリーンショット、ロゴがすべて表示され、ダウンロードする画像を選べます。',
+		'PlayStation または Nintendo のストアや公式サイトにあるゲームページのリンクを貼り付けてください。公開されているカバー、スクリーンショット、ロゴがすべて表示され、ダウンロードする画像を選べます。',
 
 	'search.label': 'ゲームページのリンク',
 	'search.placeholder': 'https://store.playstation.com/…',
@@ -24,7 +24,7 @@ const jaJP: Messages = {
 
 	'error.title': '画像を読み込めませんでした',
 	'error.invalidUrl': '有効なURLではありません。ブラウザのアドレスバーからリンクをコピーして、もう一度お試しください。',
-	'error.unsupportedSite': '{host} には対応していません。PlayStation Store または PlayStation.com のリンクを使用してください。',
+	'error.unsupportedSite': '{host} には対応していません。PlayStation または Nintendo のストアや公式サイトのリンクを使用してください。',
 	'error.unsupportedPage': 'この {host} のページはゲームのページではありません。ゲーム自体のページを開き、そのリンクをコピーしてください。',
 	'error.network':
 		'プロキシに接続できませんでした。npm run dev または npm run preview でアプリが起動しているか、接続状況を確認してください。',
@@ -146,7 +146,7 @@ const jaJP: Messages = {
 	'languages.searchedSummary': '検索済み：{stores}',
 	'languages.open': 'ストアを選ぶ',
 	'languages.close': 'ストアを隠す',
-	'languages.hint': 'ストアごとにPlayStationへのリクエストが増えます。多すぎると一時的にブロックされることがあります。必要なストアだけを選んでください。',
+	'languages.hint': 'ストアごとにサイトへのリクエストが増えます。多すぎると一時的にブロックされることがあります。必要なストアだけを選んでください。',
 	'languages.region.americas': '南北アメリカ',
 	'languages.region.europe': 'ヨーロッパ',
 	'languages.region.middleEast': '中東',
