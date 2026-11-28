@@ -1,7 +1,7 @@
 # Game Art Downloader
 
-Get the official art of a PlayStation game (covers, screenshots, artwork and logos) at its
-original resolution, without duplicates, in one ZIP file.
+Get the official art of a PlayStation or Nintendo game (covers, screenshots, artwork and logos)
+at its original resolution, without duplicates, in one ZIP file.
 
 ![The home page: paste the link of a game page](docs/images/home.webp)
 
@@ -15,7 +15,8 @@ a wallpaper.
 
 ## How to use it
 
-1. Open the page of a game on PlayStation Store or PlayStation.com and copy its link.
+1. Open the page of a game on PlayStation Store, PlayStation.com, Nintendo.com, My Nintendo Store
+   or the Nintendo eShop, and copy its link.
 2. Paste the link and select **Find images**.
 3. Clear the images that you do not want, then select **Download ZIP**.
 
@@ -65,6 +66,7 @@ another edition. Open **Art in other languages**, pick the stores that you want,
 - Uncheck a store to hide its images again. Check it to show them; nothing is downloaded again.
 - The search is opt-in and paced, because PlayStation blocks addresses that send too many
   requests. If it does, the search stops and keeps what it found.
+- This search is available for PlayStation links only, for now.
 
 ### Preview before you download
 
@@ -105,6 +107,10 @@ HELLDIVERS™ 2.zip
 |-------------------------|----------------------------------------------------------------------------------------|
 | PlayStation Store       | `https://store.playstation.com/en-us/concept/10000657` or `…/product/<id>`             |
 | PlayStation.com         | `https://www.playstation.com/en-us/games/helldivers-2/`                                |
+| Nintendo.com (Americas) | `https://www.nintendo.com/us/store/products/xenoblade-chronicles-3-switch/`            |
+| Nintendo.com (Europe)   | `https://www.nintendo.com/es-es/Juegos/Juegos-de-Nintendo-Switch/Xenoblade-Chronicles-3-2168340.html` |
+| My Nintendo Store       | `https://store.nintendo.com/en-gb/xenoblade-chronicles-3-70010000053337` or `https://store-jp.nintendo.com/item/software/D70010000053335` |
+| Nintendo eShop          | `https://ec.nintendo.com/AU/en/titles/70010000053337`                                  |
 | Wayback Machine         | `https://web.archive.org/web/20230121145624/https://store.playstation.com/es-es/concept/228748` |
 
 ## Run it on your computer
@@ -117,8 +123,8 @@ npm run dev
 ```
 
 Then open <http://localhost:5173>. The development server includes a small proxy: browsers
-cannot read PlayStation pages directly, so the app asks the proxy, which only talks to
-PlayStation hosts.
+cannot read PlayStation or Nintendo pages directly, so the app asks the proxy, which only talks
+to the hosts of the supported sites.
 
 To use an optimized build, run `npm run build` and then `npm run preview`
 (<http://localhost:4173>). To publish the app on a static host such as GitHub Pages, see

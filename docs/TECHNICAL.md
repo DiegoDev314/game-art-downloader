@@ -31,10 +31,13 @@ technical names stay in their original form.
 Game Art Downloader is a web application. It finds the official images of a video game on a
 web page. Then it shows the images and lets the user download them.
 
-The application can read pages from these two sites:
+The application can read pages from these sites:
 
 - PlayStation Store (`store.playstation.com`)
 - PlayStation.com (`www.playstation.com`)
+- Nintendo.com (`www.nintendo.com`): the store pages of the Americas and the game pages of Europe
+- My Nintendo Store (`store.nintendo.com` in Europe, `store-jp.nintendo.com` in Japan)
+- Nintendo eShop on the web (`ec.nintendo.com`)
 
 The application downloads each image at its original resolution. It can put many images into
 one ZIP file.
@@ -248,7 +251,7 @@ The linter makes sure that there are no import cycles (`import/no-cycle`).
 | Port (`src/core/ports`) | Adapter                                                  | Function                                              |
 |-------------------------|----------------------------------------------------------|-------------------------------------------------------|
 | `HttpClient`            | `FetchHttpClient`                                        | Gets text and binary data through the proxy. `exists` makes a `HEAD` request to find if a file exists. |
-| `ImageProvider`         | `PlayStationStoreProvider`, `PlayStationWebsiteProvider` | Reads the pages of one site.                          |
+| `ImageProvider`         | `PlayStationStoreProvider`, `PlayStationWebsiteProvider`, `NintendoWebsiteProvider`, `MyNintendoStoreProvider`, `NintendoEshopProvider` | Reads the pages of one site. |
 | `ArchiveWriter`         | `FflateArchiveWriter`                                    | Makes the ZIP file in memory.                         |
 | `FileSaver`             | `AnchorFileSaver`                                        | Starts a browser download.                            |
 | `TextClipboard`         | `NavigatorClipboard`                                     | Copies the image URL to the clipboard.                |
@@ -644,6 +647,169 @@ publishes the layers.)
 run for a Wayback Machine snapshot (`ExtractionContext.isArchive`). If a Store refuses the
 requests, the result has the notice `storeBlocked`.
 
+### 6.12 Nintendo providers
+
+Three providers read the Nintendo sites. Their code is in `src/providers/nintendo/`. They
+implement `ImageProvider` directly: after the page, they read other sources and they check
+some files before they give the final result.
+
+| Class                     | `id`                | Pages                                                                                              |
+|---------------------------|---------------------|----------------------------------------------------------------------------------------------------|
+| `NintendoWebsiteProvider` | `nintendo-website`  | `www.nintendo.com/<locale>/store/products/<slug>/` (Americas) and `www.nintendo.com/<locale>/<Games>/…/<Game>-<page id>.html` (Europe) |
+| `MyNintendoStoreProvider` | `my-nintendo-store` | `store.nintendo.com/<locale>/<slug>-<nsuid>` (Europe) and `store-jp.nintendo.com/item/software/D<nsuid>` (Japan) |
+| `NintendoEshopProvider`   | `nintendo-eshop`    | `ec.nintendo.com/<COUNTRY>/<language>/titles/<nsuid>`                                              |
+
+The games section of a European game page has a name in each language: `Games`, `Juegos`,
+`Spiele`, `Jeux`, `Giochi` or `Jogos`. News and support pages are not supported.
+
+#### 6.12.1 Identifiers
+
+| Identifier                    | Example              | Same in all regions? | Where                                                                 |
+|-------------------------------|----------------------|----------------------|-----------------------------------------------------------------------|
+| nsuid (eShop id)              | `70010000053337`     | No                   | All the stores. `7001…` games, `7005…` add-ons, `7007…` bundles.      |
+| Application id (title id)     | `010074f013262000`   | Yes                  | Americas (`applicationId`), European store (`c_applicationId`), European search API (`application_id_s`). |
+| Product code                  | `HACPAZ3HA`          | Yes                  | Americas (`productCode`), European search API (`product_code_txt`), Japan (`icode`: `AZ3HA`). |
+| SHA-256 of an eShop picture   | `c1ac1b23…`          | Yes                  | The name of each eShop picture in all the CDNs.                       |
+
+The nsuid of one game is different in each region (for example 70010000053335 in Japan,
+70010000053336 in the Americas and 70010000053337 in Europe). Do not calculate it from the nsuid
+of another region. A Nintendo Switch 2 Edition can have the application id of the Nintendo
+Switch game.
+
+#### 6.12.2 Image CDNs
+
+`src/providers/nintendo/cdn.ts` makes the images of each CDN.
+
+| Host                            | Contents                                                     | Original file                                | Previews                                     |
+|---------------------------------|--------------------------------------------------------------|----------------------------------------------|----------------------------------------------|
+| `img-eshop.cdn.nintendo.net`    | eShop pictures: hero banners, screenshots, square icons. The file name is the SHA-256 of the file. | `/i/<sha256>.jpg` (byte for byte)            | `?w=640`, `?w=1000`, `?w=1920` only. Other widths give 404. |
+| `atum-img-lp1.cdn.nintendo.net` | The icon of the game, as the console shows it.                | `/i/c/<id>_1024`                             | `_128` to `_1024`                            |
+| `assets.nintendo.com`           | Cloudinary of the Americas.                                  | `/image/upload/<public id>` (byte for byte)  | Cloudinary transformations                   |
+| `assets.nintendo.eu`            | Cloudinary of Europe.                                        | `/image/<type>/q_100/<public id>`. Cloudinary always encodes the image again; `q_100` gives the nearest copy. | Cloudinary transformations |
+| `www.nintendo.com/eu/media/images/` | Media library of Europe.                                 | The name without the width suffix (see 6.12.4) | The server does not resize.                  |
+
+On `assets.nintendo.eu`, an id that Cloudinary generated (for example `nnv6s09ipxmll1yeclj7`)
+has the type `private`. A named id (for example `MNS/NOE/<nsuid>/1.1_ProductTile_…`) has the
+type `upload`. The other type gives 404.
+
+The images of a store that keep the SHA-256 name of an eShop picture get the eShop CDN URL as
+their `id` and `downloadUrl`. Thus, the same picture from two sources is one image.
+
+#### 6.12.3 Store pages of the Americas
+
+The page has the Apollo cache of the store in `__NEXT_DATA__` (`props.pageProps.initialApolloState`).
+The product of the page is the `Product:{"sku":"…"}` entry with the nsuid of
+`pageProps.analytics.product`. `parseAmericasStorePage` (`americasStore.ts`) reads:
+
+| Field                                 | Category / variant                              |
+|---------------------------------------|-------------------------------------------------|
+| `productImage`                        | `cover` / `wide` (eShop hero banner, 1920 × 1080) |
+| `productImage({"shape":"square"})`    | `cover` / `square` (console icon, 1024 × 1024)  |
+| `productGallery` (type `image`)       | `screenshot`. Videos are ignored.               |
+| `downloadableContents`                | The hero banner of each add-on, with its kind (`dlcType.label`) and its page. |
+
+All the data is in the page: the provider reads no other page.
+
+#### 6.12.4 Game pages of Europe
+
+The page shows the files of the media library of Europe. `scanEuropeMedia` (`europeMedia.ts`)
+finds them, also in JSON and in escaped URLs, and joins the copies of one file. The CMS
+publishes copies at fixed widths, with a suffix such as `_image500w`. The file without the
+suffix is usually the original (for example 1080 × 1080 instead of 500 × 500), but not always.
+
+`classifyEuropeMedia` finds the category from the folder and from the words of the name:
+
+| Folder or name                                          | Category / variant         |
+|---------------------------------------------------------|----------------------------|
+| `05_packshots/`, `PS_…`                                 | `cover` / `portrait`       |
+| `11_square_images/`, `1x1_…`, `SQ_…`                     | `cover` / `square`         |
+| `10_share_images/`, `2x1_…`, `H2x1_…`, `SI_…`, `16x9_…` | `cover` / `wide`           |
+| `06_screenshots/`, words `Scr`, `Screenshot`            | `screenshot`               |
+| Words that start or end with `Logo`                     | `logo`                     |
+| Words `Char…`                                           | `artwork` / `character`    |
+| Words `BG`, `Background` (or a word that ends with `BG`) | `artwork` / `background`  |
+| Other files                                             | `other`                    |
+
+The provider ignores the files of the site design (`01_website_elements`, teasers, hubs of a
+series), the thumbnails (`_TM_Standard`), the page decoration (words such as `Separator`,
+`Border`, `Pattern`, `Icon`, `Thumbs`) and the GIF animations.
+
+The names changed in time. Before 2022: `SQ_NSwitch_<Game>`, `H2x1_…` and `PS_…_PEGI`. From 2022:
+`1x1_NSwitch_<Game>` and `2x1_…`. For the Nintendo Switch 2:
+`assets/nintendo_switch_2_games/<game>/16x9_NSwitch2_<Game>_…`. Do not make these names: read
+them from the page or from the search API.
+
+The provider uses this procedure:
+
+1. It reads the page and gives the partial result: the media files of the page.
+2. It reads the search API of Nintendo of Europe:
+   `searching.nintendo-europe.com/<language>/select?q=*&fq=fs_id:<page id>&rows=1&wt=json`.
+   The language is the first part of the locale (`es`, `de`, `fr`, `it`, `nl`, `pt`, `ru`),
+   else `en`. The document gives the title, the nsuid, the application id and the main art
+   (`image_url_sq_s`, `image_url_h16x9_s`, `image_url_h2x1_s`, `image_url`).
+3. It reads the eShop art of the nsuid from the web eShop of Australia (see 6.12.6). Australia
+   sells the products of Nintendo of Europe with the same nsuid.
+4. For each file whose original the page and the API do not mention, it makes `HEAD` requests
+   (`HttpClient.exists`): first the original, then the copies at 1600, 1280 and 950 pixels. It
+   downloads the first file that exists, else the largest copy that was mentioned
+   (`resolveEuropeMediaDownloads`).
+
+The images of the search API come first. If the API or the eShop cannot be read, the result
+has the images of the page only. For a Wayback Machine snapshot, the provider does not read
+the API or the eShop.
+
+#### 6.12.5 My Nintendo Store
+
+**Europe.** The store is a Next.js front end of Salesforce Commerce Cloud.
+`parseEuropeStorePage` (`europeStore.ts`) reads `props.pageProps.product` of `__NEXT_DATA__`:
+
+- `c_productTileImage`: the square tile (2000 × 2000 since 2022), `cover` / `square`. It can be
+  a list separated by commas.
+- `c_productImages`: the tile and the screenshots, as a JSON array (sometimes in a string).
+  `Switch/NCMS/NOE/<nsuid>/screenshots/<sha256>` are the eShop screenshots: they come from the
+  eShop CDN. The other generated ids are `screenshot`.
+
+Then the provider reads the search API (filter `nsuid_txt:<nsuid>`) and the web eShop, as for a
+game page of Europe. The slug of the URL is not important: `store.nintendo.com/es-es/x-<nsuid>`
+gives the same page.
+
+> **NOTE:** The store can send a waiting room (Queue-it) instead of the page. The waiting room
+> redirects to `queue-noe.nintendo.com`, and the proxy refuses that host (`redirect_not_allowed`).
+> Then the provider uses the nsuid of the URL to read the search API and the web eShop. The
+> result does not have the square tile of the store. If nothing can be read, the error of the
+> page is shown.
+
+**Japan.** The store copies the eShop pictures to its catalogue with the same SHA-256 names:
+`…/products/D<nsuid>/heroBanner/<sha256>.jpg` and `…/screenShot/<sha256>.jpg`.
+`parseJapanStorePage` (`japanStore.ts`) reads them. Then the provider searches the title of the
+page (`og:title`) with the search API of Nintendo Japan:
+`search.nintendo.jp/nintendo_soft/search.json?q=<title>&limit=20`. It takes the item with the
+nsuid of the page: `siurl` (square icon with the Japanese logo, 1024 × 1024), `iurl` (hero
+banner) and `sslurl` (screenshots). The square icon comes first.
+
+> **CAUTION:** Write the spaces of the query as `%20`. The API does not read `+` as a space.
+
+#### 6.12.6 Nintendo eShop on the web
+
+For most countries, `ec.nintendo.com/<COUNTRY>/<language>/titles/<nsuid>` redirects to the store
+page of the region (Nintendo.com, My Nintendo Store). For other countries, for example
+Australia and New Zealand, it is a Next.js page. Its React Server Components data
+(`self.__next_f.push([1,"…"])`) has the `serverFragment` object of the title.
+`parseEshopTitlePage` (`eshopTitle.ts`) reads:
+
+| Field                                       | Category / variant                        |
+|---------------------------------------------|-------------------------------------------|
+| `heroBannerUrl`                             | `cover` / `wide`                          |
+| `screenshotUrls`                            | `screenshot`                              |
+| `dlcItems.items[].heroBannerUrl`            | `cover` / `wide` of the add-on (`dlc:<nsuid>`) |
+| `upgradeInfo[].upgradeDlcItem.heroBannerUrl` | `cover` / `wide` of the upgrade pack     |
+
+If the address redirects, the proxy follows the redirect. `NintendoEshopProvider` then reads the
+page that it gets as a store page of the Americas, of Japan or of Europe.
+
+`decodeFlightData` and `readJsonValueAfterKey` (`src/providers/shared/nextJs.ts`) join the
+payload and read the object. `findNextData` reads `__NEXT_DATA__`.
+
 ---
 
 ## 7. File names
@@ -745,7 +911,7 @@ rules. The maximum number of redirects is 5.
 
 ### 8.4 Request to the upstream server
 
-The proxy sends only these headers to PlayStation:
+The proxy sends only these headers to the upstream server:
 
 - `user-agent`: a fixed browser identity. Some sites refuse requests that do not come from a browser.
 - `accept`: the value from the browser, or `*/*`.
@@ -1327,7 +1493,7 @@ Then set the variables.
 | Message code      | Possible cause                                             | Corrective action                                                                                     |
 |-------------------|------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|
 | `invalidUrl`      | The text is not a web address.                             | Paste the full URL of the game page.                                                                  |
-| `unsupportedSite` | The site has no provider.                                  | Use a PlayStation Store or PlayStation.com page.                                                      |
+| `unsupportedSite` | The site has no provider.                                  | Use a page of a site of [1.1](#11-purpose).                                                           |
 | `unsupportedPage` | The page is not a game page, for example a Store category. | Open the game page and use its URL.                                                                   |
 | `network`         | The proxy is not available.                                | Make sure that the development server or the Worker runs. Make sure that `VITE_PROXY_URL` is correct. |
 | `blocked`         | The Store refused the requests (HTTP 403 or 429) after too many requests. | Wait some hours. Search fewer Stores at a time.                                         |
@@ -1348,8 +1514,19 @@ the exact origin of the site.
 The current problems, with their examples, checks and possible corrections, are in
 [KNOWN_ISSUES.md](KNOWN_ISSUES.md). This section gives the general limits.
 
-- **Changes on the PlayStation sites.** The application does not use an official API. If
-  PlayStation changes its pages, a provider can find fewer images or no images.
+- **Changes on the PlayStation and Nintendo sites.** The application does not use an official
+  API. If a site changes its pages, a provider can find fewer images or no images.
+- **Nintendo: other languages.** The search in other languages ([6.9](#69-art-in-other-languages))
+  is not available for the Nintendo providers. The application id is the same in all regions,
+  but no public API gives the nsuid of the Americas or of Japan for an application id.
+- **Nintendo: European store.** The waiting room of `store.nintendo.com` can stop the proxy.
+  Then the square tile of the store is not in the result (see [6.12.5](#6125-my-nintendo-store)).
+- **Nintendo: previews of Europe.** The media library of Europe does not resize. A game page of
+  Europe can have more than 100 images, and the previews are often the original files. The
+  analysis of these images downloads more data.
+- **Nintendo: categories of Europe.** The categories of the media files of a game page come from
+  their names. Many files get the category `other`. An original without the width suffix can be
+  smaller than its copy (for example the square image of Mario Kart World: 380 × 380).
 - **Category names on PlayStation.com.** The provider finds the category of Scene7 images from
   their names. Some images can get an incorrect category or the category `other`.
 - **Duplicate detection.** The same file under two URLs is always found. For different files,
@@ -1373,8 +1550,8 @@ The current problems, with their examples, checks and possible corrections, are 
   correction at this time. The application uses only `zip`. Only the test
   `FflateArchiveWriter.test.ts` uses `unzipSync`, with data that the test makes. Update fflate
   when a correction is available.
-- **Not official.** The application has no relation with Sony Interactive Entertainment. The
-  images are the property of their owners.
+- **Not official.** The application has no relation with Sony Interactive Entertainment or with
+  Nintendo. The images are the property of their owners.
 
 ---
 

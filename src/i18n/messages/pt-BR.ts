@@ -8,7 +8,7 @@ const ptBR: Messages = {
 
 	'hero.title': 'Baixe a arte oficial de qualquer jogo',
 	'hero.lead':
-		'Cole o link de um jogo da PlayStation Store ou do PlayStation.com. Você verá todas as capas, capturas de tela e logotipos publicados e poderá escolher quais baixar.',
+		'Cole o link de um jogo de uma loja ou site da PlayStation ou da Nintendo. Você verá todas as capas, capturas de tela e logotipos publicados e poderá escolher quais baixar.',
 
 	'search.label': 'Link da página do jogo',
 	'search.placeholder': 'https://store.playstation.com/…',
@@ -24,7 +24,7 @@ const ptBR: Messages = {
 
 	'error.title': 'Não foi possível carregar as imagens',
 	'error.invalidUrl': 'Esse endereço não é válido. Copie o link da barra de endereços do navegador e tente de novo.',
-	'error.unsupportedSite': '{host} não é compatível. Use um link da PlayStation Store ou do PlayStation.com.',
+	'error.unsupportedSite': '{host} não é compatível. Use um link de uma loja ou site da PlayStation ou da Nintendo.',
 	'error.unsupportedPage': 'Esta página de {host} não é a página de um jogo. Abra a página do jogo e copie esse link.',
 	'error.network':
 		'Não foi possível conectar ao proxy. Verifique se o app está rodando com npm run dev ou npm run preview e confira sua conexão.',
