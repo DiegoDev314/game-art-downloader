@@ -24,6 +24,7 @@ export function americasStorePage(): string {
 		name: 'Xenoblade Chronicles™ 3',
 		urlKey: 'xenoblade-chronicles-3-switch',
 		applicationId: '010074f013262000',
+		platform: {__typename: 'Platform', label: 'Nintendo Switch', code: 'NINTENDO_SWITCH'},
 		productImage: {__typename: 'CloudinaryAsset', publicId: `store/software/switch/70010000053336/${hash('1')}`, resourceType: 'image', type: 'upload'},
 		'productImage({"shape":"square"})': {
 			__typename: 'CloudinaryAsset',
@@ -100,6 +101,8 @@ export function xenobladeDocument(): object {
 		type: 'GAME',
 		nsuid_txt: ['70070000014696', '70010000053337'],
 		application_id_s: '010074f013262000',
+		originally_for_t: 'HAC',
+		url: '/es-es/Juegos/Juegos-de-Nintendo-Switch/Xenoblade-Chronicles-3-2168340.html',
 		image_url: `${EUROPE_MEDIA}/11_square_images/games_18/nintendo_switch_5/1x1_NSwitch_XenobladeChronicles3_image500w.jpg`,
 		image_url_sq_s: `${EUROPE_MEDIA}/11_square_images/games_18/nintendo_switch_5/1x1_NSwitch_XenobladeChronicles3_image500w.jpg`,
 		image_url_h2x1_s: `${EUROPE_MEDIA}/10_share_images/games_15/nintendo_switch_4/2x1_NSwitch_XenobladeChronicles3_image500w.jpg`,
@@ -122,7 +125,9 @@ export function xenobladeEshopItem(): object {
 	return {
 		__typename: 'ApplicationItem',
 		formalName: 'Xenoblade Chronicles 3',
+		labelPlatform: 'HAC',
 		nsUid: 70010000053337,
+		applications: [{id: '010074f013262000', __typename: 'Application'}],
 		includedBundleItems: [{nsUid: 70070000014696, __typename: 'BundleItem', formalName: 'Xenoblade Chronicles 3 + Expansion Pass', heroBannerUrl: `${ESHOP_CDN}/${hash('e')}.jpg`}],
 		dlcItems: {items: [{nsUid: 70070000014695, __typename: 'BundleItem', formalName: 'Xenoblade Chronicles 3 Expansion Pass', heroBannerUrl: `${ESHOP_CDN}/${hash('d')}.jpg`}]},
 		upgradeInfo: [{
@@ -171,6 +176,7 @@ export function japanStorePage(): string {
 	<img src="${catalogue}/dw769b1153/products/D70010000053335/screenShot/${hash('b')}.jpg" alt="">
 	<img src="${catalogue}/dw22522b05/products/D70010000053335/screenShot/${hash('c')}.jpg" alt="">
 	<img src="https://store-jp.nintendo.com/on/demandware.static/-/Library-Sites-MNSSharedLibrary/ja_JP/dwd5ebdff8/headerBanner/PC.png" alt="">
+	<script>window.__product = {"id":"D70010000053335","c_applicationId":"010074f013262000","c_roms":["010074f013262000"]};</script>
 	</body></html>`;
 }
 

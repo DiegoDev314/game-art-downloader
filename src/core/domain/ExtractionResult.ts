@@ -1,5 +1,5 @@
 import type {HttpClient} from '../ports/HttpClient.ts';
-import type {DiscoveredImage, ImageAsset} from './ImageAsset.ts';
+import type {DiscoveredImage, ImageAsset, ImageClassification} from './ImageAsset.ts';
 
 /**
  * Something the user should know about a result, to be translated by the interface:
@@ -124,6 +124,12 @@ export interface LanguageSearch {
 	 * of them: it is shown as already read, and a search never reads it again.
 	 */
 	readonly locales: readonly string[];
+	/**
+	 * Kinds of art that the stores of this site usually publish. The interface points out the ones
+	 * that the page lacks, because another store may have them. Without it, the interface uses a
+	 * default list, made for the PlayStation Store.
+	 */
+	readonly expectedImageTypes?: readonly ImageClassification[];
 	/**
 	 * Reads the given stores. A store that cannot be read only makes the result smaller; a
 	 * refusal of the site stops the search (see {@link LanguageSearchOutcome.blocked}).

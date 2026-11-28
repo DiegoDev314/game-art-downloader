@@ -743,7 +743,7 @@ The provider uses this procedure:
 
 1. It reads the page and gives the partial result: the media files of the page.
 2. It reads the search API of Nintendo of Europe:
-   `searching.nintendo-europe.com/<language>/select?q=*&fq=fs_id:<page id>&rows=1&wt=json`.
+   `searching.nintendo-europe.com/<language>/select?q=*&fq=fs_id:<page id>&rows=10&wt=json`.
    The language is the first part of the locale (`es`, `de`, `fr`, `it`, `nl`, `pt`, `ru`),
    else `en`. The document gives the title, the nsuid, the application id and the main art
    (`image_url_sq_s`, `image_url_h16x9_s`, `image_url_h2x1_s`, `image_url`).
@@ -809,6 +809,53 @@ page that it gets as a store page of the Americas, of Japan or of Europe.
 
 `decodeFlightData` and `readJsonValueAfterKey` (`src/providers/shared/nextJs.ts`) join the
 payload and read the object. `findNextData` reads `__NEXT_DATA__`.
+
+#### 6.12.7 Art in other regions
+
+The three Nintendo providers give a `LanguageSearch` ([6.9](#69-art-in-other-languages)) when they
+know the application id of the game: `NintendoRegionalSearch` (`regionalImages.ts`). The
+application id comes from the page (Americas, Japan, eShop, European store) or from the search
+API of Europe (game pages of Europe).
+
+The nsuid is different in each region, but two public routes go from the application id to a
+store:
+
+| Store locales                            | Route                                                                                       | Page that the application reads                    |
+|------------------------------------------|---------------------------------------------------------------------------------------------|----------------------------------------------------|
+| `en-us`, `es-mx`, `pt-br`                | `ec.nintendo.com/apps/<application id>/<COUNTRY>`. It redirects (4 times) to the store page. | Store page of the Americas ([6.12.3](#6123-store-pages-of-the-americas)) |
+| `ja-jp`                                  | The same address. It redirects to the Japanese store.                                       | Product page of the Japanese store, with the search API of Nintendo Japan |
+| `en-au`, `zh-hant-hk`                    | The same address. It redirects to the web eShop.                                            | Title page of the web eShop ([6.12.6](#6126-nintendo-eshop-on-the-web)) |
+| `en-gb`, `es-es`, `fr-fr`, `de-de`, `it-it`, `nl-nl`, `pt-pt` | Search API of Europe, in the language of the store, with the filter `application_id_s:<id>`. | The main art of the API and the game page of that language (its `url`), with the art of the language. |
+
+The proxy follows the redirects, so the application does not know the nsuid of the region:
+`readAnyStorePage` (`storePages.ts`) reads the page that it gets as a page of the eShop, of the
+Americas, of Japan or of Europe.
+
+An application id can name several products: a Nintendo Switch 2 Edition keeps the application id
+of the Nintendo Switch game. The search API of Europe then gives several game documents. The
+search takes the one of the platform of the page (`HAC` or `BEE`). The `apps` address always gives
+the Nintendo Switch game.
+
+The search uses this procedure:
+
+1. It reads the stores that the user selected, except the store of the page, 3 at the same time.
+   The stop signal leaves the stores that did not start.
+2. If the page of a store names another application id, the store does not sell the game: its
+   images are not used. A store that cannot be read gives no images.
+3. Each image gets the locale of its store. An image that several stores show (for example the
+   same eShop screenshot in Japan and in Hong Kong) gets all their locales.
+4. The images of add-ons are kept only if the user selected **Include DLC**.
+
+The sites of Nintendo did not refuse these requests in the tests, so the outcome is never
+`blocked`.
+
+These countries are not in the list: Korea (the address gives a list of games), Taiwan and
+Singapore (a page without the product).
+
+`NintendoRegionalSearch.expectedImageTypes` gives the kinds of art that the Nintendo stores
+publish: square cover, wide cover and screenshots. The notice of the missing kinds
+(`missingImageTypes`) uses this list instead of the PlayStation list (which expects a portrait
+cover, a logo and the PS5 layers).
 
 ---
 
@@ -1516,9 +1563,11 @@ The current problems, with their examples, checks and possible corrections, are 
 
 - **Changes on the PlayStation and Nintendo sites.** The application does not use an official
   API. If a site changes its pages, a provider can find fewer images or no images.
-- **Nintendo: other languages.** The search in other languages ([6.9](#69-art-in-other-languages))
-  is not available for the Nintendo providers. The application id is the same in all regions,
-  but no public API gives the nsuid of the Americas or of Japan for an application id.
+- **Nintendo: other regions.** The search in other regions ([6.12.7](#6127-art-in-other-regions))
+  needs the application id. A game page of Europe gets it from the search API: if the API
+  cannot be read, the search is not available. The add-ons of the same game in two regions have
+  different nsuids, so each region gives them a section of their own. Korea, Taiwan and
+  Singapore are not supported.
 - **Nintendo: European store.** The waiting room of `store.nintendo.com` can stop the proxy.
   Then the square tile of the store is not in the result (see [6.12.5](#6125-my-nintendo-store)).
 - **Nintendo: previews of Europe.** The media library of Europe does not resize. A game page of

@@ -56,6 +56,7 @@ describe('MyNintendoStoreProvider', () => {
 			const result = await provider.extract(new URL(EUROPE_PAGE), {http});
 
 			expect(result.title).toBe('Xenoblade Chronicles 3');
+			expect(result.languageSearch?.pageLocale).toBe('es-es');
 			expect(summary(result)).toEqual([
 				{id: TILE, category: 'cover', variant: 'square'},
 				// The screenshot synchronised from the eShop is read from the eShop CDN: the eShop page shows it again.
@@ -110,6 +111,11 @@ describe('MyNintendoStoreProvider', () => {
 				{id: `${ESHOP_CDN}/${hash('c')}.jpg`, category: 'screenshot', variant: undefined},
 				{id: `${ESHOP_CDN}/${hash('d')}.jpg`, category: 'screenshot', variant: undefined},
 			]);
+		});
+
+		it('offers the search in other regions with the application id of the page', async () => {
+			const {languageSearch} = await provider.extract(new URL(JAPAN_PAGE), {http: new FakeHttpClient({[JAPAN_PAGE]: japanStorePage()})});
+			expect(languageSearch?.pageLocale).toBe('ja-jp');
 		});
 
 		it('keeps the images of the page when the search API fails', async () => {

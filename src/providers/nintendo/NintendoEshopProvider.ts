@@ -1,13 +1,9 @@
 import type {ProviderResult} from '../../core/domain/ExtractionResult.ts';
 import type {ExtractionContext, ImageProvider} from '../../core/ports/ImageProvider.ts';
-import {findDocumentTitle, findMetaContent} from '../shared/html.ts';
-import {stripTitleSuffix} from '../shared/titles.ts';
-import {parseAmericasStorePage} from './americasStore.ts';
-import {eshopTitleImages, eshopTitleUrl, parseEshopTitlePage} from './eshopTitle.ts';
-import {scanEuropeMedia} from './europeMedia.ts';
-import {resolvedEuropeMediaImages} from './europeProduct.ts';
+import {eshopTitleUrl} from './eshopTitle.ts';
 import {NINTENDO_HOSTS} from './hosts.ts';
-import {parseJapanStorePage} from './japanStore.ts';
+import {nintendoLanguageSearch, nintendoStoreLocale} from './regionalImages.ts';
+import {readAnyStorePage} from './storePages.ts';
 
 /** Title pages: `/<COUNTRY>/<language>/titles/<nsuid>`. */
 const TITLE_PATH = /^\/([a-z]{2})\/([a-z]{2})\/titles\/(\d{14})\/?$/i;
@@ -40,23 +36,11 @@ export class NintendoEshopProvider implements ImageProvider {
 	async extract(url: URL, context: ExtractionContext): Promise<ProviderResult> {
 		const [, country = '', language = '', nsuid = ''] = TITLE_PATH.exec(url.pathname) ?? [];
 		const html = await context.http.getText(eshopTitleUrl(country, language, nsuid), {signal: context.signal});
-		const title = parseEshopTitlePage(html);
-		if (title) {
-			return {
-				title: title.name ?? stripTitleSuffix(findDocumentTitle(html)),
-				images: eshopTitleImages(title, (addOnNsuid) => eshopTitleUrl(country, language, addOnNsuid)),
-			};
-		}
-		return readRedirectedPage(html, url, context);
+		const page = await readAnyStorePage(html, context, (addOnNsuid) => eshopTitleUrl(country, language, addOnNsuid));
+		return {
+			title: page.title,
+			images: page.images,
+			...nintendoLanguageSearch({applicationId: page.applicationId, platform: page.platform}, nintendoStoreLocale(country, language)),
+		};
 	}
-}
-
-/** A store page that the eShop address redirected to: of the Americas, of Japan or of Europe. */
-async function readRedirectedPage(html: string, url: URL, context: ExtractionContext): Promise<ProviderResult> {
-	const americas = parseAmericasStorePage(html, url);
-	if (americas.images.length > 0) return americas;
-	const japan = parseJapanStorePage(html);
-	if (japan.images.length > 0) return japan;
-	const title = stripTitleSuffix(findMetaContent(html, 'og:title') ?? findDocumentTitle(html));
-	return {title, images: await resolvedEuropeMediaImages(scanEuropeMedia(html), context)};
 }

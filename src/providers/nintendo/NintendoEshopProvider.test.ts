@@ -21,6 +21,7 @@ describe('NintendoEshopProvider', () => {
 		const result = await provider.extract(new URL(PAGE), {http});
 
 		expect(result.title).toBe('Xenoblade Chronicles 3');
+		expect(result.languageSearch?.pageLocale).toBe('en-au');
 		expect(result.images.map(({id, category, variant}) => `${category}/${variant ?? '-'} ${id.slice(ESHOP_CDN.length + 1, ESHOP_CDN.length + 2)}`)).toEqual([
 			'cover/wide a',
 			'screenshot/- b',

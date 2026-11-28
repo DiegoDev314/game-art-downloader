@@ -3,11 +3,13 @@ import {isAbortError} from '../../core/domain/AppError.ts';
 import type {ExtractionContext, ImageProvider} from '../../core/ports/ImageProvider.ts';
 import {ImageCollection} from '../shared/ImageCollection.ts';
 import {scanEuropeMedia} from './europeMedia.ts';
-import {orNull, readEuropeProductArt, resolvedEuropeMediaImages} from './europeProduct.ts';
+import {readEuropeProductArt, resolvedEuropeMediaImages} from './europeProduct.ts';
 import {europeSearchLanguage} from './europeSearch.ts';
 import {EUROPE_STORE_PATH, parseEuropeStorePage} from './europeStore.ts';
 import {NINTENDO_HOSTS} from './hosts.ts';
-import {JAPAN_STORE_PATH, japanSearchUrl, parseJapanSearch, parseJapanStorePage} from './japanStore.ts';
+import {JAPAN_STORE_PATH, parseJapanStorePage} from './japanStore.ts';
+import {nintendoLanguageSearch} from './regionalImages.ts';
+import {readJapanStorePage} from './storePages.ts';
 
 /** Product of Xenoblade Chronicles 3, used by the "Try an example" action. */
 const EXAMPLE = {europe: 'xenoblade-chronicles-3-70010000053337', japan: 'item/software/D70010000053335'};
@@ -74,21 +76,19 @@ export class MyNintendoStoreProvider implements ImageProvider {
 		images.addAll(await resolvedEuropeMediaImages(scanEuropeMedia(...(art.record?.imageUrls ?? [])), context));
 		images.addAll(art.eshopImages);
 		if (images.size === 0 && pageError !== undefined) throw pageError;
-		return {title: product?.title ?? art.record?.title ?? null, images: images.toArray()};
+		return {
+			title: product?.title ?? art.record?.title ?? null,
+			images: images.toArray(),
+			...nintendoLanguageSearch({applicationId: product?.applicationId ?? art.record?.applicationId, platform: art.record?.platform}, locale.toLowerCase()),
+		};
 	}
 
 	async #extractJapan(pageUrl: string, nsuid: string, context: ExtractionContext): Promise<ProviderResult> {
-		const page = parseJapanStorePage(await context.http.getText(pageUrl, {signal: context.signal}));
-		context.onPartialResult?.(page);
-		if (context.isArchive || !page.title) return page;
-
-		const {title} = page;
-		const searched = await orNull(async () => parseJapanSearch(await context.http.getText(japanSearchUrl(title), {signal: context.signal}), nsuid), context.signal);
-		const images = new ImageCollection();
-		// The square icon first: it is the cover of the game.
-		images.addAll((searched ?? []).filter(({variant}) => variant === 'square'));
-		images.addAll(page.images);
-		images.addAll(searched ?? []);
-		return {title, images: images.toArray()};
+		const html = await context.http.getText(pageUrl, {signal: context.signal});
+		const {title, images} = parseJapanStorePage(html);
+		context.onPartialResult?.({title, images});
+		// The square icon of the search API comes first: it is the cover of the game.
+		const page = await readJapanStorePage(html, context, nsuid);
+		return {title: page.title, images: page.images, ...nintendoLanguageSearch({applicationId: page.applicationId}, 'ja-jp')};
 	}
 }

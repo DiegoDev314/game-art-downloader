@@ -29,18 +29,37 @@ const CATALOGUE_IMAGE_PATTERN = /\/products\/D\d{14}\/(heroBanner|screenShot)\/(
 /** Search answers to read: enough for the product among editions with similar names. */
 const SEARCH_LIMIT = 20;
 
+/** The eShop id in the catalogue paths of the page. */
+const CATALOGUE_NSUID_PATTERN = /\/products\/D(\d{14})\//i;
+
+/** The application id of the product, in the data of the page (`"c_applicationId":"…"`, maybe escaped). */
+const APPLICATION_ID_PATTERN = /c_applicationId\\?"\s*:\s*\\?"([\da-f]{16})/i;
+
+/** What a product page of the Japanese store gives. */
+export interface JapanStorePage {
+	readonly title: string | null;
+	readonly images: readonly DiscoveredImage[];
+	/** eShop id of the product, read from the paths of its pictures. */
+	readonly nsuid?: string;
+	/** Application id of the product, the same in every region. */
+	readonly applicationId?: string;
+}
+
 /**
  * Extracts the title and the images of a product page of the Japanese store. It performs no I/O.
  * @param html - Full HTML document.
  */
-export function parseJapanStorePage(html: string): { title: string | null; images: DiscoveredImage[] } {
+export function parseJapanStorePage(html: string): JapanStorePage {
+	const text = unescapeEmbeddedUrls(html);
 	const images = new ImageCollection();
-	for (const [, folder = '', hash = ''] of unescapeEmbeddedUrls(html).matchAll(CATALOGUE_IMAGE_PATTERN)) {
+	for (const [, folder = '', hash = ''] of text.matchAll(CATALOGUE_IMAGE_PATTERN)) {
 		const isHero = folder.toLowerCase() === 'herobanner';
 		images.add(createEshopImage(hash.toLowerCase(), isHero ? {category: 'cover', variant: 'wide'} : {category: 'screenshot'}));
 	}
 	const title = asText(findMetaContent(html, 'og:title')) ?? stripTitleSuffix(findDocumentTitle(html));
-	return {title: title ?? null, images: images.toArray()};
+	const nsuid = CATALOGUE_NSUID_PATTERN.exec(text)?.[1];
+	const applicationId = APPLICATION_ID_PATTERN.exec(html)?.[1]?.toLowerCase();
+	return {title: title ?? null, images: images.toArray(), ...(nsuid ? {nsuid} : {}), ...(applicationId ? {applicationId} : {})};
 }
 
 /**

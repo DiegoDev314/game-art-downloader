@@ -151,7 +151,7 @@ const enGB = {
 	'languages.searchedSummary': 'Searched in: {stores}.',
 	'languages.open': 'Pick stores',
 	'languages.close': 'Hide stores',
-	'languages.hint': 'Each store adds requests to PlayStation, which may block them for a while if there are too many. Pick only the stores you need.',
+	'languages.hint': 'Each store adds requests to the site, which may block them for a while if there are too many. Pick only the stores you need.',
 	'languages.region.americas': 'Americas',
 	'languages.region.europe': 'Europe',
 	'languages.region.middleEast': 'Middle East',

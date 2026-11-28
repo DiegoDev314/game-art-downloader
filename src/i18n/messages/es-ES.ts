@@ -150,7 +150,7 @@ const esES: Messages = {
 	'languages.searchedSummary': 'Buscado en: {stores}.',
 	'languages.open': 'Elegir tiendas',
 	'languages.close': 'Ocultar tiendas',
-	'languages.hint': 'Cada tienda suma peticiones a PlayStation, que puede bloquearlas un tiempo si son demasiadas. Elige solo las tiendas que necesites.',
+	'languages.hint': 'Cada tienda suma peticiones a la web, que puede bloquearlas un tiempo si son demasiadas. Elige solo las tiendas que necesites.',
 	'languages.region.americas': 'América',
 	'languages.region.europe': 'Europa',
 	'languages.region.middleEast': 'Oriente Medio',

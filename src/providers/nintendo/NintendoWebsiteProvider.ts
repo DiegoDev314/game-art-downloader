@@ -8,6 +8,7 @@ import {scanEuropeMedia} from './europeMedia.ts';
 import {europeMediaImages, readEuropeProductArt, resolvedEuropeMediaImages} from './europeProduct.ts';
 import {europeSearchLanguage} from './europeSearch.ts';
 import {NINTENDO_ASSET_HOSTS, NINTENDO_HOSTS} from './hosts.ts';
+import {nintendoLanguageSearch} from './regionalImages.ts';
 
 /**
  * Game pages of Nintendo of Europe: `/<locale>/<Games>/…/<Game>-<page id>.html`, where the games
@@ -65,7 +66,10 @@ export class NintendoWebsiteProvider implements ImageProvider {
 		pageUrl.hash = '';
 		const html = await context.http.getText(pageUrl.href, {signal: context.signal});
 		const europe = EUROPE_GAME_PATH.exec(url.pathname);
-		return europe ? this.#extractEuropeGame(html, europe[1] ?? '', europe[2] ?? '', context) : parseAmericasStorePage(html, url);
+		if (europe) return this.#extractEuropeGame(html, europe[1] ?? '', europe[2] ?? '', context);
+
+		const {title, images, applicationId, platform} = parseAmericasStorePage(html, url);
+		return {title, images, ...nintendoLanguageSearch({applicationId, platform}, americasStoreLocale(url))};
 	}
 
 	/** The art of a European game page, completed with the search API and the eShop. */
@@ -81,6 +85,17 @@ export class NintendoWebsiteProvider implements ImageProvider {
 		// The main art of the search API comes first: it is the key art of the game.
 		images.addAll(await resolvedEuropeMediaImages(scanEuropeMedia(...(art.record?.imageUrls ?? []), html), context));
 		images.addAll(art.eshopImages);
-		return {title: art.record?.title ?? pageTitle, images: images.toArray()};
+		return {
+			title: art.record?.title ?? pageTitle,
+			images: images.toArray(),
+			...nintendoLanguageSearch({applicationId: art.record?.applicationId, platform: art.record?.platform}, locale.toLowerCase()),
+		};
 	}
+}
+
+/** Store locale of a store page of the Americas: `/us/…` is `en-us`, `/es-mx/…` is `es-mx`. */
+function americasStoreLocale(url: URL): string | null {
+	const segment = url.pathname.split('/')[1]?.toLowerCase();
+	if (!segment) return null;
+	return segment === 'us' ? 'en-us' : segment;
 }

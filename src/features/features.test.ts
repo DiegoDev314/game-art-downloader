@@ -381,4 +381,13 @@ describe('missing kinds of art', () => {
 		expect(missingImageTypes(complete)).toEqual([]);
 		expect(missingImageTypes([])).toEqual(EXPECTED_IMAGE_TYPES);
 	});
+
+	it('uses the kinds that the stores of the site publish, when the site gives them', () => {
+		// Like Nintendo: no portrait cover, logo or console layers to expect.
+		const expected = [{category: 'cover', variant: 'square'}, {category: 'cover', variant: 'wide'}, {category: 'screenshot'}] as const;
+		expect(missingImageTypes([makeAsset({id: 'hero', category: 'cover', variant: 'wide'})], expected)).toEqual([
+			{category: 'cover', variant: 'square'},
+			{category: 'screenshot'},
+		]);
+	});
 });

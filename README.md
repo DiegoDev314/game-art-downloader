@@ -66,7 +66,8 @@ another edition. Open **Art in other languages**, pick the stores that you want,
 - Uncheck a store to hide its images again. Check it to show them; nothing is downloaded again.
 - The search is opt-in and paced, because PlayStation blocks addresses that send too many
   requests. If it does, the search stops and keeps what it found.
-- This search is available for PlayStation links only, for now.
+- For Nintendo links, the search covers the United States, Mexico, Brazil, seven European
+  languages, Australia, Japan and Hong Kong.
 
 ### Preview before you download
 

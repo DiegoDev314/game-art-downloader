@@ -1,4 +1,3 @@
-import type {ProviderResult} from '../../core/domain/ExtractionResult.ts';
 import type {AddOnReference, DiscoveredImage} from '../../core/domain/ImageAsset.ts';
 import {findMetaContent} from '../shared/html.ts';
 import {ImageCollection} from '../shared/ImageCollection.ts';
@@ -7,6 +6,7 @@ import {findNextData} from '../shared/nextJs.ts';
 import {stripTitleSuffix} from '../shared/titles.ts';
 import {createAmericasImage, createIconImage} from './cdn.ts';
 import {NINTENDO_HOSTS} from './hosts.ts';
+import {type NintendoPlatform, readNintendoPlatform} from './platform.ts';
 
 /**
  * Reader of the store pages of Nintendo of America on Nintendo.com:
@@ -25,15 +25,24 @@ export const AMERICAS_STORE_PATH = /^\/(?:[a-z]{2}|[a-z]{2}-[a-z]{2})\/store\/pr
 const SQUARE_IMAGE_FIELD = 'productImage({"shape":"square"})';
 const RELATIVE_URL_FIELD = 'url({"relative":true})';
 
+/** What a store page of the Americas gives. */
+export interface AmericasStorePage {
+	readonly title: string | null;
+	readonly images: readonly DiscoveredImage[];
+	/** Application id of the product, the same in every region. */
+	readonly applicationId?: string;
+	readonly platform?: NintendoPlatform;
+}
+
 /**
  * Extracts the title and the images of a store page of the Americas. It performs no I/O.
  * @param html - Full HTML document.
  * @param url - URL of the page, to find the product when the page does not name it.
  */
-export function parseAmericasStorePage(html: string, url: URL): ProviderResult {
+export function parseAmericasStorePage(html: string, url?: URL): AmericasStorePage {
 	const pageProps = readPath(findNextData(html), 'props', 'pageProps');
 	const cache = asRecord(readPath(pageProps, 'initialApolloState')) ?? {};
-	const product = findPageProduct(cache, asIdentifier(readPath(pageProps, 'analytics', 'product', 'nsuid')), slugOf(url));
+	const product = findPageProduct(cache, asIdentifier(readPath(pageProps, 'analytics', 'product', 'nsuid')), url && slugOf(url));
 	const fallbackTitle = stripTitleSuffix(findMetaContent(html, 'og:title'));
 	if (!product) return {title: fallbackTitle, images: []};
 
@@ -43,7 +52,14 @@ export function parseAmericasStorePage(html: string, url: URL): ProviderResult {
 		const addOn = asRecord(cache[asText(asRecord(reference)?.['__ref']) ?? '']);
 		if (addOn) images.addAll(productImages(addOn, addOnReference(addOn)));
 	}
-	return {title: asText(product.name) ?? fallbackTitle, images: images.toArray()};
+	const applicationId = asText(product.applicationId);
+	const platform = readNintendoPlatform(readPath(product, 'platform', 'code'));
+	return {
+		title: asText(product.name) ?? fallbackTitle,
+		images: images.toArray(),
+		...(applicationId ? {applicationId} : {}),
+		...(platform ? {platform} : {}),
+	};
 }
 
 /** The product that the page describes: the one of the analytics data, else the one of the URL slug. */

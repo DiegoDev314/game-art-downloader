@@ -154,7 +154,7 @@ const ruRU: Messages = {
 	'languages.searchedSummary': 'Проверено: {stores}.',
 	'languages.open': 'Выбрать магазины',
 	'languages.close': 'Скрыть магазины',
-	'languages.hint': 'Каждый магазин добавляет запросы к PlayStation, и при слишком большом их числе она может временно их блокировать. Выбирайте только нужные магазины.',
+	'languages.hint': 'Каждый магазин добавляет запросы к сайту, и при слишком большом их числе он может временно их блокировать. Выбирайте только нужные магазины.',
 	'languages.region.americas': 'Америка',
 	'languages.region.europe': 'Европа',
 	'languages.region.middleEast': 'Ближний Восток',

@@ -148,7 +148,7 @@ const ptBR: Messages = {
 	'languages.searchedSummary': 'Buscado em: {stores}.',
 	'languages.open': 'Escolher lojas',
 	'languages.close': 'Ocultar lojas',
-	'languages.hint': 'Cada loja soma requisições à PlayStation, que pode bloqueá-las por um tempo se forem muitas. Escolha só as lojas de que precisa.',
+	'languages.hint': 'Cada loja soma requisições ao site, que pode bloqueá-las por um tempo se forem muitas. Escolha só as lojas de que precisa.',
 	'languages.region.americas': 'Américas',
 	'languages.region.europe': 'Europa',
 	'languages.region.middleEast': 'Oriente Médio',

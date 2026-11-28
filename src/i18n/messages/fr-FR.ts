@@ -150,7 +150,7 @@ const frFR: Messages = {
 	'languages.searchedSummary': 'Recherché dans : {stores}.',
 	'languages.open': 'Choisir les Stores',
 	'languages.close': 'Masquer les Stores',
-	'languages.hint': 'Chaque Store ajoute des requêtes à PlayStation, qui peut les bloquer un moment s’il y en a trop. Choisissez seulement les Stores utiles.',
+	'languages.hint': 'Chaque Store ajoute des requêtes au site, qui peut les bloquer un moment s’il y en a trop. Choisissez seulement les Stores utiles.',
 	'languages.region.americas': 'Amériques',
 	'languages.region.europe': 'Europe',
 	'languages.region.middleEast': 'Moyen-Orient',

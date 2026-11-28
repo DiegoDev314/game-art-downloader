@@ -4,6 +4,7 @@ import {asArray, asIdentifier, asRecord, asText} from '../shared/json.ts';
 import {decodeFlightData, readJsonValueAfterKey} from '../shared/nextJs.ts';
 import {createEshopImageFromUrl} from './cdn.ts';
 import {NINTENDO_HOSTS} from './hosts.ts';
+import {type NintendoPlatform, readNintendoPlatform} from './platform.ts';
 
 /**
  * Reader of the title pages of the Nintendo eShop on the web:
@@ -29,6 +30,10 @@ export interface EshopAddOn {
 /** What an eShop title page shows. */
 export interface EshopTitle {
 	readonly name?: string;
+	/** Application id of the title (`applications[0].id`), the same in every region. */
+	readonly applicationId?: string;
+	/** Platform of the title (`labelPlatform`). */
+	readonly platform?: NintendoPlatform;
 	readonly heroBannerUrl?: string;
 	readonly screenshotUrls: readonly string[];
 	readonly addOns: readonly EshopAddOn[];
@@ -66,8 +71,12 @@ export function parseEshopTitlePage(html: string): EshopTitle | null {
 
 	const name = asText(item.formalName);
 	const heroBannerUrl = asText(item.heroBannerUrl);
+	const applicationId = asText(asRecord(asArray(item.applications)[0])?.id);
+	const platform = readNintendoPlatform(item.labelPlatform);
 	return {
 		...(name ? {name} : {}),
+		...(applicationId ? {applicationId} : {}),
+		...(platform ? {platform} : {}),
 		...(heroBannerUrl ? {heroBannerUrl} : {}),
 		screenshotUrls: asArray(item.screenshotUrls).map(asText).filter((url): url is string => url !== undefined),
 		addOns: [...addOns.values()],

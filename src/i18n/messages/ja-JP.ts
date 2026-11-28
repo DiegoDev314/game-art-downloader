@@ -146,7 +146,7 @@ const jaJP: Messages = {
 	'languages.searchedSummary': '検索済み：{stores}',
 	'languages.open': 'ストアを選ぶ',
 	'languages.close': 'ストアを隠す',
-	'languages.hint': 'ストアごとにPlayStationへのリクエストが増えます。多すぎると一時的にブロックされることがあります。必要なストアだけを選んでください。',
+	'languages.hint': 'ストアごとにサイトへのリクエストが増えます。多すぎると一時的にブロックされることがあります。必要なストアだけを選んでください。',
 	'languages.region.americas': '南北アメリカ',
 	'languages.region.europe': 'ヨーロッパ',
 	'languages.region.middleEast': '中東',

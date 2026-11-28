@@ -81,6 +81,13 @@ describe('NintendoWebsiteProvider', () => {
 			});
 		});
 
+		it('offers the search in other regions, with the store of the page', async () => {
+			const http = new FakeHttpClient({[AMERICAS_PAGE]: americasStorePage()});
+			const {languageSearch} = await provider.extract(new URL(AMERICAS_PAGE), {http});
+			expect(languageSearch?.pageLocale).toBe('en-us');
+			expect(languageSearch?.locales).toContain('ja-jp');
+		});
+
 		it('reads the page from www.nintendo.com when the link has no www', async () => {
 			const http = new FakeHttpClient({[AMERICAS_PAGE]: americasStorePage()});
 			await provider.extract(new URL('https://nintendo.com/us/store/products/xenoblade-chronicles-3-switch/'), {http});
@@ -108,6 +115,14 @@ describe('NintendoWebsiteProvider', () => {
 				{id: `${ESHOP_CDN}/${hash('d')}.jpg`, category: 'cover', variant: 'wide', addOn: 'Xenoblade Chronicles 3 Expansion Pass'},
 				{id: `${ESHOP_CDN}/${hash('c')}.jpg`, category: 'cover', variant: 'wide', addOn: 'Xenoblade Chronicles 3 – Nintendo Switch 2 Edition Upgrade Pack'},
 			]);
+		});
+
+		it('offers the search in other regions with the application id of the search API', async () => {
+			const {languageSearch} = await provider.extract(new URL(EUROPE_PAGE), {http: new FakeHttpClient(europeResponses())});
+			expect(languageSearch?.pageLocale).toBe('es-es');
+			// Without the search API, the page does not give the application id.
+			const withoutApi = await provider.extract(new URL(EUROPE_PAGE), {http: new FakeHttpClient({[EUROPE_PAGE]: europeGamePage()})});
+			expect(withoutApi.languageSearch).toBeUndefined();
 		});
 
 		it('downloads the originals that exist, else the largest copy', async () => {
