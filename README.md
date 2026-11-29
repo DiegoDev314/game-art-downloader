@@ -46,7 +46,8 @@ You can also try it with the **Try an example** link below the search box.
 A store often publishes the same picture several times: under another link, in another format
 or at a lower resolution. Game Art Downloader shows each picture once and keeps the largest
 version. A cover that only changes its logo or subtitle for another language is not a copy, so
-it stays.
+it stays. The same cover from another store in the same language, only zoomed or moved, is a
+copy with another framing.
 
 The copies are hidden, not deleted. Select **Show** to see them, each with the reason why it is
 a copy, and compare it side by side with the image that was kept.

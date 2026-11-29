@@ -85,7 +85,7 @@ export function ResultsView({
 	const visibleAssets = useMemo(() => withoutHiddenStores(result.assets, hiddenStores), [hiddenStores, result.assets]);
 	// With the images of other stores, the images of the page itself show the store of the link.
 	const pageStore = useMemo(() => pageStoreOf(visibleAssets, result.languageSearch?.pageLocale), [visibleAssets, result.languageSearch]);
-	const analysis = useImageAnalysis(visibleAssets);
+	const analysis = useImageAnalysis(visibleAssets, result.languageSearch?.pageLocale ?? null);
 	const {deduplication, inspections} = analysis;
 	const duplicates = deduplication?.duplicates ?? NO_DUPLICATES;
 

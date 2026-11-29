@@ -4,7 +4,7 @@ import type {DuplicateInfo, DuplicateReason} from '../../core/services/ImageAnal
 import {useTranslation} from '../../i18n/useTranslation.ts';
 
 /** Reasons in the order they are listed. */
-const REASON_ORDER: readonly DuplicateReason[] = ['identical', 'lowerResolution'];
+const REASON_ORDER: readonly DuplicateReason[] = ['identical', 'lowerResolution', 'reframed'];
 
 /** Texts that explain why images are duplicates. */
 export interface DuplicateTexts {
@@ -50,6 +50,7 @@ export function useDuplicateTexts(): DuplicateTexts {
 					t('image.resolution', {width: String(width), height: String(height)});
 				return t('image.duplicateOf.lowerResolution', {name, size: format(size), keptSize: format(keptSize)});
 			}
+			if (info.reason === 'reframed') return t('image.duplicateOf.reframed', {name});
 			return t('image.duplicateOf.identical', {name});
 		},
 		[t],

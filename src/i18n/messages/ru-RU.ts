@@ -96,10 +96,12 @@ const ruRU: Messages = {
 	'image.duplicate': 'Дубликат',
 	'image.duplicateOf.identical': 'Точная копия «{name}»',
 	'image.duplicateOf.lowerResolution': 'Копия «{name}» в меньшем разрешении: {size} вместо {keptSize}',
+	'image.duplicateOf.reframed': 'Та же иллюстрация, что и «{name}», с другим кадрированием',
 	'duplicate.identical':
 		'{count, plural, one {# точная копия} few {# точные копии} many {# точных копий} other {# точной копии}}',
 	'duplicate.lowerResolution':
 		'{count, plural, one {# копия в меньшем разрешении} few {# копии в меньшем разрешении} many {# копий в меньшем разрешении} other {# копии в меньшем разрешении}}',
+	'duplicate.reframed': '{count, plural, one {# копия с другим кадрированием} few {# копии с другим кадрированием} many {# копий с другим кадрированием} other {# копии с другим кадрированием}}',
 
 	'preview.close': 'Закрыть',
 	'preview.previous': 'Предыдущее',

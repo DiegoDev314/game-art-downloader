@@ -4,6 +4,7 @@ import {AppError} from '../domain/AppError.ts';
 import type {ImageInspection} from '../domain/ImageInspection.ts';
 import {CategoryFolderNamingStrategy} from '../naming/CategoryFolderNamingStrategy.ts';
 import {DETAIL_SIZE, encodeDetail} from '../utils/detail.ts';
+import {frameDetail, keyArt} from '../../testing/framedArt.ts';
 import {ImageAnalysisService} from './ImageAnalysisService.ts';
 
 /** A detail thumbnail whose first `changed` pixels are white and the rest black. */
@@ -266,5 +267,38 @@ describe('ImageAnalysisService file identity', () => {
 			[second.id, {dimensions: wide, fingerprint: fingerprint('4', 2), detail: detail(2 * DETAIL_SIZE), contentHash: '1700157:def'}],
 		]);
 		expect(service.deduplicate([first, second], different).duplicates.size).toBe(0);
+	});
+});
+
+describe('ImageAnalysisService: covers with another framing', () => {
+	const {service} = setup({});
+	const pageCover = makeAsset({id: 'https://cdn/us-icon', category: 'cover', variant: 'square', fileStem: 'cover-square-01'});
+	const europeCover = makeAsset({id: 'https://cdn/eu-square', category: 'cover', variant: 'square', fileStem: 'cover-square-en-gb-01', locales: ['en-gb', 'es-es']});
+	const japanCover = makeAsset({id: 'https://cdn/jp-square', category: 'cover', variant: 'square', fileStem: 'cover-square-ja-jp-01', locales: ['ja-jp']});
+	// The same key art, zoomed and moved, with fingerprints too far apart for the usual comparison.
+	const inspections = new Map<string, ImageInspection>([
+		[pageCover.id, {dimensions: size(1024, 1024), fingerprint: fingerprint('a'), detail: frameDetail(keyArt)}],
+		[europeCover.id, {dimensions: size(1080, 1080), fingerprint: fingerprint('5'), detail: frameDetail(keyArt, 0.9, 6, 4)}],
+		[japanCover.id, {dimensions: size(1024, 1024), fingerprint: fingerprint('c'), detail: frameDetail(keyArt, 0.9, 6, 4)}],
+	]);
+
+	it('keeps one of two framings of the same cover when their stores share a language', () => {
+		const {duplicates} = service.deduplicate([pageCover, europeCover], inspections, {pageLocale: 'en-us'});
+		// The European square has more pixels: the cover of the page is the copy.
+		expect(Object.fromEntries(duplicates)).toEqual({[pageCover.id]: {keptId: europeCover.id, reason: 'reframed'}});
+	});
+
+	it('keeps both framings when their stores have no language in common', () => {
+		expect(service.deduplicate([pageCover, japanCover], inspections, {pageLocale: 'en-us'}).duplicates.size).toBe(0);
+		// Without the store of the page, the language of its images is unknown.
+		expect(service.deduplicate([pageCover, europeCover], inspections).duplicates.size).toBe(0);
+	});
+
+	it('only looks for other framings among covers of the same kind', () => {
+		const pageShot = makeAsset({id: pageCover.id, category: 'screenshot', fileStem: 'screenshot-01'});
+		const europeShot = makeAsset({id: europeCover.id, category: 'screenshot', fileStem: 'screenshot-en-gb-01', locales: ['en-gb']});
+		expect(service.deduplicate([pageShot, europeShot], inspections, {pageLocale: 'en-us'}).duplicates.size).toBe(0);
+		const europeWide = {...europeCover, variant: 'wide' as const};
+		expect(service.deduplicate([pageCover, europeWide], inspections, {pageLocale: 'en-us'}).duplicates.size).toBe(0);
 	});
 });

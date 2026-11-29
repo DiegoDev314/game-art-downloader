@@ -92,8 +92,10 @@ const jaJP: Messages = {
 	'image.duplicate': '重複',
 	'image.duplicateOf.identical': '「{name}」と同一のコピー',
 	'image.duplicateOf.lowerResolution': '「{name}」の低解像度コピー：{keptSize}ではなく{size}',
+	'image.duplicateOf.reframed': '「{name}」と同じイラスト（トリミング違い）',
 	'duplicate.identical': '{count, plural, other {同一のコピー#件}}',
 	'duplicate.lowerResolution': '{count, plural, other {低解像度のコピー#件}}',
+	'duplicate.reframed': '{count, plural, other {トリミング違いのコピー#件}}',
 
 	'preview.close': '閉じる',
 	'preview.previous': '前へ',

@@ -1105,6 +1105,36 @@ limit 7 shows a picture as different when the result is not clear, so that a reg
 is never hidden by error. Thus, some copies that are different files, for example two exports
 of one cover for two regions, can show as different pictures.
 
+**Another framing.** The stores of different regions often export one key art for their own
+layout: the picture is zoomed and moved, and the logo can be placed again on its own (for
+example the US and the Australian hero banners of Xenoblade Chronicles 3, or the US icon and
+the European square image). These covers get fingerprints 50 or more bits apart, so the
+conditions above do not find them. Two covers are also copies when all these conditions are
+true (`areReframedCopies`, `src/core/utils/reframing.ts`):
+
+- They have the same category and variant, of the category `cover`, and belong to the same
+  add-on (or to none). The search is slow (tens of milliseconds for each pair), and covers are
+  few.
+- Their stores share a language (`en-us` and `en-gb`). The images of the page have no locales:
+  their language comes from the store of the page (`pageLocale`, given to `deduplicate`).
+  Between stores of different languages, a small change is usually a translated subtitle,
+  which this tolerance can miss.
+- Their aspect ratios have a maximum difference of 2 %.
+- `alignDetails` finds the zoom (from 0.7 to 1.43) and the offset that put one detail thumbnail
+  on the other, from 16 × 16 to 128 × 128 pixels. The correlation of the grey levels where they
+  overlap is 0.88 or more, and the alignment is a real change of framing: a zoom of more than
+  2 % or an offset of 2 pixels or more. (With the same framing, a difference is a change of
+  content, and the conditions above apply.)
+- After the alignment, each block of 16 × 16 pixels can move up to 6 more pixels (the logo and
+  the background are not always scaled together), and a pixel is changed only when no pixel in
+  the 3 × 3 area around its match differs by less than 2 levels. The count is made on the
+  pixels of each image, with the other one resampled onto it (resampling blurs thin text).
+  An area of 8 × 8 pixels contains a maximum of 21 changed pixels
+  (`REFRAMING_MAX_CHANGED_PIXELS`).
+
+Measured on real store art: framings of one key art give 7 to 19 changed pixels; a small
+Japanese subtitle added to the same framing, 23; other logos and texts, 50 or more.
+
 In each group of copies, the application keeps the image with the most pixels. If the
 images have the same size, it keeps the first image in the display order. The gallery hides
 the other copies and gives the file names again without gaps.
@@ -1115,6 +1145,7 @@ Each copy has a reason (`DuplicateReason`):
 |-------------------|---------------------------------|---------------------------------------------------------|
 | `identical`       | Two equal frames                | The same picture at the same resolution.                |
 | `lowerResolution` | A large frame and a small frame | The same picture with fewer pixels than the kept image. |
+| `reframed`        | Two equal frames                | The same cover with another framing (see above).        |
 
 To show or hide the copies:
 
