@@ -20,7 +20,7 @@ import {useDuplicateTexts} from './duplicateTexts.ts';
 import {ImagePreviewDialog} from './ImagePreviewDialog.tsx';
 import {missingImageTypes} from './imageTypes.ts';
 import {LanguageSearchPanel} from './LanguageSearchPanel.tsx';
-import {withoutHiddenStores} from './localeLabels.ts';
+import {pageStoreOf, withoutHiddenStores} from './localeLabels.ts';
 import {relationOf as findRelation} from './relations.ts';
 import {ResultsToolbar} from './ResultsToolbar.tsx';
 import styles from './ResultsView.module.css';
@@ -83,6 +83,8 @@ export function ResultsView({
 	// not hide its copies from other stores.
 	const hiddenStores = useMemo(() => new Set(languages.hidden), [languages.hidden]);
 	const visibleAssets = useMemo(() => withoutHiddenStores(result.assets, hiddenStores), [hiddenStores, result.assets]);
+	// With the images of other stores, the images of the page itself show the store of the link.
+	const pageStore = useMemo(() => pageStoreOf(visibleAssets, result.languageSearch?.pageLocale), [visibleAssets, result.languageSearch]);
 	const analysis = useImageAnalysis(visibleAssets);
 	const {deduplication, inspections} = analysis;
 	const duplicates = deduplication?.duplicates ?? NO_DUPLICATES;
@@ -393,6 +395,7 @@ export function ResultsView({
 							onSetSelected={setSelected}
 							onPreview={onPreview}
 							onDownload={onDownload}
+							pageStore={pageStore}
 						/>
 					))}
 				</div>

@@ -8,7 +8,7 @@ import {Spinner} from '../../shared/ui/Spinner.tsx';
 import {clampAspectRatio, estimateAspectRatio} from './aspectRatio.ts';
 import {DuplicateIcon} from './DuplicateIcon.tsx';
 import styles from './ImageTile.module.css';
-import {localeBadgeText, useLocaleNames} from './localeLabels.ts';
+import {badgeLocalesOf, localeBadgeText, useLocaleNames} from './localeLabels.ts';
 import type {ImageRelation} from './relations.ts';
 
 /** Props of {@link ImageTile}. */
@@ -29,6 +29,11 @@ export interface ImageTileProps {
 	readonly onToggle: (asset: ImageAsset, extendRange: boolean) => void;
 	readonly onPreview: (asset: ImageAsset) => void;
 	readonly onDownload: (asset: ImageAsset) => void;
+	/**
+	 * Store of the link, shown on the images of the page itself once images of other stores are
+	 * shown too (see `pageStoreOf`); `null` otherwise.
+	 */
+	readonly pageStore?: string | null;
 }
 
 /** Width hint for `srcset`: tiles are rarely wider than this. */
@@ -50,15 +55,17 @@ export function ImageTile({
 	                          isDownloading,
 	                          onToggle,
 	                          onPreview,
-	                          onDownload
+	                          onDownload,
+	                          pageStore = null,
                           }: ImageTileProps) {
 	const {t} = useTranslation();
 	const localeNames = useLocaleNames();
-	const languages = asset.locales && asset.locales.length > 0 ? t('image.otherLanguage', {languages: localeNames(asset.locales)}) : null;
+	const badgeLocales = badgeLocalesOf(asset, pageStore);
+	const languages = badgeLocales.length > 0 ? t('image.otherLanguage', {languages: localeNames(badgeLocales)}) : null;
 	const [ratio, setRatio] = useState(() => estimateAspectRatio(asset));
 	const [hasFailed, setHasFailed] = useState(false);
 	const [hasLoaded, setHasLoaded] = useState(false);
-	const [firstLocale, ...otherLocales] = asset.locales ?? [];
+	const [firstLocale, ...otherLocales] = badgeLocales;
 	// Shift state of the click that is toggling the checkbox (its change event does not carry it).
 	const extendRange = useRef(false);
 

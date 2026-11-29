@@ -1312,7 +1312,10 @@ Each one has a badge with its Store, for example "JA-JP" or "ZH-HANT-HK +1". The
 script, because Hong Kong has a Store in each script. When an image comes from more than one
 Store, the badge unfolds on hover, or when the image has the keyboard focus: the other Stores
 show below the first one, one on each line (see [9.13](#913-motion)). The full names of the Stores are in the tooltip and in the text
-for screen readers. The new images of the game are
+for screen readers. When the gallery shows images of other Stores, the images of the page itself
+also get a badge, with the Store of the link (`pageLocale`), so that each image shows where it
+comes from (`pageStoreOf` and `badgeLocalesOf` in `localeLabels.ts`). This badge is for display
+only: these images keep no `locales`, so their file names do not change. The new images of the game are
 selected. The new images of the add-ons follow the preference "Select the DLC images". Copies
 are hidden and not selected, like all the copies.
 
