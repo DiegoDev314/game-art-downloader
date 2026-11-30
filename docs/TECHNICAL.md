@@ -1560,6 +1560,13 @@ The interface then shows the new site. The proxy also accepts its hosts.
 > **CAUTION:** Add only the hosts that are necessary to `pageHosts` and `assetHosts`. Each
 > host that you add is a host that the proxy can access.
 
+### 12.4.1 Take the screenshots of the README
+
+Start the app (`npm run dev`), then run `node scripts/capture-readme-screenshots.mjs`. The script
+drives headless Chrome through the DevTools protocol and saves the screenshots of the README in
+`docs/images` (1440 × 900, dark theme, American English). Give scene names to take only some
+of them, and set `CHROME` when Chrome is not in its usual place.
+
 ### 12.5 Add a language
 
 1. Copy `src/i18n/messages/en-GB.ts` to `src/i18n/messages/<code>.ts`.
