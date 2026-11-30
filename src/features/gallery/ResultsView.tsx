@@ -82,10 +82,12 @@ export function ResultsView({
 	// The images of the stores the user hid are left out before the analysis: a hidden image must
 	// not hide its copies from other stores.
 	const hiddenStores = useMemo(() => new Set(languages.hidden), [languages.hidden]);
-	const visibleAssets = useMemo(() => withoutHiddenStores(result.assets, hiddenStores), [hiddenStores, result.assets]);
+	const pageLocale = result.languageSearch?.pageLocale ?? null;
+	// The images of the page belong to the store of the link, which the user can hide too.
+	const visibleAssets = useMemo(() => withoutHiddenStores(result.assets, hiddenStores, pageLocale), [hiddenStores, result.assets, pageLocale]);
 	// With the images of other stores, the images of the page itself show the store of the link.
-	const pageStore = useMemo(() => pageStoreOf(visibleAssets, result.languageSearch?.pageLocale), [visibleAssets, result.languageSearch]);
-	const analysis = useImageAnalysis(visibleAssets, result.languageSearch?.pageLocale ?? null);
+	const pageStore = useMemo(() => pageStoreOf(visibleAssets, pageLocale), [visibleAssets, pageLocale]);
+	const analysis = useImageAnalysis(visibleAssets, pageLocale);
 	const {deduplication, inspections} = analysis;
 	const duplicates = deduplication?.duplicates ?? NO_DUPLICATES;
 

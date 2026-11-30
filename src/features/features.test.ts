@@ -366,6 +366,14 @@ describe('hidden stores', () => {
 		expect(withoutHiddenStores(assets, new Set(['ja-jp', 'ko-kr'])).map(({id}) => id)).toEqual(['own']);
 	});
 
+	it('hides the images of the page when the store of the link is hidden', () => {
+		const assets = [makeAsset({id: 'own'}), makeAsset({id: 'jp', locales: ['ja-jp']})];
+		expect(withoutHiddenStores(assets, new Set(['en-us']), 'en-us').map(({id}) => id)).toEqual(['jp']);
+		expect(withoutHiddenStores(assets, new Set(['ja-jp']), 'en-us').map(({id}) => id)).toEqual(['own']);
+		// Without a known store, the images of the page are always shown.
+		expect(withoutHiddenStores(assets, new Set(['en-us'])).map(({id}) => id)).toEqual(['own', 'jp']);
+	});
+
 	it('shows the store of the link on its own images once images of other stores are shown', () => {
 		const own = makeAsset({id: 'own'});
 		const japanese = makeAsset({id: 'jp', locales: ['ja-jp', 'ko-kr']});

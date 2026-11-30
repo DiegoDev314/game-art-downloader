@@ -111,13 +111,21 @@ export function badgeLocalesOf(asset: { readonly locales?: readonly string[] }, 
 }
 
 /**
- * Images to show when the user hid some stores: an image is hidden only when every store where it
- * was found is hidden. The images of the page itself (without stores) are always shown.
+ * Images to show when the user hid some stores. The images of the page itself belong to the store
+ * of the page (`pageLocale`): they are hidden when that store is hidden.
  * @param assets - Images of the result.
  * @param hidden - Stores whose images the user hid.
+ * @param pageLocale - Store of the page, if known.
  * @returns The same array when nothing is hidden, so the images are not analysed again.
  */
-export function withoutHiddenStores<T extends {readonly locales?: readonly string[]}>(assets: readonly T[], hidden: ReadonlySet<string>): readonly T[] {
+export function withoutHiddenStores<T extends {readonly locales?: readonly string[]}>(
+	assets: readonly T[],
+	hidden: ReadonlySet<string>,
+	pageLocale: string | null = null,
+): readonly T[] {
 	if (hidden.size === 0) return assets;
-	return assets.filter(({locales}) => !locales || locales.length === 0 || locales.some((locale) => !hidden.has(locale)));
+	return assets.filter((asset) => {
+		const stores = badgeLocalesOf(asset, pageLocale);
+		return stores.length === 0 || stores.some((locale) => !hidden.has(locale));
+	});
 }

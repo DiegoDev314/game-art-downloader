@@ -1325,8 +1325,11 @@ shows below the heading. The panel is folded at the start. The button "Pick stor
 2. The checkbox of a region selects or clears all its Stores. It shows a dash if only some
    Stores are selected.
 3. Each checkbox means "show the art of this Store":
-   - The Store of the page is always checked and cannot be changed. A check mark and the
-     tooltip "Store of the link" identify it.
+   - The Store of the page is checked at the start. A link icon and the tooltip "Store of the
+     link" identify it. Clear its checkbox to hide the images of the page itself (for example to
+     keep only the art of other Stores), and select it again to show them. The images of the
+     page have no locales: `withoutHiddenStores` gives them the Store of the page
+     (`pageLocale`).
    - A Store already searched has a check mark. Clear its checkbox to hide its images, and
      select it again to show them. Nothing is downloaded again: the images stay in the result
      (`languagesVisibility`). An image found in several Stores is hidden only when all its
@@ -1344,8 +1347,9 @@ script, because Hong Kong has a Store in each script. When an image comes from m
 Store, the badge unfolds on hover, or when the image has the keyboard focus: the other Stores
 show below the first one, one on each line (see [9.13](#913-motion)). The full names of the Stores are in the tooltip and in the text
 for screen readers. When the gallery shows images of other Stores, the images of the page itself
-also get a badge, with the Store of the link (`pageLocale`), so that each image shows where it
-comes from (`pageStoreOf` and `badgeLocalesOf` in `localeLabels.ts`). This badge is for display
+also get a badge, with the Store of the link (`pageLocale`) and the link icon instead of the
+globe, so that each image shows where it comes from (`pageStoreOf` and `badgeLocalesOf` in
+`localeLabels.ts`). This badge is for display
 only: these images keep no `locales`, so their file names do not change. The new images of the game are
 selected. The new images of the add-ons follow the preference "Select the DLC images". Copies
 are hidden and not selected, like all the copies.
