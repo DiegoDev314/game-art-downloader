@@ -31,6 +31,11 @@ export const SUPPORTED_LOCALES = [
 		load: () => import('./messages/es-ES.ts').then(({default: messages}) => messages)
 	},
 	{
+		code: 'de-DE',
+		nativeName: 'Deutsch (Deutschland)',
+		load: () => import('./messages/de-DE.ts').then(({default: messages}) => messages)
+	},
+	{
 		code: 'pt-BR',
 		nativeName: 'Português (Brasil)',
 		load: () => import('./messages/pt-BR.ts').then(({default: messages}) => messages)
@@ -49,6 +54,11 @@ export const SUPPORTED_LOCALES = [
 		code: 'ja-JP',
 		nativeName: '日本語',
 		load: () => import('./messages/ja-JP.ts').then(({default: messages}) => messages)
+	},
+	{
+		code: 'zh-CN',
+		nativeName: '简体中文',
+		load: () => import('./messages/zh-CN.ts').then(({default: messages}) => messages)
 	},
 ] as const satisfies readonly LocaleDefinition[];
 
