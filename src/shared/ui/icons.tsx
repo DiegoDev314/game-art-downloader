@@ -1,240 +1,72 @@
-import type {ReactNode, SVGProps} from 'react';
+/**
+ * Icons of the interface. Each one is an SVG file of `./icons/`, drawn on a 24 × 24 grid with
+ * 2 px strokes that follow the current text colour; the product mark uses the theme colours.
+ * To add an icon, add its SVG file and export it here.
+ */
+import appMark from './icons/app-mark.svg?raw';
+import check from './icons/check.svg?raw';
+import chevronDown from './icons/chevron-down.svg?raw';
+import chevronLeft from './icons/chevron-left.svg?raw';
+import chevronRight from './icons/chevron-right.svg?raw';
+import close from './icons/close.svg?raw';
+import compare from './icons/compare.svg?raw';
+import copiesSmaller from './icons/copies-smaller.svg?raw';
+import copies from './icons/copies.svg?raw';
+import download from './icons/download.svg?raw';
+import enlarge from './icons/enlarge.svg?raw';
+import globe from './icons/globe.svg?raw';
+import history from './icons/history.svg?raw';
+import link from './icons/link.svg?raw';
+import list from './icons/list.svg?raw';
+import minus from './icons/minus.svg?raw';
+import open from './icons/open.svg?raw';
+import settings from './icons/settings.svg?raw';
+import share from './icons/share.svg?raw';
+import zoomIn from './icons/zoom-in.svg?raw';
+import zoomOut from './icons/zoom-out.svg?raw';
+import {createSvgIcon} from './svgAsset.tsx';
 
-/** Props shared by every icon. Icons are decorative: label the control that contains them. */
-type IconProps = Omit<SVGProps<SVGSVGElement>, 'children'>;
-
-/** Common frame: 24×24 grid with 2 px strokes that follow the current text colour. */
-function Icon({children, ...props}: IconProps & { readonly children: ReactNode }) {
-	return (
-		<svg
-			width="20"
-			height="20"
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="2"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-			aria-hidden="true"
-			focusable="false"
-			{...props}
-		>
-			{children}
-		</svg>
-	);
-}
+export type {IconProps} from './svgAsset.tsx';
 
 /** Check mark (selected state). */
-export function IconCheck(props: IconProps) {
-	return (
-		<Icon {...props}>
-			<path d="M5 12.5l4.5 4.5L19 7.5"/>
-		</Icon>
-	);
-}
-
+export const IconCheck = createSvgIcon(check);
 /** Two diagonal arrows (enlarge a preview). */
-export function IconEnlarge(props: IconProps) {
-	return (
-		<Icon {...props}>
-			<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>
-		</Icon>
-	);
-}
-
+export const IconEnlarge = createSvgIcon(enlarge);
 /** Box with an outgoing arrow (open in a new tab). */
-export function IconOpen(props: IconProps) {
-	return (
-		<Icon {...props}>
-			<path d="M13 4h7v7M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>
-		</Icon>
-	);
-}
-
-/** Chain links (copy a link). */
-export function IconLink(props: IconProps) {
-	return (
-		<Icon {...props}>
-			<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/>
-			<path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>
-		</Icon>
-	);
-}
-
+export const IconOpen = createSvgIcon(open);
+/** Chain links (copy a link; the store of the link). */
+export const IconLink = createSvgIcon(link);
 /** Arrow into a tray (download). */
-export function IconDownload(props: IconProps) {
-	return (
-		<Icon {...props}>
-			<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>
-		</Icon>
-	);
-}
-
+export const IconDownload = createSvgIcon(download);
 /** Cross (close or dismiss). */
-export function IconClose(props: IconProps) {
-	return (
-		<Icon {...props}>
-			<path d="M6 6l12 12M18 6L6 18"/>
-		</Icon>
-	);
-}
-
+export const IconClose = createSvgIcon(close);
 /** Chevron pointing left (previous). */
-export function IconChevronLeft(props: IconProps) {
-	return (
-		<Icon {...props}>
-			<path d="M15 5l-7 7 7 7"/>
-		</Icon>
-	);
-}
-
+export const IconChevronLeft = createSvgIcon(chevronLeft);
 /** Chevron pointing right (next). */
-export function IconChevronRight(props: IconProps) {
-	return (
-		<Icon {...props}>
-			<path d="M9 5l7 7-7 7"/>
-		</Icon>
-	);
-}
-
-/** Globe (language). */
-export function IconGlobe(props: IconProps) {
-	return (
-		<Icon {...props}>
-			<circle cx="12" cy="12" r="8.5"/>
-			<path
-				d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.2-3.6-8.5s1.2-6.2 3.6-8.5z"/>
-		</Icon>
-	);
-}
-
-/** Product mark: a framed picture with a download badge, drawn with theme colours. */
-export function AppMark(props: IconProps) {
-	return (
-		<svg width="32" height="32" viewBox="0 0 64 64" aria-hidden="true" focusable="false" {...props}>
-			<rect x="4" y="8" width="56" height="44" rx="10" fill="var(--color-accent)"/>
-			<path d="M14 42l11-13 8 9 6-7 11 11z" fill="var(--color-accent-ink)" opacity="0.92"/>
-			<circle cx="44" cy="22" r="5" fill="var(--color-accent-ink)" opacity="0.92"/>
-			<circle cx="48" cy="48" r="13" fill="var(--color-ink)"/>
-			<path
-				d="M48 40v13m0 0l-5-5m5 5l5-5"
-				stroke="var(--color-canvas)"
-				strokeWidth="3.2"
-				strokeLinecap="round"
-				strokeLinejoin="round"
-				fill="none"
-			/>
-		</svg>
-	);
-}
-
-/** Magnifying glass with a plus sign (zoom in). */
-export function IconZoomIn(props: IconProps) {
-	return (
-		<Icon {...props}>
-			<circle cx="11" cy="11" r="6.5"/>
-			<path d="M20 20l-4.2-4.2M11 8.5v5M8.5 11h5"/>
-		</Icon>
-	);
-}
-
-/** Magnifying glass with a minus sign (zoom out). */
-export function IconZoomOut(props: IconProps) {
-	return (
-		<Icon {...props}>
-			<circle cx="11" cy="11" r="6.5"/>
-			<path d="M20 20l-4.2-4.2M8.5 11h5"/>
-		</Icon>
-	);
-}
-
-/** Two equal overlapping frames (identical copies). */
-export function IconCopies(props: IconProps) {
-	return (
-		<Icon {...props}>
-			<rect x="8" y="8" width="12" height="12" rx="2"/>
-			<path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>
-		</Icon>
-	);
-}
-
-/** A large frame and a small one (copies at a lower resolution). */
-export function IconCopiesSmaller(props: IconProps) {
-	return (
-		<Icon {...props}>
-			<rect x="9" y="3" width="12" height="12" rx="2"/>
-			<rect x="3" y="14" width="7" height="7" rx="1.5"/>
-			<path d="M9.5 14.5l2-2"/>
-		</Icon>
-	);
-}
-
-/** Sliders (preferences). */
-export function IconSettings(props: IconProps) {
-	return (
-		<Icon {...props}>
-			<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/>
-			<circle cx="16" cy="7" r="2"/>
-			<circle cx="10" cy="17" r="2"/>
-		</Icon>
-	);
-}
-
+export const IconChevronRight = createSvgIcon(chevronRight);
 /** Chevron pointing down (an unfolded section). */
-export function IconChevronDown(props: IconProps) {
-	return (
-		<Icon {...props}>
-			<path d="M5 9l7 7 7-7"/>
-		</Icon>
-	);
-}
-
+export const IconChevronDown = createSvgIcon(chevronDown);
+/** Globe (language). */
+export const IconGlobe = createSvgIcon(globe);
+/** Product mark: a framed picture with a download badge, drawn with theme colours. */
+export const AppMark = createSvgIcon(appMark);
+/** Magnifying glass with a plus sign (zoom in). */
+export const IconZoomIn = createSvgIcon(zoomIn);
+/** Magnifying glass with a minus sign (zoom out). */
+export const IconZoomOut = createSvgIcon(zoomOut);
+/** Two equal overlapping frames (identical copies). */
+export const IconCopies = createSvgIcon(copies);
+/** A large frame and a small one (copies at a lower resolution). */
+export const IconCopiesSmaller = createSvgIcon(copiesSmaller);
+/** Sliders (preferences). */
+export const IconSettings = createSvgIcon(settings);
 /** Arrow leaving a box (share a link). */
-export function IconShare(props: IconProps) {
-	return (
-		<Icon {...props}>
-			<path d="M12 3v12M7 8l5-5 5 5"/>
-			<path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>
-		</Icon>
-	);
-}
-
+export const IconShare = createSvgIcon(share);
 /** Two panels side by side (compare). */
-export function IconCompare(props: IconProps) {
-	return (
-		<Icon {...props}>
-			<rect x="3" y="5" width="7.5" height="14" rx="1.5"/>
-			<rect x="13.5" y="5" width="7.5" height="14" rx="1.5"/>
-		</Icon>
-	);
-}
-
+export const IconCompare = createSvgIcon(compare);
 /** List with bullets (index of sections). */
-export function IconList(props: IconProps) {
-	return (
-		<Icon {...props}>
-			<path d="M9 6h11M9 12h11M9 18h11"/>
-			<path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" strokeWidth="3"/>
-		</Icon>
-	);
-}
-
+export const IconList = createSvgIcon(list);
 /** Horizontal line (a group partly selected). */
-export function IconMinus(props: IconProps) {
-	return (
-		<Icon {...props}>
-			<path d="M6 12h12"/>
-		</Icon>
-	);
-}
-
+export const IconMinus = createSvgIcon(minus);
 /** Clock with a backwards arrow (an archived version of a page). */
-export function IconHistory(props: IconProps) {
-	return (
-		<Icon {...props}>
-			<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/>
-			<path d="M3 4v4h4"/>
-			<path d="M12 7.5V12l3 2"/>
-		</Icon>
-	);
-}
+export const IconHistory = createSvgIcon(history);
