@@ -5,6 +5,8 @@ const ptBR: Messages = {
 	'app.name': 'Game Art Downloader',
 	'app.loading': 'Carregando…',
 	'language.label': 'Idioma',
+	'theme.useDark': 'Mudar para o tema escuro',
+	'theme.useLight': 'Mudar para o tema claro',
 
 	'hero.title': 'Baixe a arte oficial de qualquer jogo',
 	'hero.lead':

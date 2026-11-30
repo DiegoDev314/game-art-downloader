@@ -5,6 +5,8 @@ const jaJP: Messages = {
 	'app.name': 'Game Art Downloader',
 	'app.loading': '読み込み中…',
 	'language.label': '言語',
+	'theme.useDark': 'ダークテーマに切り替え',
+	'theme.useLight': 'ライトテーマに切り替え',
 
 	'hero.title': 'ゲームの公式画像をまとめてダウンロード',
 	'hero.lead':

@@ -102,7 +102,8 @@ HELLDIVERS™ 2.zip
 - **Preferences:** the order, the hidden copies, the DLC selection and the stores you picked
   are remembered in your browser (you can turn this off).
 - **Your language:** English (UK and US), Spanish, French, Portuguese (Brazil), Russian and
-  Japanese. The light or dark theme follows your system.
+  Japanese. The light or dark theme follows your system; the moon and sun button next to the
+  language switches it and remembers your choice.
 
 ## Supported links
 

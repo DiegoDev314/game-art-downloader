@@ -9,6 +9,8 @@ const enGB = {
 	'app.name': 'Game Art Downloader',
 	'app.loading': 'Loading…',
 	'language.label': 'Language',
+	'theme.useDark': 'Switch to the dark theme',
+	'theme.useLight': 'Switch to the light theme',
 
 	'hero.title': 'Get the official art of any game',
 	'hero.lead':

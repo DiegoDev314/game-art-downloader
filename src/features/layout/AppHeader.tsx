@@ -3,10 +3,11 @@ import {useTranslation} from '../../i18n/useTranslation.ts';
 import {Button} from '../../shared/ui/Button.tsx';
 import {AppMark, IconSettings} from '../../shared/ui/icons.tsx';
 import {PreferencesDialog} from '../preferences/PreferencesDialog.tsx';
+import {ThemeToggle} from '../theme/ThemeToggle.tsx';
 import styles from './AppHeader.module.css';
 import {LanguageSelect} from './LanguageSelect.tsx';
 
-/** Top bar with the product wordmark, the preferences and the language picker. */
+/** Top bar with the product wordmark, the preferences, the theme button and the language picker. */
 export function AppHeader() {
 	const {t} = useTranslation();
 	const [isPreferencesOpen, setIsPreferencesOpen] = useState(false);
@@ -26,6 +27,7 @@ export function AppHeader() {
 						aria-haspopup="dialog"
 						onClick={() => setIsPreferencesOpen(true)}
 					/>
+					<ThemeToggle/>
 					<LanguageSelect/>
 				</div>
 			</div>

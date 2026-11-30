@@ -11,6 +11,18 @@
 			name="description"
 	/>
 	<title>Game Art Downloader</title>
+	<!-- The theme chosen with the theme button, applied before the first paint (see src/features/theme/theme.ts). -->
+	<script>
+		try {
+			const theme = localStorage.getItem('game-art-downloader.theme');
+			if (theme === 'light' || theme === 'dark') {
+				document.documentElement.dataset.theme = theme;
+				document.querySelector('meta[name="color-scheme"]').setAttribute('content', theme);
+			}
+		} catch {
+			// Storage unavailable: the theme follows the system.
+		}
+	</script>
 </head>
 <body>
 <div id="root"></div>

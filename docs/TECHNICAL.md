@@ -1024,6 +1024,16 @@ The proxy sends errors as JSON, for example `{ "error": "host_not_allowed" }`.
 5. `AppFooter`.
 6. `Toaster`: the notifications.
 
+**Theme.** The design tokens (`src/styles/tokens.css`) give each colour as
+`light-dark(<light>, <dark>)`, so the colour scheme of the page selects the palette. Without a
+choice, the scheme follows the system (`color-scheme: light dark`). `ThemeToggle` (in `AppHeader`,
+next to the language selector) switches between the light and the dark theme: `useTheme` stores the
+choice in `localStorage` (`game-art-downloader.theme`) and `applyTheme` sets `data-theme` on the
+root element (`color-scheme: light` or `dark`) and the `color-scheme` meta tag. A small script in
+`index.html` applies the stored theme before the first paint, so the page never flashes in the
+other theme. The button shows the theme that it switches to: a moon in the light theme, a sun in
+the dark one.
+
 **Icons.** Each icon is an SVG file in `src/shared/ui/icons/` (for example `check.svg`), drawn
 on a 24 × 24 grid with 2 px strokes in `currentColor`, so it follows the colour of the text. The
 product mark (`app-mark.svg`) uses the theme colours (CSS variables), and `spinner.svg` is the
