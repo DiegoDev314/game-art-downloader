@@ -101,8 +101,8 @@ HELLDIVERS™ 2.zip
   page to get the art that the game had at that time.
 - **Preferences:** the order, the hidden copies, the DLC selection and the stores you picked
   are remembered in your browser (you can turn this off).
-- **Your language:** English (UK and US), Spanish, French, Portuguese (Brazil), Russian and
-  Japanese. The light or dark theme follows your system; the moon and sun button next to the
+- **Your language:** English (UK and US), Spanish, French, German, Portuguese (Brazil),
+  Russian, Japanese and Chinese (Simplified). The light or dark theme follows your system; the moon and sun button next to the
   language switches it and remembers your choice.
 
 ## Supported links

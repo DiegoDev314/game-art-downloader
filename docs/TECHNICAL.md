@@ -1417,10 +1417,12 @@ once: `global.css` makes all the CSS animations and transitions instant, and `Co
 | `en-GB` | English (UK). This is the default and reference language. |
 | `en-US` | English (US)                                              |
 | `es-ES` | Spanish (Spain)                                           |
+| `de-DE` | German (Germany)                                          |
 | `pt-BR` | Portuguese (Brazil)                                       |
 | `ru-RU` | Russian                                                   |
 | `fr-FR` | French (France)                                           |
 | `ja-JP` | Japanese                                                  |
+| `zh-CN` | Chinese (Simplified). `resolveLocale` also gives it for `zh-TW` and `zh-HK`. |
 
 Each catalogue is a TypeScript file in `src/i18n/messages`. The application loads each
 catalogue only when it is necessary. The type `Messages` comes from the `en-GB` catalogue.
