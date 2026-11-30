@@ -1024,6 +1024,16 @@ The proxy sends errors as JSON, for example `{ "error": "host_not_allowed" }`.
 5. `AppFooter`.
 6. `Toaster`: the notifications.
 
+**Icons.** Each icon is an SVG file in `src/shared/ui/icons/` (for example `check.svg`), drawn
+on a 24 × 24 grid with 2 px strokes in `currentColor`, so it follows the colour of the text. The
+product mark (`app-mark.svg`) uses the theme colours (CSS variables), and `spinner.svg` is the
+activity indicator. `src/shared/ui/icons.tsx` imports each file as text (`?raw`) and
+`createSvgIcon` (`svgAsset.tsx`) makes a React component of it: the attributes of the file are
+the defaults (size, stroke), and the props replace them (`width`, `strokeWidth`, `className`).
+The SVG is drawn inline, not as an `<img>`, so `currentColor` and the CSS variables apply. To add
+an icon, add its SVG file and export it from `icons.tsx`. The test `svgAsset.test.ts` reads
+every file of the folder.
+
 ### 9.2 Search state
 
 `searchReducer` is a state machine. The hook `useImageSearch` uses it.
