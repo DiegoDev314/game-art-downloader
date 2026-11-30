@@ -6,27 +6,30 @@
 :root {
 	color-scheme: light dark;
 
-	/* Palette (light) */
-	--color-canvas: #eef0f3;
-	--color-surface: #ffffff;
-	--color-surface-raised: #ffffff;
-	--color-ink: #171a21;
-	--color-ink-muted: #565e6c;
-	--color-line: #d5d9e0;
-	--color-line-strong: #b4bac5;
-	--color-accent: #2d47cf;
-	--color-accent-hover: #2339ad;
-	--color-accent-ink: #ffffff;
-	--color-accent-soft: #e2e7fb;
-	--color-danger: #b42318;
-	--color-danger-soft: #fdecea;
-	--color-success: #11734b;
-	--color-success-soft: #e1f3ea;
-	--color-warning: #8a5a00;
-	--color-warning-soft: #fcf0d6;
+	/*
+	 * Palette: light-dark(<light>, <dark>) follows the colour scheme of the page. It is the scheme
+	 * of the system, unless the user chose one with the theme button (`data-theme` below).
+	 */
+	--color-canvas: light-dark(#eef0f3, #181b21);
+	--color-surface: light-dark(#ffffff, #21252d);
+	--color-surface-raised: light-dark(#ffffff, #2a2f38);
+	--color-ink: light-dark(#171a21, #e9ecf1);
+	--color-ink-muted: light-dark(#565e6c, #a3abb9);
+	--color-line: light-dark(#d5d9e0, #343a45);
+	--color-line-strong: light-dark(#b4bac5, #4b5262);
+	--color-accent: light-dark(#2d47cf, #93a6ff);
+	--color-accent-hover: light-dark(#2339ad, #b4c1ff);
+	--color-accent-ink: light-dark(#ffffff, #0e1430);
+	--color-accent-soft: light-dark(#e2e7fb, #2a3257);
+	--color-danger: light-dark(#b42318, #ff8a80);
+	--color-danger-soft: light-dark(#fdecea, #3b2325);
+	--color-success: light-dark(#11734b, #6fd3a0);
+	--color-success-soft: light-dark(#e1f3ea, #1c3328);
+	--color-warning: light-dark(#8a5a00, #f5c26b);
+	--color-warning-soft: light-dark(#fcf0d6, #3a3020);
 	--color-backdrop: rgb(12 15 21 / 0.88);
-	--checker-a: #ffffff;
-	--checker-b: #e2e5ea;
+	--checker-a: light-dark(#ffffff, #2b3039);
+	--checker-b: light-dark(#e2e5ea, #23272f);
 
 	/* Typography: system fonts render Latin, Cyrillic and Japanese natively; the display
 	   face is only used for the wordmark and the main heading. */
@@ -60,8 +63,8 @@
 	--content-width: 76rem;
 	--gutter: clamp(1rem, 4vw, 2.5rem);
 	--row-height: 168px;
-	--shadow-bar: 0 -1px 0 var(--color-line), 0 -16px 40px rgb(16 24 40 / 0.08);
-	--shadow-float: 0 10px 30px rgb(16 24 40 / 0.18);
+	--shadow-bar: 0 -1px 0 var(--color-line), 0 -16px 40px light-dark(rgb(16 24 40 / 0.08), rgb(0 0 0 / 0.35));
+	--shadow-float: 0 10px 30px light-dark(rgb(16 24 40 / 0.18), rgb(0 0 0 / 0.45));
 
 	/*
 	 * Motion. One set of durations and curves for the whole app, so every change feels the same.
@@ -79,30 +82,13 @@
 	--ease-in: cubic-bezier(0.55, 0, 1, 0.45);
 }
 
-@media (prefers-color-scheme: dark) {
-	:root {
-		--color-canvas: #181b21;
-		--color-surface: #21252d;
-		--color-surface-raised: #2a2f38;
-		--color-ink: #e9ecf1;
-		--color-ink-muted: #a3abb9;
-		--color-line: #343a45;
-		--color-line-strong: #4b5262;
-		--color-accent: #93a6ff;
-		--color-accent-hover: #b4c1ff;
-		--color-accent-ink: #0e1430;
-		--color-accent-soft: #2a3257;
-		--color-danger: #ff8a80;
-		--color-danger-soft: #3b2325;
-		--color-success: #6fd3a0;
-		--color-success-soft: #1c3328;
-		--color-warning: #f5c26b;
-		--color-warning-soft: #3a3020;
-		--checker-a: #2b3039;
-		--checker-b: #23272f;
-		--shadow-bar: 0 -1px 0 var(--color-line), 0 -16px 40px rgb(0 0 0 / 0.35);
-		--shadow-float: 0 10px 30px rgb(0 0 0 / 0.45);
-	}
+/* A theme chosen with the theme button replaces the one of the system. */
+:root[data-theme='light'] {
+	color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+	color-scheme: dark;
 }
 
 @media (max-width: 40rem) {

@@ -5,6 +5,8 @@ const ruRU: Messages = {
 	'app.name': 'Game Art Downloader',
 	'app.loading': 'Загрузка…',
 	'language.label': 'Язык',
+	'theme.useDark': 'Включить тёмную тему',
+	'theme.useLight': 'Включить светлую тему',
 
 	'hero.title': 'Официальные изображения любой игры',
 	'hero.lead':

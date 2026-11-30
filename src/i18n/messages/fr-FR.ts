@@ -5,6 +5,8 @@ const frFR: Messages = {
 	'app.name': 'Game Art Downloader',
 	'app.loading': 'Chargement…',
 	'language.label': 'Langue',
+	'theme.useDark': 'Passer au thème sombre',
+	'theme.useLight': 'Passer au thème clair',
 
 	'hero.title': 'Récupérez les visuels officiels de n’importe quel jeu',
 	'hero.lead':

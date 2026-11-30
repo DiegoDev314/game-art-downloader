@@ -19,9 +19,11 @@ import history from './icons/history.svg?raw';
 import link from './icons/link.svg?raw';
 import list from './icons/list.svg?raw';
 import minus from './icons/minus.svg?raw';
+import moon from './icons/moon.svg?raw';
 import open from './icons/open.svg?raw';
 import settings from './icons/settings.svg?raw';
 import share from './icons/share.svg?raw';
+import sun from './icons/sun.svg?raw';
 import zoomIn from './icons/zoom-in.svg?raw';
 import zoomOut from './icons/zoom-out.svg?raw';
 import {createSvgIcon} from './svgAsset.tsx';
@@ -70,3 +72,7 @@ export const IconList = createSvgIcon(list);
 export const IconMinus = createSvgIcon(minus);
 /** Clock with a backwards arrow (an archived version of a page). */
 export const IconHistory = createSvgIcon(history);
+/** Sun (switch to the light theme). */
+export const IconSun = createSvgIcon(sun);
+/** Crescent moon (switch to the dark theme). */
+export const IconMoon = createSvgIcon(moon);

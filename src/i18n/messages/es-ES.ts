@@ -5,6 +5,8 @@ const esES: Messages = {
 	'app.name': 'Game Art Downloader',
 	'app.loading': 'Cargando…',
 	'language.label': 'Idioma',
+	'theme.useDark': 'Cambiar al tema oscuro',
+	'theme.useLight': 'Cambiar al tema claro',
 
 	'hero.title': 'Consigue el arte oficial de cualquier juego',
 	'hero.lead':
