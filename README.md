@@ -1,86 +1,107 @@
 # Game Art Downloader
 
-Get the official art of a PlayStation or Nintendo game (covers, screenshots, artwork and logos)
-at its original resolution, without duplicates, in one ZIP file.
+Game Art Downloader gets the official art of a PlayStation or Nintendo game (covers,
+screenshots, artwork and logos) at its original resolution, without duplicates, in one ZIP file.
 
-![The home page: paste the link of a game page](docs/images/home.webp)
-
-Store pages show their art small, cropped and spread over the page. Saving each picture by hand
-gives you thumbnails, copies of the same picture and files with random names. Game Art
-Downloader reads the page for you. It finds every image that the page publishes, gets the
-original file (for example 3840 × 2160), hides the copies, and saves your selection in a tidy ZIP.
-
-It is useful when you need the art of a game for a wiki, an article, a video, a collection or
-a wallpaper.
+Store pages show their art small, cropped and spread across the page. Saving it by hand gives
+you thumbnails, several copies of the same picture and files with meaningless names. This
+application reads the page for you and gives you each picture once, at full size, with a clear
+name. It is useful for wikis, articles, videos, collections or wallpapers.
 
 ## How to use it
 
-1. Open the page of a game on PlayStation Store, PlayStation.com, Nintendo.com, My Nintendo Store
-   or the Nintendo eShop, and copy its link.
+1. Open the page of a game on one of the supported sites and copy its link.
 2. Paste the link and select **Find images**.
-3. Clear the images that you do not want, then select **Download ZIP**.
+3. Uncheck the images you do not want and select **Download ZIP**. You can also download any
+   image on its own.
 
-You can also try it with the **Try an example** link below the search box.
+Not sure what to paste? Select **Try an example** below the search box.
 
-## What you get
+### Supported links
 
-### Every image, sorted and at full size
+Use the link of the page of the game itself, in any country or language:
 
-![Results: images grouped by type, with their resolution, an index and the download bar](docs/images/results.webp)
+| Site                  | Page to use                                                     |
+|-----------------------|-----------------------------------------------------------------|
+| PlayStation Store     | The page of the game or of one of its editions.                 |
+| PlayStation.com       | The page of the game.                                           |
+| Nintendo.com          | The store page of the game (Americas) or its game page (Europe). |
+| My Nintendo Store     | The product page of the game, in Europe or in Japan.            |
+| Nintendo eShop        | The title page of the game on the web eShop.                    |
+| Wayback Machine       | An archived copy of any of the pages above.                     |
 
-- The images are grouped by type: covers, screenshots, artwork and logos. Each image shows in
-  its real proportions, with the resolution of its original file.
-- The add-ons (DLC) of the game get a section each. The images of the game show at once; the
-  add-ons follow when they are ready.
-- An index takes you to any section. Checkboxes select a whole section, all the game images or
-  all the DLC images. Shift + click selects a range.
-- The character and background layers that the PS5 uses are included too. PlayStation does not
-  publish them in every country, so when the page lacks them, a few other regional stores are
-  checked for them.
-- Sort the images by shape, by resolution or in the order of the page.
+Category, news and search pages do not work: open the game and copy that link.
+
+## Screenshots
+
+**Start page.** Paste the link of a game page.
+
+![The start page with the search box](docs/images/home.webp)
+
+**Results.** The images are grouped by type, shown in their real proportions and labelled with
+their resolution. The bar at the bottom downloads the selection.
+
+![Results grouped by type, with the resolution of each image, an index and the download bar](docs/images/results.webp)
+
+**Preview.** Any image opens full size, with zoom, its direct link and a download button.
+
+![Preview of a cover at full size](docs/images/preview.webp)
+
+**Copies.** Hidden copies can be shown on request. Each one is greyed out and says why it is a
+copy.
+
+![A copy shown on request, greyed out and marked as a duplicate](docs/images/duplicates.webp)
+
+**Other regions.** Pick the stores of other countries to look for art that the page does not
+have.
+
+![The store picker, with the stores grouped by region](docs/images/languages-picker.webp)
+
+![Covers from other stores, each with a badge naming its store](docs/images/languages-results.webp)
+
+## What it does
+
+### Original files, sorted
+
+- Every image is downloaded at the resolution of its original file (for example 3840 × 2160),
+  not as the thumbnail the page shows.
+- Images are grouped into covers, screenshots, artwork and logos, and can be sorted by shape,
+  by resolution or in page order.
+- The add-ons (DLC) of the game get a section each. The game images show first, and the add-ons
+  follow while they load.
+- On PlayStation, the background and character layers that the PS5 menu uses are included.
+  Not every country publishes them, so when the page lacks them a few other stores are checked.
+- An index takes you to any section. Checkboxes select a section, the whole game or every
+  add-on, and Shift + click selects a range.
 
 ### No duplicates
 
-![Duplicates shown on request: the copy is greyed out and marked](docs/images/duplicates.webp)
+Stores often publish the same picture several times: under another link, in another format, at
+a lower resolution or with the picture zoomed for another layout. The application compares the
+pictures themselves, keeps the largest version and hides the others. A cover whose logo or
+subtitle is translated is different art, so it stays.
 
-A store often publishes the same picture several times: under another link, in another format
-or at a lower resolution. Game Art Downloader shows each picture once and keeps the largest
-version. A cover that only changes its logo or subtitle for another language is not a copy, so
-it stays. The same cover from another store in the same language, only zoomed or moved, is a
-copy with another framing.
-
-The copies are hidden, not deleted. Select **Show** to see them, each with the reason why it is
-a copy, and compare it side by side with the image that was kept.
+Copies are hidden, not deleted. Select **Show** to see them with the reason why each one is a
+copy, and compare any of them side by side with the version that was kept.
 
 ### Art from other regions
 
-![Store picker: stores grouped by region, with the store of the link already checked](docs/images/languages-picker.webp)
+The same game often has different art in other countries: a translated logo, a localised cover,
+another edition. Open **Art in other languages**, pick the stores and search.
 
-The same game often has different art in other countries: a translated logo, a localized cover,
-another edition. Open **Art in other languages**, pick the stores that you want, and search.
+- New images go into their sections with a badge such as `JA-JP`. When an image appears in
+  several stores, hovering the badge lists all of them.
+- Copies of art you already have are hidden, so you only see what is really new.
+- Unchecking a store hides its images; checking it again shows them without downloading
+  anything. The store of your link can be unchecked too.
+- Nothing is searched until you ask, because stores limit the number of requests. If
+  PlayStation stops answering, the search stops and keeps what it found.
+- PlayStation links can search 23 stores. Nintendo links can search the United States, Mexico,
+  Brazil, seven European stores, Australia, Japan and Hong Kong.
 
-![Results from other stores: each image has a badge with the stores where it was found](docs/images/languages-results.webp)
+### A ready-to-use ZIP file
 
-- The new images go into their sections, each with a badge such as `JA-JP`. Hover the badge of
-  an image found in several stores to see all of them. The images of your link then show the
-  badge of its store too.
-- Copies are hidden, as usual: you only get the art that is really different.
-- Uncheck a store to hide its images again. Check it to show them; nothing is downloaded again.
-- The search is opt-in and paced, because PlayStation blocks addresses that send too many
-  requests. If it does, the search stops and keeps what it found.
-- For Nintendo links, the search covers the United States, Mexico, Brazil, seven European
-  languages, Australia, Japan and Hong Kong.
-
-### Preview before you download
-
-![Preview: the full image, its resolution, zoom and download buttons](docs/images/preview.webp)
-
-Open any image to see it full size, zoom in up to 800 %, open the original, copy its direct
-link or download it alone.
-
-### A ZIP that is ready to use
-
-The ZIP is named after the game and sorted into folders, with clear file names:
+The ZIP file is named after the game and organised in folders:
 
 ```text
 HELLDIVERS™ 2.zip
@@ -90,32 +111,21 @@ HELLDIVERS™ 2.zip
 ├── logos/         logo-01.png (with transparency)…
 ├── dlc/
 │   └── <add-on name>/
-└── sources.txt    (optional) the original link of each file
+└── sources.txt    the original link of each file (optional)
 ```
 
-### And also
+### Other features
 
-- **Shareable links:** the address of the page opens the same search, for example
+- **Old versions of a page.** Paste a [Wayback Machine](https://web.archive.org) link of a
+  supported page to get the art the game had at that time.
+- **Shareable results.** The address of the application repeats the search, for example
   `?url=https://store.playstation.com/…`.
-- **Old versions of a page:** paste a [Wayback Machine](https://web.archive.org) link of a store
-  page to get the art that the game had at that time.
-- **Preferences:** the order, the hidden copies, the DLC selection and the stores you picked
-  are remembered in your browser (you can turn this off).
-- **Your language:** English (UK and US), Spanish, French, German, Portuguese (Brazil),
-  Russian, Japanese and Chinese (Simplified). The light or dark theme follows your system; the moon and sun button next to the
-  language switches it and remembers your choice.
-
-## Supported links
-
-| Site                    | Example                                                                                |
-|-------------------------|----------------------------------------------------------------------------------------|
-| PlayStation Store       | `https://store.playstation.com/en-us/concept/10000657` or `…/product/<id>`             |
-| PlayStation.com         | `https://www.playstation.com/en-us/games/helldivers-2/`                                |
-| Nintendo.com (Americas) | `https://www.nintendo.com/us/store/products/xenoblade-chronicles-3-switch/`            |
-| Nintendo.com (Europe)   | `https://www.nintendo.com/es-es/Juegos/Juegos-de-Nintendo-Switch/Xenoblade-Chronicles-3-2168340.html` |
-| My Nintendo Store       | `https://store.nintendo.com/en-gb/xenoblade-chronicles-3-70010000053337` or `https://store-jp.nintendo.com/item/software/D70010000053335` |
-| Nintendo eShop          | `https://ec.nintendo.com/AU/en/titles/70010000053337`                                  |
-| Wayback Machine         | `https://web.archive.org/web/20230121145624/https://store.playstation.com/es-es/concept/228748` |
+- **Preferences.** Order, copies, index, DLC selection and `sources.txt` are remembered in your
+  browser. This can be turned off.
+- **Languages.** English (UK and US), Spanish, French, German, Portuguese (Brazil), Russian,
+  Japanese and Simplified Chinese.
+- **Light and dark theme.** It follows your system until you choose one with the button next to
+  the language.
 
 ## Run it on your computer
 
@@ -126,32 +136,31 @@ npm install
 npm run dev
 ```
 
-Then open <http://localhost:5173>. The development server includes a small proxy: browsers
-cannot read PlayStation or Nintendo pages directly, so the app asks the proxy, which only talks
-to the hosts of the supported sites.
+Then open <http://localhost:5173>. Browsers cannot read store pages directly, so the development
+server includes a small proxy that only talks to the supported sites.
 
-To use an optimized build, run `npm run build` and then `npm run preview`
-(<http://localhost:4173>). To publish the app on a static host such as GitHub Pages, see
-[Publish on GitHub Pages](docs/TECHNICAL.md#126-publish-on-github-pages).
+For an optimised build, run `npm run build` and then `npm run preview`
+(<http://localhost:4173>). To host it on GitHub Pages or another static host, see
+[Publish on GitHub Pages](docs/TECHNICAL.md#144-publish-on-github-pages).
 
 ## For developers
 
-The [technical description](docs/TECHNICAL.md) explains the architecture, how each site is
-read, the duplicate detection, the [proxy and its security](docs/TECHNICAL.md#8-cors-proxy), and
-how to [add a site](docs/TECHNICAL.md#124-add-a-provider-for-a-new-site) or
-[a language](docs/TECHNICAL.md#125-add-a-language). The [known issues](docs/KNOWN_ISSUES.md) list
-the current problems, such as art that the application cannot find yet.
+The [technical documentation](docs/TECHNICAL.md) explains the architecture, how each site is
+read, the duplicate detection, the [proxy and its security rules](docs/TECHNICAL.md#10-cors-proxy),
+and how to [add a site](docs/TECHNICAL.md#141-add-a-provider) or
+[a language](docs/TECHNICAL.md#142-add-a-language). [Known issues](docs/KNOWN_ISSUES.md) lists the
+current problems of each site.
 
-| Script              | What it does                                    |
-|---------------------|-------------------------------------------------|
-| `npm run dev`       | Development server, with the proxy.             |
-| `npm run build`     | Type check and production build.                |
-| `npm run preview`   | Serves the production build, with the proxy.    |
-| `npm test`          | Unit tests (Vitest).                            |
-| `npm run lint`      | Linter (oxlint).                                |
-| `npm run typecheck` | Type check only.                                |
+| Script              | Function                                      |
+|---------------------|-----------------------------------------------|
+| `npm run dev`       | Development server, with the proxy.           |
+| `npm run build`     | Type check and production build.             |
+| `npm run preview`   | Serves the production build, with the proxy.  |
+| `npm test`          | Unit tests (Vitest).                          |
+| `npm run lint`      | Linter (oxlint).                              |
+| `npm run typecheck` | Type check only.                              |
 
 ## Disclaimer
 
-This is an unofficial tool, not affiliated with Sony Interactive Entertainment. The images
-belong to their owners: use them according to their terms.
+This is an unofficial tool. It is not affiliated with Sony Interactive Entertainment or
+Nintendo. The images belong to their owners: use them according to their terms.

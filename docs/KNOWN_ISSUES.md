@@ -2,7 +2,7 @@
 
 This document records the current problems of the project: art that the application cannot
 find, results that are wrong, and limits of the sites and tools that it uses. For the design of
-the application, see the [technical description](TECHNICAL.md).
+the application, see the [technical documentation](TECHNICAL.md).
 
 ## Contents
 
@@ -166,7 +166,7 @@ image from the browser or with extract.pics.
 2. Do nothing, and say in the documentation that promotional art is not supported (current
    state).
 
-**References.** [6.4 PlayStation Store provider](TECHNICAL.md#64-playstation-store-provider),
+**References.** [7.2 PlayStation Store](TECHNICAL.md#72-playstation-store),
 `src/providers/playstation/storeGameImages.ts`.
 
 ### KI-2: Console art layers are only in some regional Stores
@@ -208,7 +208,7 @@ searched the right Store by chance.
 only in another Store is still incomplete; the notice of missing kinds of art then suggests the
 search in other regions.
 
-**References.** [6.11 Console art](TECHNICAL.md#611-console-art-character-and-background-layers),
+**References.** [7.4 PlayStation add-ons, console art and request pacing](TECHNICAL.md#74-playstation-add-ons-console-art-and-request-pacing),
 `src/providers/playstation/consoleArt.ts`.
 
 ### KI-3: Two kinds of near copies cannot be told apart
@@ -244,7 +244,7 @@ limit of 8, the first pair would hide a regional version.
 in doubt (on demand, from the cached previews). Cost: more downloads and an asynchronous step in
 the analysis.
 
-**References.** [9.3 Gallery](TECHNICAL.md#93-gallery), `src/core/utils/detail.ts`.
+**References.** [8 Duplicate detection](TECHNICAL.md#8-duplicate-detection), `src/core/utils/detail.ts`.
 
 ### KI-4: The image CDN scales the same preview in different ways
 
@@ -287,7 +287,7 @@ different files ([KI-3](#ki-3-two-kinds-of-near-copies-cannot-be-told-apart)).
 **Cause.** Bot protection of the Store, after some hundreds of requests in a short time.
 
 **Mitigation.** The search in other regions is opt-in. Large batches use fewer parallel requests
-and a pause ([6.10](TECHNICAL.md#610-pace-of-the-store-requests)). The first refusal stops the
+and a pause ([7.4](TECHNICAL.md#74-playstation-add-ons-console-art-and-request-pacing)). The first refusal stops the
 search, keeps what was found and shows a notice.
 
 **Workaround.** Wait some hours. Search fewer Stores at a time.
