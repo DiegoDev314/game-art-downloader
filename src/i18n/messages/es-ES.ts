@@ -93,8 +93,10 @@ const esES: Messages = {
 	'image.duplicate': 'Duplicado',
 	'image.duplicateOf.identical': 'Copia idéntica de «{name}»',
 	'image.duplicateOf.lowerResolution': 'Copia de «{name}» a menor resolución: {size} en lugar de {keptSize}',
+	'image.duplicateOf.reframed': 'Misma ilustración que «{name}», con otro encuadre',
 	'duplicate.identical': '{count, plural, one {# copia idéntica} other {# copias idénticas}}',
 	'duplicate.lowerResolution': '{count, plural, one {# copia a menor resolución} other {# copias a menor resolución}}',
+	'duplicate.reframed': '{count, plural, one {# copia con otro encuadre} other {# copias con otro encuadre}}',
 
 	'preview.close': 'Cerrar',
 	'preview.previous': 'Anterior',

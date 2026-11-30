@@ -52,7 +52,8 @@ export interface DiscoveredImage extends ImageClassification {
 	/**
 	 * Store locales (`ja-jp`, `zh-hant-hk`…) where the image was found, set only for images that
 	 * come from the store of another language than the page the user gave. An image that the page
-	 * itself shows has no locales, even when other stores show it too.
+	 * itself shows has no locales, even when other stores show it too (the gallery still shows the
+	 * store of the link on it, but its file name does not change).
 	 */
 	readonly locales?: readonly string[];
 	/** Stable identifier, unique within an extraction (usually the canonical CDN URL). */

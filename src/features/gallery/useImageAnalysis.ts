@@ -21,8 +21,10 @@ export interface ImageAnalysis {
  * usable at once, resolutions appear as they are read, and duplicates are hidden at the end
  * (hiding them one by one would move the grid under the pointer).
  * @param assets - Images of the result. Pass a stable array: a new array starts a new analysis.
+ * @param pageLocale - Store of the page, which gives the language of its own images when the
+ *   copies are found (see `ImageAnalysisService.deduplicate`).
  */
-export function useImageAnalysis(assets: readonly ImageAsset[]): ImageAnalysis {
+export function useImageAnalysis(assets: readonly ImageAsset[], pageLocale: string | null = null): ImageAnalysis {
 	const {analysis} = useServices();
 	const [state, setState] = useState<AnalysisState>(() => initialState(assets));
 
@@ -57,8 +59,8 @@ export function useImageAnalysis(assets: readonly ImageAsset[]): ImageAnalysis {
 	const isCurrent = state.assets === assets;
 	const isRunning = !isCurrent || state.isRunning;
 	const finished = useMemo(
-		() => (isRunning ? null : analysis.deduplicate(assets, state.inspections)),
-		[analysis, assets, isRunning, state.inspections],
+		() => (isRunning ? null : analysis.deduplicate(assets, state.inspections, {pageLocale})),
+		[analysis, assets, isRunning, state.inspections, pageLocale],
 	);
 	const inspections = isCurrent ? state.inspections : NO_INSPECTIONS;
 

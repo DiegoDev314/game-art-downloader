@@ -3,12 +3,12 @@ import type {ImageAsset} from '../../core/domain/ImageAsset.ts';
 import type {ImageDimensions} from '../../core/domain/ImageInspection.ts';
 import {useTranslation} from '../../i18n/useTranslation.ts';
 import {classNames} from '../../shared/ui/classNames.ts';
-import {IconCheck, IconDownload, IconEnlarge, IconGlobe} from '../../shared/ui/icons.tsx';
+import {IconCheck, IconDownload, IconEnlarge, IconGlobe, IconLink} from '../../shared/ui/icons.tsx';
 import {Spinner} from '../../shared/ui/Spinner.tsx';
 import {clampAspectRatio, estimateAspectRatio} from './aspectRatio.ts';
 import {DuplicateIcon} from './DuplicateIcon.tsx';
 import styles from './ImageTile.module.css';
-import {localeBadgeText, useLocaleNames} from './localeLabels.ts';
+import {badgeLocalesOf, localeBadgeText, useLocaleNames} from './localeLabels.ts';
 import type {ImageRelation} from './relations.ts';
 
 /** Props of {@link ImageTile}. */
@@ -29,6 +29,11 @@ export interface ImageTileProps {
 	readonly onToggle: (asset: ImageAsset, extendRange: boolean) => void;
 	readonly onPreview: (asset: ImageAsset) => void;
 	readonly onDownload: (asset: ImageAsset) => void;
+	/**
+	 * Store of the link, shown on the images of the page itself once images of other stores are
+	 * shown too (see `pageStoreOf`); `null` otherwise.
+	 */
+	readonly pageStore?: string | null;
 }
 
 /** Width hint for `srcset`: tiles are rarely wider than this. */
@@ -50,15 +55,19 @@ export function ImageTile({
 	                          isDownloading,
 	                          onToggle,
 	                          onPreview,
-	                          onDownload
+	                          onDownload,
+	                          pageStore = null,
                           }: ImageTileProps) {
 	const {t} = useTranslation();
 	const localeNames = useLocaleNames();
-	const languages = asset.locales && asset.locales.length > 0 ? t('image.otherLanguage', {languages: localeNames(asset.locales)}) : null;
+	const badgeLocales = badgeLocalesOf(asset, pageStore);
+	// The images of the page show the store of the link with a link icon, like the store picker.
+	const isFromPageStore = !asset.locales?.length && badgeLocales.length > 0;
+	const languages = badgeLocales.length > 0 ? t('image.otherLanguage', {languages: localeNames(badgeLocales)}) : null;
 	const [ratio, setRatio] = useState(() => estimateAspectRatio(asset));
 	const [hasFailed, setHasFailed] = useState(false);
 	const [hasLoaded, setHasLoaded] = useState(false);
-	const [firstLocale, ...otherLocales] = asset.locales ?? [];
+	const [firstLocale, ...otherLocales] = badgeLocales;
 	// Shift state of the click that is toggling the checkbox (its change event does not carry it).
 	const extendRange = useRef(false);
 
@@ -93,7 +102,7 @@ export function ImageTile({
 					// Several stores: "JA-JP +2" unfolds into one store per line on hover or focus.
 					<span className={classNames(styles.languageBadge, otherLocales.length > 0 && styles.expandable)} title={languages} aria-hidden="true">
 						<span className={styles.badgeHead}>
-							<IconGlobe width={13} height={13}/>
+							{isFromPageStore ? <IconLink width={13} height={13}/> : <IconGlobe width={13} height={13}/>}
 							{localeBadgeText(firstLocale)}
 							{otherLocales.length > 0 && <span className={styles.badgeCount}>+{otherLocales.length}</span>}
 						</span>

@@ -10,7 +10,15 @@ import {buildShareUrl, readSharedPageUrl} from './search/shareLink.ts';
 import {sortImagesByGroup} from '../core/domain/ImageAsset.ts';
 import {EXPECTED_IMAGE_TYPES, missingImageTypes} from './gallery/imageTypes.ts';
 import {initialLanguagesState, initialSearchState, searchReducer, type SearchState} from './search/searchReducer.ts';
-import {groupStoresByRegion, localeBadgeText, localesBadgeText, storeRegionOf, withoutHiddenStores} from './gallery/localeLabels.ts';
+import {
+	badgeLocalesOf,
+	groupStoresByRegion,
+	localeBadgeText,
+	localesBadgeText,
+	pageStoreOf,
+	storeRegionOf,
+	withoutHiddenStores,
+} from './gallery/localeLabels.ts';
 
 describe('selectionReducer', () => {
 	it('toggles single images without mutating the previous state', () => {
@@ -356,6 +364,29 @@ describe('hidden stores', () => {
 		expect(withoutHiddenStores(assets, new Set())).toBe(assets);
 		expect(withoutHiddenStores(assets, new Set(['ja-jp'])).map(({id}) => id)).toEqual(['own', 'jp-kr', 'kr']);
 		expect(withoutHiddenStores(assets, new Set(['ja-jp', 'ko-kr'])).map(({id}) => id)).toEqual(['own']);
+	});
+
+	it('hides the images of the page when the store of the link is hidden', () => {
+		const assets = [makeAsset({id: 'own'}), makeAsset({id: 'jp', locales: ['ja-jp']})];
+		expect(withoutHiddenStores(assets, new Set(['en-us']), 'en-us').map(({id}) => id)).toEqual(['jp']);
+		expect(withoutHiddenStores(assets, new Set(['ja-jp']), 'en-us').map(({id}) => id)).toEqual(['own']);
+		// Without a known store, the images of the page are always shown.
+		expect(withoutHiddenStores(assets, new Set(['en-us'])).map(({id}) => id)).toEqual(['own', 'jp']);
+	});
+
+	it('shows the store of the link on its own images once images of other stores are shown', () => {
+		const own = makeAsset({id: 'own'});
+		const japanese = makeAsset({id: 'jp', locales: ['ja-jp', 'ko-kr']});
+		// Only the images of the page: no store is shown.
+		expect(pageStoreOf([own], 'en-us')).toBeNull();
+		expect(badgeLocalesOf(own, pageStoreOf([own], 'en-us'))).toEqual([]);
+		// With images of another store, the images of the page show the store of the link.
+		const pageStore = pageStoreOf([own, japanese], 'en-us');
+		expect(pageStore).toBe('en-us');
+		expect(badgeLocalesOf(own, pageStore)).toEqual(['en-us']);
+		expect(badgeLocalesOf(japanese, pageStore)).toEqual(['ja-jp', 'ko-kr']);
+		// A page without a known store shows nothing.
+		expect(pageStoreOf([own, japanese], null)).toBeNull();
 	});
 });
 

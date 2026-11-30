@@ -5,6 +5,7 @@ import type {ImageInspector} from '../ports/ImageInspector.ts';
 import {mapSettledWithConcurrency} from '../utils/concurrency.ts';
 import {haveDifferentDetails} from '../utils/detail.ts';
 import {fingerprintDistance} from '../utils/fingerprint.ts';
+import {areReframedCopies} from '../utils/reframing.ts';
 
 /** Collaborators of {@link ImageAnalysisService}. */
 export interface ImageAnalysisDependencies {
@@ -25,9 +26,20 @@ export interface ImageAnalysisOptions {
 /**
  * Why an image counts as a copy of another one:
  * - `identical`: the same picture at the same resolution (or at a resolution that is unknown);
- * - `lowerResolution`: the same picture with fewer pixels than the image that was kept.
+ * - `lowerResolution`: the same picture with fewer pixels than the image that was kept;
+ * - `reframed`: the same cover with another framing (zoomed or moved), usually from the store of
+ *   another region in the same language.
  */
-export type DuplicateReason = 'identical' | 'lowerResolution';
+export type DuplicateReason = 'identical' | 'lowerResolution' | 'reframed';
+
+/** Options of {@link ImageAnalysisService.deduplicate}. */
+export interface DeduplicationOptions {
+	/**
+	 * Store locale of the page (`en-us`…). The images of the page itself have no locales: this one
+	 * gives their language, to compare them with the images of other stores.
+	 */
+	readonly pageLocale?: string | null;
+}
 
 /** A copy of another image. */
 export interface DuplicateInfo {
@@ -111,19 +123,26 @@ export class ImageAnalysisService {
 
 	/**
 	 * Keeps one image per picture: the one with the most pixels, or the first one shown when
-	 * they are equal (the category order puts the most specific category first).
+	 * they are equal (the category order puts the most specific category first). Covers whose
+	 * stores share a language are also kept once when they show the same art with another framing.
 	 * @param assets - Images in display order.
 	 * @param inspections - Result of {@link analyze}.
+	 * @param options - The store of the page, for the language of its own images.
 	 */
-	deduplicate(assets: readonly ImageAsset[], inspections: ReadonlyMap<string, ImageInspection>): DeduplicationResult {
-		const groups = groupSamePictures(assets, inspections);
+	deduplicate(assets: readonly ImageAsset[], inspections: ReadonlyMap<string, ImageInspection>, options: DeduplicationOptions = {}): DeduplicationResult {
+		const groups = groupSamePictures(assets, inspections, options.pageLocale ?? null);
 		const duplicates = new Map<string, DuplicateInfo>();
 		const pixelsOf = (asset: ImageAsset): number => pixelCount(inspections.get(asset.id)?.dimensions);
 		for (const group of groups) {
 			const kept = group.reduce((best, candidate) => (pixelsOf(candidate) > pixelsOf(best) ? candidate : best));
+			const keptInspection = inspections.get(kept.id);
 			for (const asset of group) {
 				if (asset === kept) continue;
-				const reason: DuplicateReason = pixelsOf(asset) > 0 && pixelsOf(asset) < pixelsOf(kept) ? 'lowerResolution' : 'identical';
+				const inspection = inspections.get(asset.id);
+				const isCopy = inspection && keptInspection && isSamePicture(inspection, keptInspection);
+				const reason: DuplicateReason = !isCopy
+					? 'reframed'
+					: pixelsOf(asset) > 0 && pixelsOf(asset) < pixelsOf(kept) ? 'lowerResolution' : 'identical';
 				duplicates.set(asset.id, {keptId: kept.id, reason});
 			}
 		}
@@ -197,8 +216,9 @@ export function sortByAspectRatio(
 /**
  * Groups the images that show the same picture (connected components of the "looks the same"
  * relation), in display order. Images without a fingerprint are never grouped.
+ * @param pageLocale - Store of the page, which gives the language of the images without locales.
  */
-function groupSamePictures(assets: readonly ImageAsset[], inspections: ReadonlyMap<string, ImageInspection>): ImageAsset[][] {
+function groupSamePictures(assets: readonly ImageAsset[], inspections: ReadonlyMap<string, ImageInspection>, pageLocale: string | null): ImageAsset[][] {
 	const parent = assets.map((_, index) => index);
 	const find = (index: number): number => {
 		let root = index;
@@ -207,12 +227,16 @@ function groupSamePictures(assets: readonly ImageAsset[], inspections: ReadonlyM
 		return root;
 	};
 
+	const languages = assets.map((asset) => languagesOf(asset, pageLocale));
 	for (let i = 0; i < assets.length; i += 1) {
 		const a = inspections.get(assets[i].id);
 		if (!a?.fingerprint) continue;
 		for (let j = i + 1; j < assets.length; j += 1) {
 			const b = inspections.get(assets[j].id);
-			if (b?.fingerprint && isSamePicture(a, b)) parent[find(j)] = find(i);
+			if (!b?.fingerprint) continue;
+			if (isSamePicture(a, b) || (find(i) !== find(j) && mayBeReframed(assets[i], assets[j], languages[i], languages[j]) && isReframedPicture(a, b))) {
+				parent[find(j)] = find(i);
+			}
 		}
 	}
 
@@ -237,6 +261,28 @@ function isSamePicture(a: ImageInspection, b: ImageInspection): boolean {
 	if (!a.fingerprint || !b.fingerprint) return false;
 	if (fingerprintDistance(a.fingerprint, b.fingerprint) > DUPLICATE_MAX_DISTANCE || !haveSameShape(a, b)) return false;
 	return !(a.detail && b.detail && haveDifferentDetails(a.detail, b.detail));
+}
+
+/**
+ * Tells whether two images are worth the search of another framing (see `reframing.ts`): two
+ * covers of the same kind whose stores share a language. Between stores of different languages,
+ * a small change is usually a translated text, which the reframing tolerance could miss. The
+ * search is slow (tens of milliseconds), so it is limited to the covers, which are few.
+ */
+function mayBeReframed(a: ImageAsset, b: ImageAsset, languagesA: ReadonlySet<string>, languagesB: ReadonlySet<string>): boolean {
+	if (a.category !== 'cover' || b.category !== 'cover' || a.variant !== b.variant || a.addOn?.id !== b.addOn?.id) return false;
+	return [...languagesA].some((language) => languagesB.has(language));
+}
+
+/** Same art with another framing: the same shape, and the details match once aligned. */
+function isReframedPicture(a: ImageInspection, b: ImageInspection): boolean {
+	return Boolean(a.dimensions && b.dimensions && a.detail && b.detail && haveSameShape(a, b) && areReframedCopies(a.detail, b.detail));
+}
+
+/** Languages of the stores where an image was found (`ja-jp` → `ja`); the store of the page for its own images. */
+function languagesOf(asset: ImageAsset, pageLocale: string | null): ReadonlySet<string> {
+	const locales = asset.locales && asset.locales.length > 0 ? asset.locales : pageLocale ? [pageLocale] : [];
+	return new Set(locales.map((locale) => locale.split('-')[0]?.toLowerCase() ?? ''));
 }
 
 /** Same aspect ratio when both sizes are known; images of unknown size are given the benefit of the doubt. */

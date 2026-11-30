@@ -5,7 +5,7 @@ import {useTranslation} from '../../i18n/useTranslation.ts';
 import {Button} from '../../shared/ui/Button.tsx';
 import {classNames} from '../../shared/ui/classNames.ts';
 import {Collapsible} from '../../shared/ui/Collapsible.tsx';
-import {IconCheck, IconChevronDown, IconGlobe} from '../../shared/ui/icons.tsx';
+import {IconCheck, IconChevronDown, IconGlobe, IconLink} from '../../shared/ui/icons.tsx';
 import {SelectAllCheckbox} from '../../shared/ui/SelectAllCheckbox.tsx';
 import {Spinner} from '../../shared/ui/Spinner.tsx';
 import {usePreferences} from '../preferences/preferencesContext.ts';
@@ -47,7 +47,8 @@ export interface LanguageSearchPanelProps {
  * again.
  *
  * Each checkbox means "show the art of this store":
- * - the store of the page is always checked: its art is the result itself;
+ * - the store of the page has a link icon: its art is the result itself, and it can be unchecked
+ *   to hide that art (for example to keep only the art of other stores) and checked again;
  * - a store already searched keeps its check mark (✓) and can be unchecked to hide its art, and
  *   checked again to show it, without reading the store again;
  * - any other store is checked to search it with the next search.
@@ -84,17 +85,13 @@ export function LanguageSearchPanel({
 		if (locale === search.pageLocale) return 'page';
 		return searched.has(locale) ? 'searched' : 'available';
 	};
-	const isChecked = (locale: string): boolean => {
-		const kind = kindOf(locale);
-		if (kind === 'page') return true;
-		return kind === 'searched' ? !hidden.has(locale) : checked.has(locale);
-	};
+	const isChecked = (locale: string): boolean => (kindOf(locale) === 'available' ? checked.has(locale) : !hidden.has(locale));
 	const pending = search.locales.filter((locale) => kindOf(locale) === 'available' && checked.has(locale));
 	const isRunning = state.running !== null;
 
-	/** Checks or unchecks stores: a searched store is shown or hidden, any other is picked or not. */
+	/** Checks or unchecks stores: the store of the page or a searched store is shown or hidden, any other is picked or not. */
 	const setStoresChecked = (locales: readonly string[], value: boolean) => {
-		const shown = locales.filter((locale) => kindOf(locale) === 'searched');
+		const shown = locales.filter((locale) => kindOf(locale) !== 'available');
 		if (shown.length > 0) onSetVisible(shown, value);
 		setStores(locales.filter((locale) => kindOf(locale) === 'available'), value);
 	};
@@ -161,8 +158,7 @@ export function LanguageSearchPanel({
 					<p className={styles.hint}>{t('languages.hint')}</p>
 					<div className={styles.regions}>
 						{regions.map(({region, stores}) => {
-							// The store of the page cannot be unchecked: the region checkbox leaves it out.
-							const choosable = stores.map(({locale}) => locale).filter((locale) => kindOf(locale) !== 'page');
+							const choosable = stores.map(({locale}) => locale);
 							return (
 								<fieldset key={region} className={styles.region} disabled={isRunning}>
 									<legend className={styles.regionLegend}>
@@ -185,14 +181,13 @@ export function LanguageSearchPanel({
 														<input
 															type="checkbox"
 															checked={isChecked(locale)}
-															disabled={kind === 'page'}
 															onChange={(event) => setStoresChecked([locale], event.currentTarget.checked)}
 														/>
 														<span className={styles.storeName}>{name}</span>
 														<span className={styles.code}>{localeBadgeText(locale)}</span>
 														{note && (
-															<span className={styles.done}>
-																<IconCheck width={12} height={12} strokeWidth={3}/>
+															<span className={classNames(styles.done, kind === 'page' && styles.linkStore)}>
+																{kind === 'page' ? <IconLink width={13} height={13} strokeWidth={2.5}/> : <IconCheck width={12} height={12} strokeWidth={3}/>}
 																<span className="visually-hidden">{note}</span>
 															</span>
 														)}

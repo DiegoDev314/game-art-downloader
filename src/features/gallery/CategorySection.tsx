@@ -43,6 +43,8 @@ export interface CategorySectionProps {
 	readonly onSetSelected: (ids: readonly string[], selected: boolean) => void;
 	readonly onPreview: (asset: ImageAsset) => void;
 	readonly onDownload: (asset: ImageAsset) => void;
+	/** Store of the link, shown on the images of the page itself (see `pageStoreOf`). */
+	readonly pageStore?: string | null;
 }
 
 /**
@@ -68,6 +70,7 @@ export function CategorySection({
 									onSetSelected,
 									onPreview,
 									onDownload,
+									pageStore = null,
 								}: CategorySectionProps) {
 	const {t, intl} = useTranslation();
 	const {summarize} = useDuplicateTexts();
@@ -158,6 +161,7 @@ export function CategorySection({
 								onToggle={onToggle}
 								onPreview={onPreview}
 								onDownload={onDownload}
+								pageStore={pageStore}
 							/>
 						))}
 					</ul>

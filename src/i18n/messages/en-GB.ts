@@ -96,8 +96,10 @@ const enGB = {
 	'image.duplicate': 'Duplicate',
 	'image.duplicateOf.identical': 'Identical copy of “{name}”',
 	'image.duplicateOf.lowerResolution': 'Copy of “{name}” at a lower resolution: {size} instead of {keptSize}',
+	'image.duplicateOf.reframed': 'Same art as “{name}”, with another framing',
 	'duplicate.identical': '{count, plural, one {# identical copy} other {# identical copies}}',
 	'duplicate.lowerResolution': '{count, plural, one {# copy at a lower resolution} other {# copies at a lower resolution}}',
+	'duplicate.reframed': '{count, plural, one {# copy with another framing} other {# copies with another framing}}',
 
 	'preview.close': 'Close',
 	'preview.previous': 'Previous',

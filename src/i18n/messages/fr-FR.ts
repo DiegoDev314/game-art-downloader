@@ -93,8 +93,10 @@ const frFR: Messages = {
 	'image.duplicate': 'Doublon',
 	'image.duplicateOf.identical': 'Copie identique de « {name} »',
 	'image.duplicateOf.lowerResolution': 'Copie de « {name} » en résolution inférieure : {size} au lieu de {keptSize}',
+	'image.duplicateOf.reframed': 'Même illustration que « {name} », avec un autre cadrage',
 	'duplicate.identical': '{count, plural, one {# copie identique} other {# copies identiques}}',
 	'duplicate.lowerResolution': '{count, plural, one {# copie en résolution inférieure} other {# copies en résolution inférieure}}',
+	'duplicate.reframed': '{count, plural, one {# copie avec un autre cadrage} other {# copies avec un autre cadrage}}',
 
 	'preview.close': 'Fermer',
 	'preview.previous': 'Précédente',

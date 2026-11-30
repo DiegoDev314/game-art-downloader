@@ -46,7 +46,8 @@ You can also try it with the **Try an example** link below the search box.
 A store often publishes the same picture several times: under another link, in another format
 or at a lower resolution. Game Art Downloader shows each picture once and keeps the largest
 version. A cover that only changes its logo or subtitle for another language is not a copy, so
-it stays.
+it stays. The same cover from another store in the same language, only zoomed or moved, is a
+copy with another framing.
 
 The copies are hidden, not deleted. Select **Show** to see them, each with the reason why it is
 a copy, and compare it side by side with the image that was kept.
@@ -61,7 +62,8 @@ another edition. Open **Art in other languages**, pick the stores that you want,
 ![Results from other stores: each image has a badge with the stores where it was found](docs/images/languages-results.webp)
 
 - The new images go into their sections, each with a badge such as `JA-JP`. Hover the badge of
-  an image found in several stores to see all of them.
+  an image found in several stores to see all of them. The images of your link then show the
+  badge of its store too.
 - Copies are hidden, as usual: you only get the art that is really different.
 - Uncheck a store to hide its images again. Check it to show them; nothing is downloaded again.
 - The search is opt-in and paced, because PlayStation blocks addresses that send too many

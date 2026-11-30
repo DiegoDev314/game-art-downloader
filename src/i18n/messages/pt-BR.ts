@@ -92,8 +92,10 @@ const ptBR: Messages = {
 	'image.duplicate': 'Duplicata',
 	'image.duplicateOf.identical': 'Cópia idêntica de “{name}”',
 	'image.duplicateOf.lowerResolution': 'Cópia de “{name}” em resolução menor: {size} em vez de {keptSize}',
+	'image.duplicateOf.reframed': 'Mesma arte que “{name}”, com outro enquadramento',
 	'duplicate.identical': '{count, plural, one {# cópia idêntica} other {# cópias idênticas}}',
 	'duplicate.lowerResolution': '{count, plural, one {# cópia em resolução menor} other {# cópias em resolução menor}}',
+	'duplicate.reframed': '{count, plural, one {# cópia com outro enquadramento} other {# cópias com outro enquadramento}}',
 
 	'preview.close': 'Fechar',
 	'preview.previous': 'Anterior',

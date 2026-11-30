@@ -88,13 +88,44 @@ export function groupStoresByRegion(locales: readonly string[]): {readonly regio
 }
 
 /**
- * Images to show when the user hid some stores: an image is hidden only when every store where it
- * was found is hidden. The images of the page itself (without stores) are always shown.
+ * Store to show on the images of the page itself. They have no locales (their file names do not
+ * change), but once the gallery also shows images of other stores, the store of the link is
+ * shown on them too, so that every image tells where it comes from.
+ * @param assets - Images shown (after the hidden stores are left out).
+ * @param pageLocale - Store locale of the page, if known.
+ * @returns The locale of the page, or `null` while only its own images are shown.
+ */
+export function pageStoreOf(assets: readonly { readonly locales?: readonly string[] }[], pageLocale: string | null | undefined): string | null {
+	if (!pageLocale) return null;
+	return assets.some(({locales}) => locales && locales.length > 0) ? pageLocale : null;
+}
+
+/**
+ * Stores to show on an image: the stores where it was found or, for an image of the page itself,
+ * the store of the page (see {@link pageStoreOf}).
+ * @param pageStore - Result of {@link pageStoreOf}.
+ */
+export function badgeLocalesOf(asset: { readonly locales?: readonly string[] }, pageStore: string | null): readonly string[] {
+	if (asset.locales && asset.locales.length > 0) return asset.locales;
+	return pageStore ? [pageStore] : [];
+}
+
+/**
+ * Images to show when the user hid some stores. The images of the page itself belong to the store
+ * of the page (`pageLocale`): they are hidden when that store is hidden.
  * @param assets - Images of the result.
  * @param hidden - Stores whose images the user hid.
+ * @param pageLocale - Store of the page, if known.
  * @returns The same array when nothing is hidden, so the images are not analysed again.
  */
-export function withoutHiddenStores<T extends {readonly locales?: readonly string[]}>(assets: readonly T[], hidden: ReadonlySet<string>): readonly T[] {
+export function withoutHiddenStores<T extends {readonly locales?: readonly string[]}>(
+	assets: readonly T[],
+	hidden: ReadonlySet<string>,
+	pageLocale: string | null = null,
+): readonly T[] {
 	if (hidden.size === 0) return assets;
-	return assets.filter(({locales}) => !locales || locales.length === 0 || locales.some((locale) => !hidden.has(locale)));
+	return assets.filter((asset) => {
+		const stores = badgeLocalesOf(asset, pageLocale);
+		return stores.length === 0 || stores.some((locale) => !hidden.has(locale));
+	});
 }

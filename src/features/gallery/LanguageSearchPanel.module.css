@@ -122,10 +122,9 @@
 	cursor: inherit;
 }
 
-/* The store of the page: its art is the result itself, so it stays checked. */
+/* The store of the page: its art is the result itself. It can be unchecked to hide that art. */
 .pageStore {
-	color: var(--color-ink-muted);
-	cursor: default;
+	font-weight: 600;
 }
 
 /* Long names ("árabe (Emiratos Árabes Unidos)") wrap instead of being cut. */
@@ -146,6 +145,11 @@
 	display: inline-flex;
 	flex: none;
 	color: var(--color-success);
+}
+
+/* The link icon of the store of the page. */
+.linkStore {
+	color: var(--color-accent);
 }
 
 .actions {
