@@ -1,6 +1,6 @@
 # Game Art Downloader
 
-Game Art Downloader gets the official art of a PlayStation or Nintendo game (covers,
+Game Art Downloader gets the official art of a PlayStation, Nintendo or Steam game (covers,
 screenshots, artwork and logos) at its original resolution, without duplicates, in one ZIP file.
 
 Store pages show their art small, cropped and spread across the page. Saving it by hand gives
@@ -28,7 +28,8 @@ Use the link of the page of the game itself, in any country or language:
 | Nintendo.com          | The store page of the game (Americas) or its game page (Europe). |
 | My Nintendo Store     | The product page of the game, in Europe or in Japan.            |
 | Nintendo eShop        | The title page of the game on the web eShop.                    |
-| Wayback Machine       | An archived copy of any of the pages above.                     |
+| Steam                 | The store page of the game (`store.steampowered.com/app/…`).    |
+| Wayback Machine       | An archived copy of any of the pages above, except Steam.       |
 
 Category, news and search pages do not work: open the game and copy that link.
 
@@ -97,7 +98,8 @@ another edition. Open **Art in other languages**, pick the stores and search.
 - Nothing is searched until you ask, because stores limit the number of requests. If
   PlayStation stops answering, the search stops and keeps what it found.
 - PlayStation links can search 23 stores. Nintendo links can search the United States, Mexico,
-  Brazil, seven European stores, Australia, Japan and Hong Kong.
+  Brazil, seven European stores, Australia, Japan and Hong Kong. Steam links can search the 30
+  languages of the store.
 
 ### A ready-to-use ZIP file
 
@@ -118,6 +120,10 @@ HELLDIVERS™ 2.zip
 
 - **Old versions of a page.** Paste a [Wayback Machine](https://web.archive.org) link of a
   supported page to get the art the game had at that time.
+- **Older art (Steam).** Select **Search older art** to find earlier versions of the art: the
+  seasonal art of past events and the files that Steam replaced since, as the Internet Archive
+  kept them. Each one shows a badge with its version (`Past event`, `Jun 2019`…). Steam is read
+  through its public API, and the seasonal art that the store shows now is marked too.
 - **Shareable results.** The address of the application repeats the search, for example
   `?url=https://store.playstation.com/…`.
 - **Preferences.** Order, copies, index, DLC selection and `sources.txt` are remembered in your
@@ -167,5 +173,5 @@ license covers the code of the application only, not the images that it download
 
 ## Disclaimer
 
-This is an unofficial tool. It is not affiliated with Sony Interactive Entertainment or
-Nintendo. The images belong to their owners: use them according to their terms.
+This is an unofficial tool. It is not affiliated with Sony Interactive Entertainment,
+Nintendo or Valve. The images belong to their owners: use them according to their terms.
