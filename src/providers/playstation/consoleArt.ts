@@ -40,6 +40,11 @@ export interface ConsoleArt {
 	readonly images: DiscoveredImage[];
 	/** `true` when a Store refused the requests (HTTP 403 or 429). */
 	readonly blocked: boolean;
+	/**
+	 * Missing layers that none of the Stores read has, so the game most likely has no such art.
+	 * Empty when no Store was read or one refused the requests: the check is then not complete.
+	 */
+	readonly absent: readonly ImageVariant[];
 }
 
 /**
@@ -55,7 +60,7 @@ export interface ConsoleArt {
  */
 export async function collectConsoleArt(options: ConsoleArtOptions, context: Pick<ExtractionContext, 'http' | 'signal'>): Promise<ConsoleArt> {
 	const missing = new Set(CONSOLE_ART_VARIANTS.filter((variant) => !options.known.some((image) => image.variant === variant)));
-	if (missing.size === 0) return {images: [], blocked: false};
+	if (missing.size === 0) return {images: [], blocked: false, absent: []};
 
 	const stores = (options.stores ?? CONSOLE_ART_STORES).filter((locale) => locale !== options.pageLocale);
 	const guard = new StoreBlockGuard(context.signal);
@@ -70,5 +75,8 @@ export async function collectConsoleArt(options: ConsoleArtOptions, context: Pic
 	);
 	const known = new Set(options.known.map(({id}) => id));
 	const images = found.flat().filter(({id}) => !known.has(id) && Boolean(known.add(id)));
-	return {images, blocked: guard.blocked};
+	const absent = guard.blocked || stores.length === 0
+		? []
+		: [...missing].filter((variant) => !images.some((image) => image.variant === variant));
+	return {images, blocked: guard.blocked, absent};
 }

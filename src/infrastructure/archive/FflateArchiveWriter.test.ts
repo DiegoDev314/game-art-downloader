@@ -16,6 +16,24 @@ describe('FflateArchiveWriter', () => {
 		expect([...(entries['covers/cover-01.png'] ?? [])]).toEqual([1, 2, 3]);
 	});
 
+	it('writes each file when it is added, so its bytes can be dropped or reused', async () => {
+		const writer = new FflateArchiveWriter();
+		const data = new Uint8Array([1, 2, 3]);
+		writer.add('a.bin', data);
+		data.fill(9);
+		writer.add('b.bin', data);
+
+		const entries = unzipSync(new Uint8Array(await (await writer.finalize()).arrayBuffer()));
+		expect([...(entries['a.bin'] ?? [])]).toEqual([1, 2, 3]);
+		expect([...(entries['b.bin'] ?? [])]).toEqual([9, 9, 9]);
+	});
+
+	it('gives the same archive when finalised twice', async () => {
+		const writer = new FflateArchiveWriter();
+		writer.add('a.txt', new Uint8Array([1]));
+		expect(await writer.finalize()).toBe(await writer.finalize());
+	});
+
 	it('rejects duplicate paths and reuse after finalising', async () => {
 		const writer = new FflateArchiveWriter();
 		writer.add('a.txt', new Uint8Array([1]));

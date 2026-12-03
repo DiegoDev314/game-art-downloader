@@ -17,6 +17,13 @@ export interface ProxyHandlerOptions {
 	 * Same-origin calls (the local dev server) need nothing here. Defaults to none.
 	 */
 	readonly allowedOrigins?: readonly string[] | '*';
+	/**
+	 * Refuses with `403` every request whose `Origin` is missing or not in {@link allowedOrigins}.
+	 * For a proxy on its own origin (the Cloudflare Worker): browsers always send `Origin` on a
+	 * cross-origin `fetch`, so the application works and other sites cannot use the proxy. Off by
+	 * default, because same-origin requests (the local proxy) carry no `Origin`.
+	 */
+	readonly rejectOtherOrigins?: boolean;
 	/** Maximum redirects to follow; each hop is validated against the allow-list. Defaults to 5. */
 	readonly maxRedirects?: number;
 	/** Upstream timeout in milliseconds, body download included. Defaults to 60 seconds. */
@@ -46,6 +53,7 @@ export type ProxyHandler = (request: Request) => Promise<Response>;
 /** Error codes returned in the JSON body of proxy errors. */
 export type ProxyErrorCode =
 	| 'method_not_allowed'
+	| 'origin_not_allowed'
 	| 'missing_url'
 	| 'host_not_allowed'
 	| 'redirect_not_allowed'
@@ -82,6 +90,7 @@ export function createProxyHandler(options: ProxyHandlerOptions): ProxyHandler {
 
 	return async (request) => {
 		const cors = corsHeaders(request, options.allowedOrigins);
+		if (options.rejectOtherOrigins && !isAllowedOrigin(request, options.allowedOrigins)) return errorResponse(403, 'origin_not_allowed', cors);
 		if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers: cors});
 		if (request.method !== 'GET' && request.method !== 'HEAD') return errorResponse(405, 'method_not_allowed', cors);
 
@@ -154,18 +163,17 @@ function relay(upstream: Response, method: string, cors: Headers): Response {
 	return new Response(method === 'HEAD' ? null : upstream.body, {status: upstream.status, headers});
 }
 
+/** Whether the request comes from an allowed origin. A request without `Origin` does not. */
+function isAllowedOrigin(request: Request, allowedOrigins: readonly string[] | '*' = []): boolean {
+	const origin = request.headers.get('origin');
+	return origin !== null && (allowedOrigins === '*' || allowedOrigins.includes(origin));
+}
+
 /** CORS headers for the calling origin, when it is allowed. */
 function corsHeaders(request: Request, allowedOrigins: readonly string[] | '*' = []): Headers {
 	const headers = new Headers({vary: 'Origin'});
-	const origin = request.headers.get('origin');
-	if (!origin) return headers;
-	if (allowedOrigins === '*') {
-		headers.set('access-control-allow-origin', '*');
-	} else if (allowedOrigins.includes(origin)) {
-		headers.set('access-control-allow-origin', origin);
-	} else {
-		return headers;
-	}
+	if (!isAllowedOrigin(request, allowedOrigins)) return headers;
+	headers.set('access-control-allow-origin', allowedOrigins === '*' ? '*' : request.headers.get('origin') ?? '');
 	headers.set('access-control-allow-methods', 'GET, HEAD, OPTIONS');
 	headers.set('access-control-allow-headers', 'range');
 	headers.set('access-control-expose-headers', 'content-range, accept-ranges');

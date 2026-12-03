@@ -48,11 +48,13 @@ export async function collectRelatedImages(
 	// other Stores. Only on the live site: an archive rarely has those pages.
 	const consoleArt = conceptId && !context.isArchive && !addOns.blocked
 		? await collectConsoleArt({conceptId, pageLocale, known: base.images}, context)
-		: {images: [], blocked: false};
+		: {images: [], blocked: false, absent: []};
 	if (consoleArt.blocked && !addOns.blocked) notices.push({code: 'storeBlocked'});
 
+	// A layer that none of the Stores checked has is not pointed out as missing (KI-11).
+	const absentImageTypes = consoleArt.absent.map((variant) => ({category: 'artwork' as const, variant}));
 	const languageSearch = conceptId
-		? new RegionalLanguageSearch({conceptId, pageLocale, knownAddOns: addOns.addOns})
+		? new RegionalLanguageSearch({conceptId, pageLocale, knownAddOns: addOns.addOns, absentImageTypes})
 		: undefined;
 	return {images: [...addOns.images, ...consoleArt.images], notices, ...(languageSearch ? {languageSearch} : {})};
 }

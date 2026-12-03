@@ -36,7 +36,8 @@ hides the copies and exports the selection as a ZIP file.
 The system has two parts:
 
 - **The web application** (React and Vite). It runs entirely in the browser: it reads the pages,
-  analyses the images and builds the ZIP file in memory.
+  analyses the images and builds the ZIP file. The proxy only relays requests: it never sees
+  the ZIP file.
 - **A CORS proxy.** The store servers do not send CORS headers, so the browser cannot read their
   pages or the pixels of their images. Every request goes through the proxy, which only accepts
   the hosts of the supported sites.
@@ -188,7 +189,7 @@ oxlint rejects import cycles (`import/no-cycle`).
 | `ImageProvider`    | The five providers ([7](#7-providers)) | Reads the pages of one site.                        |
 | `ImageInspector`   | `CanvasImageInspector`         | Resolution, file identity, fingerprint, detail thumbnail.   |
 | `InspectionCache`  | `IndexedDbInspectionCache`     | Keeps inspections for 30 days.                              |
-| `ArchiveWriter`    | `FflateArchiveWriter`          | Builds the ZIP file in memory.                              |
+| `ArchiveWriter`    | `FflateArchiveWriter`          | Streams the ZIP file into blobs, one file at a time.        |
 | `FileSaver`        | `AnchorFileSaver`              | Starts a browser download.                                  |
 | `TextClipboard`    | `NavigatorClipboard`           | Copies links.                                               |
 | `FileNamingStrategy` | `CategoryFolderNamingStrategy` | File and folder names.                                    |
@@ -289,9 +290,12 @@ inspection changes, so old entries are not compared with new ones.
 1. `ZipExportService` downloads the selection, 4 at a time, and reports progress after each file.
 2. `AssetDownloader` checks that each response is an image and chooses its extension
    ([9](#9-file-names-and-the-zip-file)).
-3. The files go into the ZIP in display order, one folder per category, without compression
-   (images are already compressed).
-4. `sources.txt` is added if the option is on. `AnchorFileSaver` starts the download.
+3. Each file goes into the ZIP as soon as it has its turn in display order, one folder per
+   category, without compression (images are already compressed). Files that arrive ahead of
+   their turn wait as blobs, and `FflateArchiveWriter` turns each piece of output into a blob at
+   once, so the export does not hold every image twice in memory, and the browser can keep
+   large blobs on disk.
+4. `sources.txt` is added last if the option is on. `AnchorFileSaver` starts the download.
 
 A failed file does not stop the export: the notification gives the number of files left out.
 If every file fails, the error is `exportFailed`. `SingleImageDownloadService` downloads one
@@ -437,7 +441,9 @@ them on the PS4 product only). The PlayStation.com page of the game then works b
 `HERO_CHARACTER`), but not every regional Store publishes them. When the page lacks one of the
 layers, `collectConsoleArt` (`consoleArt.ts`) reads the concept page in the Stores of
 `CONSOLE_ART_STORES` (`en-us`, `en-gb`, `ja-jp`, `en-sg`, `ko-kr`) and keeps only the missing
-layers. Layers have no text, so they get no `locales`.
+layers. Layers have no text, so they get no `locales`. A layer that none of these Stores has is
+returned as `absent`, and the regional search does not expect it, so the missing-art notice does
+not name it.
 
 **Pacing.** The Store blocks an address for hours after too many requests (HTTP 403).
 `mapStorePages` (`storeRequests.ts`) adapts to the batch size:
@@ -684,6 +690,10 @@ run another site's content on the application origin.
   with its real type would let another site run scripts on the proxy origin.
 - Cache and range headers are relayed. Cross-origin callers get CORS headers only if their
   origin is in `allowedOrigins`.
+- The Cloudflare Worker also sets `rejectOtherOrigins`: a request whose `Origin` is missing or
+  not in `ALLOWED_ORIGINS` gets `403 origin_not_allowed`, so other sites cannot use it. Without
+  `ALLOWED_ORIGINS`, it refuses everything; `*` opens it to any site. The local proxy does not
+  use this rule, because same-origin requests carry no `Origin`.
 - Requests time out after 60 seconds, body included, and stop when the browser disconnects.
 
 | Status | Error                  | Cause                                     |
@@ -691,10 +701,19 @@ run another site's content on the application origin.
 | 400    | `missing_url`          | No `url` parameter.                       |
 | 403    | `host_not_allowed`     | The target fails the host policy.         |
 | 403    | `redirect_not_allowed` | A redirect leads to a host not allowed.   |
+| 403    | `origin_not_allowed`   | Worker only: the calling site is not in `ALLOWED_ORIGINS`. |
 | 405    | `method_not_allowed`   | Not `GET`, `HEAD` or `OPTIONS`.           |
 | 502    | `upstream_unreachable` | No connection to the site.                |
 | 504    | `upstream_timeout`     | No answer within 60 seconds.              |
 | 508    | `too_many_redirects`   | More than 5 redirects.                    |
+
+**Edge cache of the Worker.** `proxy/wrangler.toml` turns on Workers Caching, and the Worker sets
+`Cloudflare-CDN-Cache-Control` on each answer (`edgeCacheControl`): successful pages and JSON for
+10 minutes, images for one day, and never errors, partial ranges or `HEAD` answers. A cached
+answer is served without running the Worker or asking the site again, which also lowers the
+risk of a store block ([KI-5](KNOWN_ISSUES.md#ki-5-the-store-blocks-an-address-that-sends-too-many-requests)).
+The browser still gets the `Cache-Control` of the site. Answers vary on `Origin`, and pages also on
+`Accept-Language`.
 
 ---
 
@@ -768,8 +787,8 @@ icon (`pageStoreOf`, `badgeLocalesOf` in `localeLabels.ts`); it is display-only 
 change their file names.
 
 A notice above the panel names the kinds of art the result lacks (`missingImageTypes`, using
-the provider `expectedImageTypes` or the PlayStation default list in `imageTypes.ts`) and opens
-the panel.
+the provider `expectedImageTypes` or the default list in `imageTypes.ts`) and opens the panel.
+It goes away once every store of the panel was searched (`hasStoresToSearch`).
 
 ### 11.4 Preferences
 
@@ -858,8 +877,10 @@ exact match first, then the same language in another region (`es-MX` gives `es-E
 - **The proxy** is tested through its handler (`createProxyHandler.test.ts`) and its Node client
   (`nodeFetch.test.ts`).
 
-Before a commit, `npm run typecheck`, `npm test` and `npm run lint` must pass. The GitHub Pages
-workflow runs the same checks.
+Before a commit, `npm run typecheck`, `npm test` and `npm run lint` must pass. The CI workflow
+(`.github/workflows/ci.yml`) runs them, with the build, on every push to `main` and every pull
+request; the GitHub Pages workflow runs them again before it publishes. Dependabot
+(`.github/dependabot.yml`) proposes the updates of the npm packages and the actions every week.
 
 ---
 
@@ -899,7 +920,7 @@ GitHub Pages serves static files only, so the proxy runs as a Cloudflare Worker.
 
 1. In `proxy/wrangler.toml`, set `ALLOWED_ORIGINS` to the origin of the site, for example
    `https://<user>.github.io`.
-2. Deploy the Worker and note its URL:
+2. Deploy the Worker (Wrangler 4.69 or later, for Workers Caching) and note its URL:
 
    ```bash
    npx wrangler deploy --config proxy/wrangler.toml
@@ -926,7 +947,7 @@ To try a build against a remote proxy locally, set the variables in `.env.local`
 | `invalidContent`                | The CDN answered with something that is not an image. | Check the `downloadUrl` that the provider builds.            |
 | `noImages`                      | The site changed its page structure.                 | Inspect the page data, update the parser and its fixture.     |
 | `exportFailed`                  | Every download failed.                               | Inspect the network requests in the browser tools.           |
-| CORS error on a static host     | The site origin is not in `ALLOWED_ORIGINS`.         | Add the exact origin.                                         |
+| CORS error or `origin_not_allowed` on a static host | The site origin is not in `ALLOWED_ORIGINS`. | Add the exact origin, for example `https://<user>.github.io`. |
 
 ---
 
@@ -950,6 +971,9 @@ To try a build against a remote proxy locally, set the variables in `.env.local`
   always show the hidden copies.
 - **Wayback Machine.** Slow, and not every page has a capture; add-on pages may come from
   another date.
-- **Memory.** The ZIP is built in memory, so a very large export needs a lot of it.
-- **fflate.** Version 0.8.3 has a known issue in `unzipSync`. The application only uses `zip`;
+- **Memory.** The ZIP is streamed into blobs, but the finished file is still one `Blob` before
+  the download starts. Writing straight to a file chosen by the user (File System Access API,
+  Chrome and Edge only) would avoid that, at the cost of a save dialog on every export.
+- **fflate.** Version 0.8.3 has a known issue in `unzipSync`. The application only uses `Zip` and
+  `ZipPassThrough`;
   `unzipSync` appears only in a test with its own data. Update when a fix is released.

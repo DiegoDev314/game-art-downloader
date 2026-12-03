@@ -1,9 +1,16 @@
 # Optional: CORS proxy for static hosting (e.g. GitHub Pages).
-# Deploy with: npx wrangler deploy --config proxy/wrangler.toml
+# Deploy with: npx wrangler deploy --config proxy/wrangler.toml (Wrangler 4.69 or later)
 name = "game-art-downloader-proxy"
 main = "adapters/cloudflareWorker.ts"
-compatibility_date = "2026-01-01"
+compatibility_date = "2026-12-01"
+
+# Workers Caching: Cloudflare keeps the answers that the Worker marks as cacheable
+# (`Cloudflare-CDN-Cache-Control`), so the same image or page is not fetched from the store
+# again for every visitor. Pages are kept 10 minutes, images one day, errors never.
+[cache]
+enabled = true
 
 [vars]
 # Origins allowed to call the proxy (comma-separated). Use your GitHub Pages origin.
+# Requests from any other site are refused; without a value, every request is refused.
 ALLOWED_ORIGINS = "https://YOUR-USER.github.io"

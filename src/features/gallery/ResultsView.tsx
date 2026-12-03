@@ -18,7 +18,7 @@ import {useAssetLabels} from './assetLabels.ts';
 import {CategorySection} from './CategorySection.tsx';
 import {useDuplicateTexts} from './duplicateTexts.ts';
 import {ImagePreviewDialog} from './ImagePreviewDialog.tsx';
-import {missingImageTypes} from './imageTypes.ts';
+import {hasStoresToSearch, missingImageTypes} from './imageTypes.ts';
 import {LanguageSearchPanel} from './LanguageSearchPanel.tsx';
 import {pageStoreOf, withoutHiddenStores} from './localeLabels.ts';
 import {relationOf as findRelation} from './relations.ts';
@@ -234,10 +234,13 @@ export function ResultsView({
 
 	const addOnNotice = result.notices.find(({code}) => code === 'addOnsNotListed');
 
-	// Kinds of game art that this page lacks: other regional stores often have them.
+	// Kinds of game art that this page lacks: other regional stores often have them. Once every
+	// store was searched, there is nowhere else to look, so the notice goes away.
 	const expectedTypes = result.languageSearch?.expectedImageTypes;
 	const missingTypes = useMemo(() => missingImageTypes(visibleAssets, expectedTypes), [visibleAssets, expectedTypes]);
-	const showMissingTypes = Boolean(result.languageSearch && onSearchLanguages) && result.isComplete && !languages.running && missingTypes.length > 0;
+	const hasUnsearchedStores = hasStoresToSearch(result.languageSearch, languages.searched);
+	const showMissingTypes = Boolean(result.languageSearch && onSearchLanguages) && result.isComplete && !languages.running
+		&& hasUnsearchedStores && missingTypes.length > 0;
 	const languagePanelId = useId();
 	const [isLanguagePanelOpen, setIsLanguagePanelOpen] = useState(false);
 	const openLanguagePanel = () => {

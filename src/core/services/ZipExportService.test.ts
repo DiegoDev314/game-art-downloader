@@ -90,4 +90,57 @@ describe('ZipExportService', () => {
 		});
 		expect(saver.saved).toHaveLength(0);
 	});
+
+	it('writes each image when it has its turn, without waiting for the slower ones', async () => {
+		// The cover is slow: the screenshot and the logo arrive first and wait for it.
+		let releaseCover!: () => void;
+		const coverArrives = new Promise<void>((resolve) => (releaseCover = resolve));
+		const http = new FakeHttpClient({[cover.downloadUrl]: png(1), [shot.downloadUrl]: jpeg(2), [logo.downloadUrl]: png(3)});
+		const getBlob = http.getBlob.bind(http);
+		http.getBlob = async (url, options) => {
+			if (url === cover.downloadUrl) await coverArrives;
+			return getBlob(url, options);
+		};
+		const archive = new InMemoryArchiveWriter();
+		const service = new ZipExportService({
+			downloader: new AssetDownloader({http}),
+			naming: new CategoryFolderNamingStrategy(),
+			createArchive: () => archive,
+			saver: new RecordingFileSaver(),
+		});
+
+		const exported = service.export([cover, shot, logo], {title: 'Game X', concurrency: 3});
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(archive.files.size).toBe(0);
+
+		releaseCover();
+		await exported;
+		expect([...archive.files.keys()]).toEqual(['covers/cover-square-01.png', 'screenshots/screenshot-01.jpg', 'logos/logo-01.png']);
+	});
+
+	it('writes the first images before the last downloads finish', async () => {
+		let releaseLogo!: () => void;
+		const logoArrives = new Promise<void>((resolve) => (releaseLogo = resolve));
+		const http = new FakeHttpClient({[cover.downloadUrl]: png(1), [logo.downloadUrl]: png(3)});
+		const getBlob = http.getBlob.bind(http);
+		http.getBlob = async (url, options) => {
+			if (url === logo.downloadUrl) await logoArrives;
+			return getBlob(url, options);
+		};
+		const archive = new InMemoryArchiveWriter();
+		const service = new ZipExportService({
+			downloader: new AssetDownloader({http}),
+			naming: new CategoryFolderNamingStrategy(),
+			createArchive: () => archive,
+			saver: new RecordingFileSaver(),
+		});
+
+		const exported = service.export([cover, logo], {title: 'Game X', concurrency: 2});
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect([...archive.files.keys()]).toEqual(['covers/cover-square-01.png']);
+
+		releaseLogo();
+		await exported;
+		expect(archive.files.size).toBe(2);
+	});
 });

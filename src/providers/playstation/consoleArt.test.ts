@@ -24,7 +24,7 @@ describe('collectConsoleArt', () => {
 	it('reads nothing when the page already has both layers', async () => {
 		const http = new FakeHttpClient();
 		const known = [makeImage({id: 'a', category: 'artwork', variant: 'character'}), makeImage({id: 'b', category: 'artwork', variant: 'backgroundLayer'})];
-		expect(await collectConsoleArt({conceptId: CONCEPT_ID, pageLocale: 'ja-jp', known}, {http})).toEqual({images: [], blocked: false});
+		expect(await collectConsoleArt({conceptId: CONCEPT_ID, pageLocale: 'ja-jp', known}, {http})).toEqual({images: [], blocked: false, absent: []});
 		expect(http.requests).toEqual([]);
 	});
 
@@ -55,8 +55,16 @@ describe('collectConsoleArt', () => {
 			[concept('en-gb')]: conceptPage(media('BACKGROUND_LAYER_ART', 'background.png'), media('HERO_CHARACTER', 'character.png')),
 		});
 		const known = [makeImage({id: `${CDN}/mine.png`, category: 'artwork', variant: 'character'})];
-		const {images} = await collectConsoleArt({conceptId: CONCEPT_ID, pageLocale: 'en-us', known}, {http});
+		const {images, absent} = await collectConsoleArt({conceptId: CONCEPT_ID, pageLocale: 'en-us', known}, {http});
 		expect(images.map(({downloadUrl}) => fileOf(downloadUrl))).toEqual(['background.png']);
+		expect(absent).toEqual([]);
+	});
+
+	it('names the layers that no Store has', async () => {
+		// Like an old game: only the background layer exists, in one Store.
+		const http = new FakeHttpClient({[concept('ko-kr')]: conceptPage(media('BACKGROUND_LAYER_ART', 'background.png'))});
+		const {absent} = await collectConsoleArt({conceptId: CONCEPT_ID, pageLocale: 'ja-jp', known: []}, {http});
+		expect(absent).toEqual(['character']);
 	});
 
 	it('stops when a Store refuses the requests, keeping what arrived', async () => {
@@ -67,6 +75,8 @@ describe('collectConsoleArt', () => {
 		const outcome = await collectConsoleArt({conceptId: CONCEPT_ID, pageLocale: 'ja-jp', known: []}, {http});
 		expect(outcome.blocked).toBe(true);
 		expect(outcome.images.map(({downloadUrl}) => fileOf(downloadUrl))).toEqual(['character.png']);
+		// The check is not complete, so no layer is known to be absent.
+		expect(outcome.absent).toEqual([]);
 	});
 
 	it('passes a cancellation on', async () => {
@@ -88,6 +98,14 @@ describe('collectRelatedImages and the console art', () => {
 		const related = await collectRelatedImages(html, pageUrl, {http: new FakeHttpClient(pages)}, base);
 		expect(related.images.map(({downloadUrl, variant}) => [fileOf(downloadUrl), variant])).toEqual([['character.png', 'character']]);
 		expect(related.notices).toEqual([]);
+		// The background layer is in no Store: the search in other regions does not expect it.
+		expect(related.languageSearch?.expectedImageTypes).not.toContainEqual({category: 'artwork', variant: 'backgroundLayer'});
+		expect(related.languageSearch?.expectedImageTypes).toContainEqual({category: 'artwork', variant: 'character'});
+	});
+
+	it('keeps expecting the layers when the check did not run', async () => {
+		const related = await collectRelatedImages(html, pageUrl, {http: new FakeHttpClient(pages), isArchive: true}, base);
+		expect(related.languageSearch?.expectedImageTypes).toContainEqual({category: 'artwork', variant: 'backgroundLayer'});
 	});
 
 	it('reads no other Store for a page from the archive', async () => {

@@ -101,10 +101,13 @@ Template:
 | KI-8  | The same product has different media in different Stores              | External      | Provider    |
 | KI-9  | The Store of mainland China sells few games                            | External      | Provider    |
 | KI-10 | Archived pages are often incomplete                                    | External      | Provider    |
-| KI-11 | The notice of missing kinds of art can show for games that lack them   | Open          | Interface   |
+| KI-11 | The notice of missing kinds of art can show for games that lack them   | Corrected     | Interface   |
 | KI-12 | The interface has no automated tests                                   | Open          | Tests       |
 | KI-13 | The development server keeps old modules after some changes           | External      | Development |
 | KI-14 | fflate has a known vulnerability in `unzipSync`                        | External      | Dependency  |
+| KI-15 | The Queue-it room of My Nintendo Store hides the store tile            | External      | Provider    |
+| KI-16 | The same Nintendo add-on gets one section per region                   | Open          | Provider    |
+| KI-17 | Some Nintendo stores cannot be searched                                | Not supported | Provider    |
 
 ---
 
@@ -205,8 +208,8 @@ searched the right Store by chance.
 
 **Mitigation.** `collectConsoleArt` reads the concept page of 5 Stores (`en-us`, `en-gb`,
 `ja-jp`, `en-sg`, `ko-kr`) when the page lacks a layer. Remaining risk: a game whose layers are
-only in another Store is still incomplete; the notice of missing kinds of art then suggests the
-search in other regions.
+only in another Store is still incomplete, and since [KI-11](#ki-11-the-notice-of-missing-kinds-of-art-can-show-for-games-that-lack-them)
+the notice of missing kinds of art does not point it out. The search in other regions finds it.
 
 **References.** [7.4 PlayStation add-ons, console art and request pacing](TECHNICAL.md#74-playstation-add-ons-console-art-and-request-pacing),
 `src/providers/playstation/consoleArt.ts`.
@@ -368,17 +371,21 @@ is never archived. Other regional Stores are not read for an archived page.
 
 | Field  | Value      |
 |--------|------------|
-| Status | Open       |
+| Status | Corrected  |
 | Area   | Interface  |
 | Found  | 2026-11-23 |
 
 **Symptom.** The notice "Not found on this page" can name kinds of art that no Store has for the
 game (for example older games without console art layers).
 
-**Cause.** The list of expected kinds (`EXPECTED_IMAGE_TYPES`) is the same for every game.
+**Cause.** The list of expected kinds (`EXPECTED_IMAGE_TYPES`) was the same for every game.
 
-**Possible correction.** Hide a kind from the notice after the user searched the regions that
-usually have it, or after `collectConsoleArt` found no layers in any of its Stores.
+**Correction** (2026-12-03). `collectConsoleArt` returns the layers that none of its Stores has
+(`absent`), and `RegionalLanguageSearch` leaves them out of its `expectedImageTypes`. The notice
+also goes away once every store of the search in other regions was searched. Remaining case: a
+layer missing from the 5 Stores of the check but present in another one is no longer pointed out.
+
+**References.** `src/providers/playstation/consoleArt.ts`, `src/features/gallery/imageTypes.ts`.
 
 ### KI-12: The interface has no automated tests
 
@@ -389,11 +396,11 @@ usually have it, or after `collectConsoleArt` found no layers in any of its Stor
 | Found  | 2026-11-23 |
 
 **Symptom.** The tests cover the domain, the providers, the proxy and the pure functions of the
-interface (reducers, labels, sections). React components are checked by hand in a browser. The
-script that takes the screenshots of the README is not in the repository.
+interface (reducers, labels, sections). React components are checked by hand in a browser, and
+the README screenshots are taken with `scripts/capture-readme-screenshots.mjs`.
 
 **Possible correction.** Add component tests (for example with Testing Library) for the panel of
-other languages, the gallery and the export bar, and keep the screenshot script in `scripts/`.
+other languages, the gallery and the export bar.
 
 ### KI-13: The development server keeps old modules after some changes
 
@@ -416,6 +423,76 @@ other languages, the gallery and the export bar, and keep the screenshot script 
 | Area   | Dependency  |
 | Found  | 2026-11-22  |
 
-**Impact.** None in the application: it uses only `zip`. Only the test
+**Impact.** None in the application: it uses only `Zip` and `ZipPassThrough`. Only the test
 `FflateArchiveWriter.test.ts` uses `unzipSync`, with data that the test makes. Update fflate
 when a correction is available.
+
+### KI-15: The Queue-it room of My Nintendo Store hides the store tile
+
+| Field  | Value                                      |
+|--------|--------------------------------------------|
+| Status | External                                   |
+| Area   | Provider (My Nintendo Store, Europe)       |
+| Found  | 2026-11-28, while adding the Nintendo providers. |
+
+**Symptom.** For some links of `store.nintendo.com`, the square store tile (2000 × 2000) is
+missing. The rest of the art is found.
+
+**Cause.** At busy times the store answers with a Queue-it waiting room on
+`queue-noe.nintendo.com` instead of the product page. The proxy refuses that host, so the
+product data of the page is not read.
+
+**Mitigation.** The provider takes the nsuid from the URL and continues with the European search
+API and the eShop, which give the main art and the screenshots.
+
+**Workaround.** Search again later, or paste the game page of `www.nintendo.com` instead.
+
+**References.** [7.5 Nintendo](TECHNICAL.md#75-nintendo),
+`src/providers/nintendo/MyNintendoStoreProvider.ts`.
+
+### KI-16: The same Nintendo add-on gets one section per region
+
+| Field  | Value                                    |
+|--------|------------------------------------------|
+| Status | Open                                     |
+| Area   | Provider (Nintendo, search in other regions) |
+| Found  | 2026-11-28, while adding the regional search. |
+
+**Symptom.** After a search in other regions with add-ons, one add-on can show in several
+sections, one for each region where it was found.
+
+**Cause.** The nsuid of an add-on is different in each region and cannot be derived, and the add-on
+pages give no shared id (such as the application id of the game). Sections are grouped by
+nsuid.
+
+**Impact.** More sections than add-ons. Identical pictures are still hidden as copies.
+
+**Workaround.** Use the index, or uncheck the regions whose add-ons are not needed.
+
+**Possible correction.** Group add-ons of different regions by the eShop SHA-256 name of their
+hero banner, which is the same on every CDN. Risk: an add-on whose banner is localised stays
+separate.
+
+**References.** [7.7 Search in other regions](TECHNICAL.md#77-search-in-other-regions),
+`src/providers/nintendo/regionalImages.ts`.
+
+### KI-17: Some Nintendo stores cannot be searched
+
+| Field  | Value                                      |
+|--------|--------------------------------------------|
+| Status | Not supported                              |
+| Area   | Provider (Nintendo, search in other regions) |
+| Found  | 2026-11-28, while adding the regional search. |
+
+**Symptom.** The search in other regions does not offer Korea, Taiwan or Singapore. For some
+pages it is not offered at all.
+
+**Cause.** The search goes from the application id to each store
+(`ec.nintendo.com/apps/<application id>/<COUNTRY>`). For Korea this address gives a list of
+games, and for Taiwan and Singapore a page without the product. When neither the page nor the
+European search API gives the application id, there is no route to the other stores.
+
+**Impact.** Art published only in these stores is not found.
+
+**References.** [7.7 Search in other regions](TECHNICAL.md#77-search-in-other-regions),
+`src/providers/nintendo/regionalImages.ts`.

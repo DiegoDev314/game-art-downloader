@@ -1,29 +1,55 @@
-import {zip, type Zippable} from 'fflate';
+import {Zip, ZipPassThrough} from 'fflate';
 import type {ArchiveWriter} from '../../core/ports/ArchiveWriter.ts';
 
 /**
  * {@link ArchiveWriter} that creates ZIP files with `fflate` (Adapter pattern).
  *
  * Files are *stored* (no compression): images are already compressed, so deflating them
- * would only waste time. `fflate` runs the work off the main thread when it can.
+ * would only waste time. The archive is streamed: each file is written as soon as it is added,
+ * and every piece of output becomes a `Blob` at once. The caller can then drop the bytes of the
+ * file, and the browser can keep large blobs on disk, so an export of many images needs about
+ * the size of one image in memory instead of twice the size of the whole archive.
  */
 export class FflateArchiveWriter implements ArchiveWriter {
-	readonly #files: Zippable = {};
+	readonly #paths = new Set<string>();
+	readonly #parts: Blob[] = [];
+	readonly #zip: Zip;
+	readonly #done: Promise<Blob>;
 	#finalized = false;
+
+	constructor() {
+		let resolve!: (archive: Blob) => void;
+		let reject!: (error: Error) => void;
+		this.#done = new Promise<Blob>((onDone, onError) => {
+			resolve = onDone;
+			reject = onError;
+		});
+		// Avoids an unhandled rejection when the archive fails before `finalize` is called.
+		this.#done.catch(() => undefined);
+		this.#zip = new Zip((error, chunk, final) => {
+			if (error) {
+				reject(error);
+				return;
+			}
+			this.#parts.push(new Blob([chunk as Uint8Array<ArrayBuffer>]));
+			if (final) resolve(new Blob(this.#parts, {type: 'application/zip'}));
+		});
+	}
 
 	add(path: string, data: Uint8Array): void {
 		if (this.#finalized) throw new Error('The archive has already been finalized');
-		if (Object.hasOwn(this.#files, path)) throw new Error(`Duplicate archive entry: ${path}`);
-		this.#files[path] = data;
+		if (this.#paths.has(path)) throw new Error(`Duplicate archive entry: ${path}`);
+		this.#paths.add(path);
+		const file = new ZipPassThrough(path);
+		this.#zip.add(file);
+		file.push(data, true);
 	}
 
 	finalize(): Promise<Blob> {
-		this.#finalized = true;
-		return new Promise((resolve, reject) => {
-			zip(this.#files, {level: 0}, (error, archive) => {
-				if (error) reject(error);
-				else resolve(new Blob([archive as Uint8Array<ArrayBuffer>], {type: 'application/zip'}));
-			});
-		});
+		if (!this.#finalized) {
+			this.#finalized = true;
+			this.#zip.end();
+		}
+		return this.#done;
 	}
 }

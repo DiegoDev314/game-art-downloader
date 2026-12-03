@@ -8,7 +8,7 @@ import {buildSections} from './gallery/sections.ts';
 import {DEFAULT_PREFERENCES, parsePreferences, PREFERENCES_VERSION} from './preferences/preferences.ts';
 import {buildShareUrl, readSharedPageUrl} from './search/shareLink.ts';
 import {sortImagesByGroup} from '../core/domain/ImageAsset.ts';
-import {EXPECTED_IMAGE_TYPES, missingImageTypes} from './gallery/imageTypes.ts';
+import {EXPECTED_IMAGE_TYPES, hasStoresToSearch, missingImageTypes} from './gallery/imageTypes.ts';
 import {initialLanguagesState, initialSearchState, searchReducer, type SearchState} from './search/searchReducer.ts';
 import {
 	badgeLocalesOf,
@@ -420,5 +420,14 @@ describe('missing kinds of art', () => {
 			{category: 'cover', variant: 'square'},
 			{category: 'screenshot'},
 		]);
+	});
+
+	it('knows when every store of the other regions was searched', () => {
+		const search = {pageLocale: 'es-es', locales: ['en-us', 'es-es', 'ja-jp']};
+		expect(hasStoresToSearch(search, [])).toBe(true);
+		expect(hasStoresToSearch(search, ['en-us'])).toBe(true);
+		// The store of the page counts as read.
+		expect(hasStoresToSearch(search, ['en-us', 'ja-jp'])).toBe(false);
+		expect(hasStoresToSearch(undefined, [])).toBe(false);
 	});
 });

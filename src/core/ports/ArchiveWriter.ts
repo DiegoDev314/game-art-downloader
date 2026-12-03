@@ -1,7 +1,8 @@
-/** Builds an archive (for instance a ZIP file) in memory. */
+/** Builds an archive (for instance a ZIP file), one file after another. */
 export interface ArchiveWriter {
 	/**
-	 * Adds a file to the archive.
+	 * Adds a file to the archive. The writer is done with `data` when the call returns, so the
+	 * caller can drop it: an export never needs to hold every file in memory at once.
 	 * @param path - Path inside the archive; use `/` to create folders.
 	 * @param data - File contents.
 	 * @throws {Error} When the path is already used.
