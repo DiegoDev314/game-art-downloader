@@ -181,5 +181,32 @@ describe('createProxyHandler', () => {
 			expect(response.headers.get('access-control-allow-origin')).toBe('*');
 			expect(response.headers.get('access-control-allow-methods')).toContain('GET');
 		});
+
+		it('serves other origins by default, so the same-origin local proxy keeps working', async () => {
+			const fetchImpl = ok();
+			const handler = setup(fetchImpl, {allowedOrigins: ['https://user.github.io']});
+			expect((await handler(request('https://other.example.com'))).status).toBe(200);
+			expect((await handler(new Request(proxyUrl('https://store.playstation.com/')))).status).toBe(200);
+		});
+
+		it('refuses other origins, and requests without one, when asked to', async () => {
+			const fetchImpl = ok();
+			const handler = setup(fetchImpl, {allowedOrigins: ['https://user.github.io'], rejectOtherOrigins: true});
+			expect((await handler(request('https://user.github.io'))).status).toBe(200);
+			for (const response of [
+				await handler(request('https://other.example.com')),
+				await handler(request('https://other.example.com', 'OPTIONS')),
+				await handler(new Request(proxyUrl('https://store.playstation.com/'))),
+			]) {
+				expect(response.status).toBe(403);
+				expect(await response.json()).toEqual({error: 'origin_not_allowed'});
+			}
+			expect(fetchImpl).toHaveBeenCalledTimes(1);
+		});
+
+		it('refuses everything when asked to and no origin is configured', async () => {
+			const handler = setup(ok(), {rejectOtherOrigins: true});
+			expect((await handler(request('https://user.github.io'))).status).toBe(403);
+		});
 	});
 });

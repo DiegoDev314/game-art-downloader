@@ -8,7 +8,10 @@ import type {AssetDownloader} from './AssetDownloader.ts';
 
 /** Progress information emitted while exporting. */
 export interface ExportProgress {
-	/** `downloading` while images are fetched, `packing` while the ZIP file is built. */
+	/**
+	 * `downloading` while images are fetched (each one goes into the ZIP file when it has its
+	 * turn), `packing` while the last ones are written and the ZIP file is closed.
+	 */
 	readonly phase: 'downloading' | 'packing';
 	/** Number of images to export. */
 	readonly total: number;
@@ -68,17 +71,16 @@ export const SOURCE_LIST_FILE_NAME = 'sources.txt';
 /** Parallel downloads used when none is specified: fast, yet polite with the CDNs. */
 export const DEFAULT_CONCURRENCY = 4;
 
-/** A successfully downloaded image, ready to be packed. */
-interface PackableImage {
-	readonly data: Uint8Array;
-	readonly extension: string;
-}
+/** A downloaded image waiting for its turn in the archive, or the reason it failed. */
+type DownloadOutcome = { readonly blob: Blob; readonly extension: string } | { readonly error: AppError };
 
 /**
  * Use case: "download the selected images as a single ZIP file".
  *
- * Images are fetched in parallel (bounded), packed in display order and handed to the
- * {@link FileSaver}. An image that fails is reported instead of aborting the whole export.
+ * Images are fetched in parallel (bounded) and written to the archive in display order as soon
+ * as each one has its turn, so only the images that arrived ahead of their turn wait, as blobs.
+ * The archive is then handed to the {@link FileSaver}. An image that fails is reported instead of
+ * aborting the whole export.
  */
 export class ZipExportService {
 	readonly #downloader: AssetDownloader;
@@ -104,22 +106,58 @@ export class ZipExportService {
 		const progress = {total: assets.length, completed: 0, failed: 0, bytes: 0};
 		const report = (phase: ExportProgress['phase']): void => onProgress?.({phase, ...progress});
 
+		const archive = this.#createArchive();
+		const failures: ExportFailure[] = [];
+		const sourceLines: string[] = [];
+
+		// Downloads finish in any order; the archive takes them in display order. Writes run one
+		// after another, and the first error is kept to be thrown once the downloads are over.
+		const waiting = new Map<number, DownloadOutcome>();
+		let nextIndex = 0;
+		let writes = Promise.resolve();
+		let writeError: unknown;
+		const writeWaiting = async (): Promise<void> => {
+			while (writeError === undefined && waiting.has(nextIndex)) {
+				const index = nextIndex;
+				const outcome = waiting.get(index) as DownloadOutcome;
+				waiting.delete(index);
+				nextIndex += 1;
+				const asset = assets[index];
+				if ('error' in outcome) {
+					failures.push({asset, error: outcome.error});
+					continue;
+				}
+				try {
+					const data = new Uint8Array(await outcome.blob.arrayBuffer());
+					const path = this.#naming.archivePath(asset, outcome.extension);
+					archive.add(path, data);
+					sourceLines.push(`${path}	${asset.downloadUrl}`);
+				} catch (error) {
+					writeError = error;
+				}
+			}
+		};
+		const settle = (index: number, outcome: DownloadOutcome): void => {
+			waiting.set(index, outcome);
+			writes = writes.then(writeWaiting);
+		};
+
 		report('downloading');
-		const results = await mapSettledWithConcurrency(
+		await mapSettledWithConcurrency(
 			assets,
 			options.concurrency ?? DEFAULT_CONCURRENCY,
-			async (asset): Promise<PackableImage> => {
+			async (asset, index): Promise<void> => {
 				try {
-					const image = await this.#downloader.download(asset, signal);
-					const data = new Uint8Array(await image.blob.arrayBuffer());
+					const {blob, extension} = await this.#downloader.download(asset, signal);
 					progress.completed += 1;
-					progress.bytes += data.byteLength;
+					progress.bytes += blob.size;
 					report('downloading');
-					return {data, extension: image.extension};
+					settle(index, {blob, extension});
 				} catch (error) {
 					if (!signal?.aborted) {
 						progress.failed += 1;
 						report('downloading');
+						settle(index, {error: AppError.from(error)});
 					}
 					throw error;
 				}
@@ -129,20 +167,8 @@ export class ZipExportService {
 
 		signal?.throwIfAborted();
 		report('packing');
-
-		const archive = this.#createArchive();
-		const failures: ExportFailure[] = [];
-		const sourceLines: string[] = [];
-		results.forEach((result, index) => {
-			const asset = assets[index];
-			if (result.status === 'rejected') {
-				failures.push({asset, error: AppError.from(result.reason)});
-				return;
-			}
-			const path = this.#naming.archivePath(asset, result.value.extension);
-			archive.add(path, result.value.data);
-			sourceLines.push(`${path}\t${asset.downloadUrl}`);
-		});
+		await writes;
+		if (writeError !== undefined) throw writeError;
 
 		if (sourceLines.length === 0) {
 			throw new AppError('exportFailed', 'None of the selected images could be downloaded');

@@ -160,6 +160,11 @@ current problems of each site.
 | `npm run lint`      | Linter (oxlint).                              |
 | `npm run typecheck` | Type check only.                              |
 
+## License
+
+The code is free software under the [GNU General Public License v3.0 or later](LICENSE). The
+license covers the code of the application only, not the images that it downloads.
+
 ## Disclaimer
 
 This is an unofficial tool. It is not affiliated with Sony Interactive Entertainment or

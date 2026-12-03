@@ -4,7 +4,7 @@ import type {
 	LanguageSearchOutcome,
 	LanguageSearchRequest,
 } from '../../core/domain/ExtractionResult.ts';
-import type {AddOnReference, DiscoveredImage} from '../../core/domain/ImageAsset.ts';
+import type {AddOnReference, DiscoveredImage, ImageClassification} from '../../core/domain/ImageAsset.ts';
 import {stripQueryAndHash} from '../../core/utils/url.ts';
 import {extractScriptElements, isJsonDataScript, parseJsonScripts} from '../shared/html.ts';
 import {readAddOnImages, readStoreHtml, readStorePage, storeConceptUrl, storeProductUrl, toReference} from './addOnImages.ts';
@@ -23,7 +23,23 @@ export interface RegionalSearchOptions {
 	readonly knownAddOns: readonly {readonly addOn: StoreAddOn; readonly reference: AddOnReference}[];
 	/** Stores that can be searched. Defaults to {@link REGIONAL_STORE_LOCALES}. */
 	readonly locales?: readonly string[];
+	/** Kinds of art known to be in no Store (see `collectConsoleArt`): they are not expected. */
+	readonly absentImageTypes?: readonly ImageClassification[];
 }
+
+/**
+ * Kinds of art that most PlayStation Store pages publish. Rarer kinds (4:3 cover, edition cover,
+ * old PS4 background) are left out, so the notice of missing art does not show for every game.
+ */
+export const PLAYSTATION_EXPECTED_IMAGE_TYPES: readonly ImageClassification[] = [
+	{category: 'cover', variant: 'square'},
+	{category: 'cover', variant: 'portrait'},
+	{category: 'cover', variant: 'wide'},
+	{category: 'screenshot'},
+	{category: 'logo'},
+	{category: 'artwork', variant: 'backgroundLayer'},
+	{category: 'artwork', variant: 'character'},
+];
 
 /** A regional add-on whose page must be read. */
 interface AddOnToRead {
@@ -59,16 +75,20 @@ interface AddOnToRead {
 export class RegionalLanguageSearch implements LanguageSearch {
 	readonly pageLocale: string | null;
 	readonly locales: readonly string[];
+	readonly expectedImageTypes: readonly ImageClassification[];
 	readonly #conceptId: string;
 	/** Reference of every add-on, by group key: the first one found names its section. */
 	readonly #references = new Map<string, AddOnReference>();
 	/** Square covers whose art is already known (see `coverKey`). */
 	readonly #seenCovers = new Set<string>();
 
-	constructor({conceptId, pageLocale, knownAddOns, locales = REGIONAL_STORE_LOCALES}: RegionalSearchOptions) {
+	constructor({conceptId, pageLocale, knownAddOns, locales = REGIONAL_STORE_LOCALES, absentImageTypes = []}: RegionalSearchOptions) {
 		this.#conceptId = conceptId;
 		this.pageLocale = pageLocale;
 		this.locales = locales;
+		this.expectedImageTypes = PLAYSTATION_EXPECTED_IMAGE_TYPES.filter(
+			(type) => !absentImageTypes.some((absent) => absent.category === type.category && absent.variant === type.variant),
+		);
 		for (const {addOn, reference} of knownAddOns) {
 			const key = addOnGroupKey(addOn.productId);
 			this.#references.set(key, reference);

@@ -1,3 +1,4 @@
+import type {LanguageSearch} from '../../core/domain/ExtractionResult.ts';
 import type {ImageAsset, ImageCategory, ImageVariant} from '../../core/domain/ImageAsset.ts';
 
 /** A kind of game art: a category and, for some, a variant. */
@@ -36,4 +37,14 @@ export function missingImageTypes(
 	return expected.filter(
 		(type) => !game.some(({category, variant}) => category === type.category && (type.variant === undefined || variant === type.variant)),
 	);
+}
+
+/**
+ * Whether a store of the search in other regions has not been read yet. The store of the page
+ * counts as read.
+ * @param search - Stores of the search, if the result has one.
+ * @param searched - Stores already searched.
+ */
+export function hasStoresToSearch(search: Pick<LanguageSearch, 'locales' | 'pageLocale'> | undefined, searched: readonly string[]): boolean {
+	return Boolean(search?.locales.some((locale) => locale !== search.pageLocale && !searched.includes(locale)));
 }
