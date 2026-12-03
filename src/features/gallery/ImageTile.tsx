@@ -103,9 +103,18 @@ export function ImageTile({
 				)}
 				{version && (
 					// Seasonal or older art: which version. Above the duplicate badge when there is one.
-					<span className={classNames(styles.versionBadge, relation && styles.raised)} title={version.description} aria-hidden="true">
+					// It only shares its row with the language badge when it is not raised.
+					<span
+						className={classNames(
+							styles.versionBadge,
+							relation && styles.raised,
+							!relation && firstLocale && languages && styles.besideLanguage,
+						)}
+						title={version.description}
+						aria-hidden="true"
+					>
 						<IconHistory width={13} height={13}/>
-						{version.badge}
+						<span className={styles.versionText}>{version.badge}</span>
 					</span>
 				)}
 				{firstLocale && languages && (

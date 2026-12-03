@@ -202,9 +202,8 @@
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-1);
-	max-width: calc(50% - var(--space-2));
+	max-width: calc(100% - 2 * var(--space-2));
 	padding: 0.125rem var(--space-2);
-	overflow: hidden;
 	border-radius: 999px;
 	background: rgb(16 19 26 / 0.78);
 	color: #f2f4f8;
@@ -212,8 +211,23 @@
 	font-weight: 600;
 	line-height: 1.25rem;
 	white-space: nowrap;
-	text-overflow: ellipsis;
 	cursor: help;
+}
+
+.versionBadge > svg {
+	flex-shrink: 0;
+}
+
+/* The text of a flex container cannot take an ellipsis itself: its own element can. */
+.versionText {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* Same row as the language badge, which takes the right half. */
+.besideLanguage {
+	max-width: calc(50% - var(--space-2));
 }
 
 /* Over the duplicate badge, which takes the corner. */
