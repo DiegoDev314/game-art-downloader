@@ -13,7 +13,7 @@ import {ExportBar} from '../export/ExportBar.tsx';
 import {useNotifications} from '../notifications/useNotifications.ts';
 import {usePreferences} from '../preferences/preferencesContext.ts';
 import {buildShareUrl} from '../search/shareLink.ts';
-import {initialLanguagesState, type LanguagesState} from '../search/searchReducer.ts';
+import {initialLanguagesState, initialOlderArtState, type LanguagesState, type OlderArtState} from '../search/searchReducer.ts';
 import {useAssetLabels} from './assetLabels.ts';
 import {CategorySection} from './CategorySection.tsx';
 import {useDuplicateTexts} from './duplicateTexts.ts';
@@ -21,6 +21,7 @@ import {ImagePreviewDialog} from './ImagePreviewDialog.tsx';
 import {hasStoresToSearch, missingImageTypes} from './imageTypes.ts';
 import {LanguageSearchPanel} from './LanguageSearchPanel.tsx';
 import {pageStoreOf, withoutHiddenStores} from './localeLabels.ts';
+import {OlderArtPanel} from './OlderArtPanel.tsx';
 import {relationOf as findRelation} from './relations.ts';
 import {ResultsToolbar} from './ResultsToolbar.tsx';
 import styles from './ResultsView.module.css';
@@ -53,6 +54,12 @@ export interface ResultsViewProps {
 	readonly onStopLanguages?: () => void;
 	/** Shows or hides the images of stores already searched, without reading them again. */
 	readonly onSetLanguagesVisible?: (locales: readonly string[], visible: boolean) => void;
+	/** State of the search for older art. */
+	readonly older?: OlderArtState;
+	/** Searches older versions of the art. */
+	readonly onSearchOlderArt?: () => void;
+	/** Ends the search for older art early, keeping what it found. */
+	readonly onStopOlderArt?: () => void;
 }
 
 /**
@@ -72,6 +79,9 @@ export function ResultsView({
 	onSearchLanguages,
 	onStopLanguages,
 	onSetLanguagesVisible,
+	older = initialOlderArtState,
+	onSearchOlderArt,
+	onStopOlderArt,
 }: ResultsViewProps) {
 	const {t, intl} = useTranslation();
 	const {analysis: analysisService, clipboard} = useServices();
@@ -239,7 +249,7 @@ export function ResultsView({
 	const expectedTypes = result.languageSearch?.expectedImageTypes;
 	const missingTypes = useMemo(() => missingImageTypes(visibleAssets, expectedTypes), [visibleAssets, expectedTypes]);
 	const hasUnsearchedStores = hasStoresToSearch(result.languageSearch, languages.searched);
-	const showMissingTypes = Boolean(result.languageSearch && onSearchLanguages) && result.isComplete && !languages.running
+	const showMissingTypes = Boolean(result.languageSearch && onSearchLanguages) && result.isComplete && !languages.running && !older.isRunning
 		&& hasUnsearchedStores && missingTypes.length > 0;
 	const languagePanelId = useId();
 	const [isLanguagePanelOpen, setIsLanguagePanelOpen] = useState(false);
@@ -349,10 +359,20 @@ export function ResultsView({
 						search={result.languageSearch}
 						state={languages}
 						progress={languages.running ? related : null}
-						canSearch={result.isComplete}
+						canSearch={result.isComplete && !older.isRunning}
+						siteName={result.providerName}
 						onSearch={onSearchLanguages}
 						onStop={onStopLanguages ?? (() => undefined)}
 						onSetVisible={(locales, visible) => withViewTransition(() => onSetLanguagesVisible?.(locales, visible))}
+					/>
+				)}
+				{result.olderArtSearch && onSearchOlderArt && (
+					<OlderArtPanel
+						state={older}
+						progress={older.isRunning ? related : null}
+						canSearch={result.isComplete && !languages.running}
+						onSearch={onSearchOlderArt}
+						onStop={onStopOlderArt ?? (() => undefined)}
 					/>
 				)}
 			</header>

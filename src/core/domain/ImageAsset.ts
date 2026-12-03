@@ -33,6 +33,25 @@ export interface ImageClassification {
 	readonly variant?: ImageVariant;
 }
 
+/**
+ * How an image relates to the art that the store shows today:
+ * - `seasonal`: seasonal art (a sale, an event) that the store shows now instead of its usual art;
+ * - `pastSeasonal`: the seasonal art of a past event, still on the CDN;
+ * - `archived`: an earlier version of a file that the store has replaced since, as the Internet
+ *   Archive kept it.
+ */
+export const ART_VERSION_KINDS = ['seasonal', 'pastSeasonal', 'archived'] as const;
+
+/** One of {@link ART_VERSION_KINDS}. */
+export type ArtVersionKind = (typeof ART_VERSION_KINDS)[number];
+
+/** Marks an image that is not the usual, current art of the game (see {@link ART_VERSION_KINDS}). */
+export interface ArtVersion {
+	readonly kind: ArtVersionKind;
+	/** When this version was seen, as an ISO 8601 date: for `archived`, its first capture. */
+	readonly date?: string;
+}
+
 /** Downloadable content (DLC, add-on) of the game that an image belongs to. */
 export interface AddOnReference {
 	/** Identifier of the add-on in its store, unique within an extraction. */
@@ -56,6 +75,11 @@ export interface DiscoveredImage extends ImageClassification {
 	 * store of the link on it, but its file name does not change).
 	 */
 	readonly locales?: readonly string[];
+	/**
+	 * Set for art that is not the usual, current art of the game: seasonal art, or an older
+	 * version. The interface labels it, and its file name says so (`cover-wide-seasonal-01`).
+	 */
+	readonly version?: ArtVersion;
 	/** Stable identifier, unique within an extraction (usually the canonical CDN URL). */
 	readonly id: string;
 	/** Small rendition used by the gallery grid. */

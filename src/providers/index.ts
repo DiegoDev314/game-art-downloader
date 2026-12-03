@@ -4,6 +4,7 @@ import {NintendoEshopProvider} from './nintendo/NintendoEshopProvider.ts';
 import {NintendoWebsiteProvider} from './nintendo/NintendoWebsiteProvider.ts';
 import {PlayStationStoreProvider} from './playstation/PlayStationStoreProvider.ts';
 import {PlayStationWebsiteProvider} from './playstation/PlayStationWebsiteProvider.ts';
+import {SteamStoreProvider} from './steam/SteamStoreProvider.ts';
 
 /**
  * Every supported website, in priority order. **This is the extension point of the app.**
@@ -22,6 +23,7 @@ export const imageProviders: readonly ImageProvider[] = [
 	new NintendoWebsiteProvider(),
 	new MyNintendoStoreProvider(),
 	new NintendoEshopProvider(),
+	new SteamStoreProvider(),
 ];
 
 /**

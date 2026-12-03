@@ -10,7 +10,7 @@ const frFR: Messages = {
 
 	'hero.title': 'Récupérez les visuels officiels de n’importe quel jeu',
 	'hero.lead':
-		'Collez le lien d’un jeu sur une boutique ou un site PlayStation ou Nintendo. Vous verrez toutes les jaquettes, captures d’écran et logos publiés, et choisirez ceux à télécharger.',
+		'Collez le lien d’un jeu sur une boutique ou un site PlayStation, Nintendo ou Steam. Vous verrez toutes les jaquettes, captures d’écran et logos publiés, et choisirez ceux à télécharger.',
 
 	'search.label': 'Lien de la page du jeu',
 	'search.placeholder': 'https://store.playstation.com/…',
@@ -27,7 +27,7 @@ const frFR: Messages = {
 	'error.title': 'Impossible de charger les images',
 	'error.invalidUrl':
 		'Cette adresse web n’est pas valide. Copiez le lien depuis la barre d’adresse du navigateur et réessayez.',
-	'error.unsupportedSite': '{host} n’est pas pris en charge. Utilisez un lien d’une boutique ou d’un site PlayStation ou Nintendo.',
+	'error.unsupportedSite': '{host} n’est pas pris en charge. Utilisez un lien d’une boutique ou d’un site PlayStation, Nintendo ou Steam.',
 	'error.unsupportedPage': 'Cette page de {host} n’est pas celle d’un jeu. Ouvrez la page du jeu et copiez ce lien.',
 	'error.network':
 		'Impossible de joindre le proxy. Vérifiez que l’application tourne avec npm run dev ou npm run preview, ainsi que votre connexion.',
@@ -166,9 +166,23 @@ const frFR: Messages = {
 	'languages.includeAddOns': 'Inclure les DLC',
 	'languages.search': '{count, plural, =0 {Rechercher} one {Rechercher dans # Store} other {Rechercher dans # Stores}}',
 	'languages.stop': 'Arrêter et garder les résultats',
-	'languages.blocked': 'PlayStation ne répond plus, la recherche s’est donc arrêtée. Les images trouvées jusque-là sont affichées. Réessayez plus tard.',
+	'languages.blocked': '{site} ne répond plus, la recherche s’est donc arrêtée. Les images trouvées jusque-là sont affichées. Réessayez plus tard.',
 	'languages.failed': 'La recherche dans les autres Stores a échoué. {reason}',
 	'languages.found': '{count, plural, =0 {Aucune nouvelle illustration dans ces Stores.} one {# nouvelle image trouvée.} other {# nouvelles images trouvées.}}',
+	'version.seasonal': 'Saisonnier',
+	'version.seasonal.description': 'Illustration saisonnière que la boutique affiche en ce moment à la place de l’habituelle',
+	'version.pastSeasonal': 'Événement passé',
+	'version.pastSeasonal.description': 'Illustration saisonnière d’un événement passé',
+	'version.archived': 'Archivé',
+	'version.archived.description': 'Version antérieure, archivée pour la première fois par Internet Archive le {date}',
+	'older.title': 'Illustrations anciennes',
+	'older.lead': 'Versions antérieures des illustrations : les illustrations saisonnières d’événements passés et les fichiers que la boutique a remplacés depuis, tels qu’Internet Archive les a conservés. Rien n’est recherché avant que vous le demandiez, et l’archive peut mettre une minute à répondre.',
+	'older.search': 'Rechercher des illustrations anciennes',
+	'older.loading': 'Recherche d’illustrations anciennes… {done} sur {total}',
+	'older.found': '{count, plural, =0 {Aucune illustration ancienne trouvée.} one {# image ancienne trouvée.} other {# images anciennes trouvées.}}',
+	'older.blocked': 'Internet Archive ne répond plus, la recherche s’est donc arrêtée. Les images trouvées jusque-là sont affichées. Réessayez plus tard.',
+	'older.failed': 'La recherche d’illustrations anciennes a échoué. {reason}',
+	'older.stop': 'Arrêter et garder les résultats',
 	'results.storeBlocked': 'PlayStation a cessé de répondre pendant le chargement des DLC : certains peuvent manquer. Réessayez plus tard.',
 	'results.missingTypes': 'Introuvable sur cette page : {types}. D’autres régions ou langues peuvent les proposer.',
 	'results.missingTypesSearch': 'Chercher dans d’autres régions',

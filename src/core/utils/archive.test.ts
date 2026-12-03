@@ -4,7 +4,7 @@ import {CategoryFolderNamingStrategy} from '../naming/CategoryFolderNamingStrate
 import {ArchivedHttpClient} from '../services/ArchivedHttpClient.ts';
 import {ImageExtractionService} from '../services/ImageExtractionService.ts';
 import {ProviderRegistry} from '../services/ProviderRegistry.ts';
-import {parseArchivedUrl, rawSnapshotUrl, snapshotDate} from './archive.ts';
+import {cdxQueriedHost, cdxQueryUrl, parseArchivedUrl, rawSnapshotUrl, snapshotDate} from './archive.ts';
 
 const STORE_PAGE = 'https://store.playstation.com/es-es/concept/228748';
 
@@ -39,6 +39,18 @@ describe('snapshot helpers', () => {
 		expect(snapshotDate('20230121145624')).toBe('2023-01-21T14:56:24.000Z');
 		expect(snapshotDate('2023')).toBe('2023-01-01T00:00:00.000Z');
 		expect(snapshotDate('1')).toBeNull();
+	});
+
+	it('builds queries of the list of captures, and tells which host they list', () => {
+		const query = cdxQueryUrl({url: 'cdn.example.com/a/', matchType: 'prefix', fields: ['timestamp', 'original'], filters: ['statuscode:200'], limit: 10});
+		expect(query).toBe(
+			'https://web.archive.org/cdx/search/cdx?url=cdn.example.com%2Fa%2F&output=json&fl=timestamp%2Coriginal&matchType=prefix&filter=statuscode%3A200&collapse=digest&limit=10',
+		);
+		expect(cdxQueriedHost(new URL(query))).toBe('cdn.example.com');
+		expect(cdxQueriedHost(new URL('https://web.archive.org/cdx/search/cdx?url=https://CDN.example.com/a.jpg'))).toBe('cdn.example.com');
+		expect(cdxQueriedHost(new URL('https://web.archive.org/cdx/search/cdx?url=cdn.example.com'))).toBeNull();
+		expect(cdxQueriedHost(new URL('https://web.archive.org/cdx/search/cdx?url=cdn.example.com/a&matchType=domain'))).toBeNull();
+		expect(cdxQueriedHost(new URL(`https://web.archive.org/web/2023id_/${STORE_PAGE}`))).toBeNull();
 	});
 
 	it('reads pages from the archive and binary files from their own URLs', async () => {

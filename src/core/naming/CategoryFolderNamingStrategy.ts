@@ -1,5 +1,6 @@
 import {
 	type AddOnReference,
+	type ArtVersion,
 	type DiscoveredImage,
 	type ImageAsset,
 	type ImageCategory,
@@ -51,7 +52,9 @@ export class CategoryFolderNamingStrategy implements FileNamingStrategy {
 		return images.map((image) => {
 			const kind = image.variant ? `${image.category}-${VARIANT_SLUGS[image.variant]}` : image.category;
 			// Art of another language says which one, e.g. `cover-square-ja-jp-01`.
-			const base = image.locales?.[0] ? `${kind}-${image.locales[0]}` : kind;
+			const localised = image.locales?.[0] ? `${kind}-${image.locales[0]}` : kind;
+			// Art that is not the current art says so, e.g. `cover-wide-seasonal-01` or `logo-archived-2021-01`.
+			const base = image.version ? `${localised}-${versionSlug(image.version)}` : localised;
 			// Each add-on has its own folder, so its numbers start again at 01.
 			const counter = `${imageGroupOf(image)}|${base}`;
 			const number = (counters.get(counter) ?? 0) + 1;
@@ -76,6 +79,14 @@ export class CategoryFolderNamingStrategy implements FileNamingStrategy {
 		const name = title ? sanitizeFileName(title, 100) : '';
 		return `${name || FALLBACK_ARCHIVE_NAME}.zip`;
 	}
+}
+
+/** Part of a file name that tells an older or seasonal version: `seasonal`, `seasonal-past`, `archived-2021`. */
+function versionSlug({kind, date}: ArtVersion): string {
+	if (kind === 'seasonal') return 'seasonal';
+	if (kind === 'pastSeasonal') return 'seasonal-past';
+	const year = date?.slice(0, 4);
+	return year && /^\d{4}$/.test(year) ? `archived-${year}` : 'archived';
 }
 
 /** Sub-folder of an add-on: its name, or its id when the name has no usable characters. */

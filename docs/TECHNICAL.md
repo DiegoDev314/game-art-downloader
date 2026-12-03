@@ -49,6 +49,7 @@ flowchart LR
     Proxy -- HTTPS --> PS[PlayStation<br/>store.playstation.com, www.playstation.com]
     Proxy -- HTTPS --> NIN[Nintendo<br/>www.nintendo.com, store.nintendo.com,<br/>store-jp.nintendo.com, ec.nintendo.com]
     Proxy -- HTTPS --> CDN[Image CDNs<br/>image.api.playstation.com, gmedia.playstation.com,<br/>img-eshop.cdn.nintendo.net, assets.nintendo.com…]
+    Proxy -- HTTPS --> ST[Steam API<br/>api.steampowered.com, store.steampowered.com/api]
     Proxy -- HTTPS --> WB[web.archive.org]
 ```
 
@@ -76,7 +77,8 @@ does not have (a translated logo, a localised cover).
 | Nintendo.com              | Store pages of the Americas and game pages of Europe                                      |
 | My Nintendo Store         | `store.nintendo.com` (Europe) and `store-jp.nintendo.com` (Japan)                         |
 | Nintendo eShop on the web | `ec.nintendo.com/<COUNTRY>/<language>/titles/<nsuid>`                                     |
-| Wayback Machine           | A snapshot of any of the pages above: `web.archive.org/web/<timestamp>/<url>`             |
+| Steam                     | `store.steampowered.com/app/<appid>/…`, read through the Steam API                      |
+| Wayback Machine           | A snapshot of any of the pages above except Steam: `web.archive.org/web/<timestamp>/<url>` |
 
 ### Run-time environments
 
@@ -156,7 +158,7 @@ know React, the browser or any store.
 | `src/core/services`  | Use cases    | Search, analysis, export, single download, provider selection.           |
 | `src/core/naming`    | Use cases    | `CategoryFolderNamingStrategy`.                                          |
 | `src/core/utils`     | Domain       | Pure algorithms: URLs, image headers, fingerprints, reframing, archive URLs, concurrency. |
-| `src/providers`      | Adapters     | One folder per site family (`playstation`, `nintendo`) plus `shared`.    |
+| `src/providers`      | Adapters     | One folder per site family (`playstation`, `nintendo`, `steam`) plus `shared`. |
 | `src/infrastructure` | Adapters     | Port implementations: fetch, fflate, canvas, IndexedDB, clipboard.       |
 | `src/features`       | Presentation | React components and hooks, one folder per feature.                      |
 | `src/shared/ui`      | Presentation | Generic components (`Button`, `Select`, `Collapsible`…) and the icons.   |
@@ -186,7 +188,7 @@ oxlint rejects import cycles (`import/no-cycle`).
 | Port               | Adapter                        | Function                                                    |
 |--------------------|--------------------------------|-------------------------------------------------------------|
 | `HttpClient`       | `FetchHttpClient`              | Text, binary data and `exists` (`HEAD`) through the proxy.  |
-| `ImageProvider`    | The five providers ([7](#7-providers)) | Reads the pages of one site.                        |
+| `ImageProvider`    | The six providers ([7](#7-providers)) | Reads the pages (or the API) of one site.           |
 | `ImageInspector`   | `CanvasImageInspector`         | Resolution, file identity, fingerprint, detail thumbnail.   |
 | `InspectionCache`  | `IndexedDbInspectionCache`     | Keeps inspections for 30 days.                              |
 | `ArchiveWriter`    | `FflateArchiveWriter`          | Streams the ZIP file into blobs, one file at a time.        |
@@ -321,6 +323,7 @@ the result is an `ImageAsset`.
 | `sourceName`, `altText` | Name on the CDN and alternative text.                                 |
 | `addOn`           | `AddOnReference` (group key, name, kind, page) for add-on images.           |
 | `locales`         | Stores where the search in other regions found the image.                   |
+| `version`         | `ArtVersion` of art that is not the usual, current art: `seasonal` (shown now instead of the usual art), `pastSeasonal` or `archived` (with the date of its first capture). Shown as a badge. |
 | `fileStem`        | `ImageAsset` only, for example `cover-portrait-01`.                         |
 
 | Category     | ZIP folder     | Variants                                                         |
@@ -536,8 +539,8 @@ original URL and the timestamp, the registry picks the provider of the original,
 `ArchivedHttpClient` rewrites every page request to `web.archive.org/web/<timestamp>id_/<url>`
 (original HTML, no toolbar). Images keep their CDN URLs, because the CDNs give each version of a
 picture its own URL. The result carries a `snapshot` field, shown in the heading. Providers skip
-extra sources for archived pages (`ExtractionContext.isArchive`), and the search in other
-regions is not offered.
+extra sources for archived pages (`ExtractionContext.isArchive`), and neither the search in other
+regions nor the search for older art is offered. Steam refuses snapshots ([7.8](#78-steam)).
 
 ### 7.7 Search in other regions
 
@@ -575,6 +578,85 @@ application id, from the page or from the European search API.
 
 Three stores are read at a time. A store whose page names another application id does not sell
 the game and gives nothing. Korea, Taiwan and Singapore have no usable route.
+
+**Steam**: see [7.8](#78-steam).
+
+### 7.8 Steam
+
+`SteamStoreProvider` (`steam-store`, `src/providers/steam/`) reads
+`store.steampowered.com/app/<appid>/…` links (also behind `/agecheck/`) through public JSON APIs,
+never the store page. None needs an API key.
+
+| Request                                                     | Gives                                                                 |
+|-------------------------------------------------------------|-----------------------------------------------------------------------|
+| `api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=…` | For up to 50 apps at once, in one language: the name, `assets` (the art shown now), `assets_without_overrides` (the usual art, when seasonal art replaces it) and the screenshots, all-ages and mature. |
+| `store.steampowered.com/api/appdetails?appids=<appid>&filters=basic` | The full list of DLC (`dlc`).                                     |
+| `api.steampowered.com/IStoreBrowseService/GetDLCForAppsSolr/v1/` | The DLC list again, 20 at most: the fallback of `appdetails`.       |
+| `HEAD …/steam/apps/<appid>/logo_2x.png`, then `logo.png` | The library logo, which `GetItems` does not describe.              |
+
+The language is the `l` parameter of the link (`?l=japanese`), else `english`, whose art is the
+base art of every game. `storeItemsUrl` sends `country_code: US` so regional restrictions do
+not hide items; the art depends on the language only.
+
+**Art.** `asset_url_format` (`steam/apps/<appid>/${FILENAME}?t=<last change>`) under
+`https://shared.akamai.steamstatic.com/store_item_assets/` gives each file. Current files sit in a
+folder named after their hash, so each version has its own URL; the `id` is the URL without
+`?t=`. The `_2x` file (double size) is downloaded, the normal one is the preview.
+
+| Key                   | Category / variant   | Notes                                                    |
+|-----------------------|----------------------|----------------------------------------------------------|
+| `header`, `main_capsule`, `small_capsule` | `cover` / `wide`   | 920 × 430, 1232 × 706, 462 × 174 at `_2x`.         |
+| `hero_capsule`, `library_capsule` | `cover` / `portrait` | 748 × 896 and 600 × 900 at `_2x`.                  |
+| `library_hero`        | `artwork` / `background` | 3840 × 1240 at `_2x`, without logo.                  |
+| `raw_page_background` | `artwork` / `background` | `page_background` (built from it) only when it is missing. |
+| `logo.png`            | `logo`               | Transparent; `logo_<language>.png` when localised.       |
+| Screenshots           | `screenshot`         | `ss_<hash>.jpg` is the original (often 3840 × 2160); `.600x338.jpg` and `.1920x1080.jpg` are the previews. |
+
+Seasonal art (a sale, an event) replaces some files with `…_alt_assets_<n>…` ones: those images get
+`version: {kind: 'seasonal'}`, and the usual art of `assets_without_overrides` is added without
+version (same URL, same image, when nothing is replaced). Older items name a library capsule
+`portrait.png` that does not exist; it is skipped (`PLACEHOLDER_FILES`).
+
+**DLC.** Up to 48 DLC (`MAX_STEAM_DLC`, as on PlayStation), read with `GetItems` in batches of
+50 after the partial result. Each one is an add-on `dlc:<appid>` with its store page. If they
+fail, the result keeps the game art.
+
+**Other languages** (`SteamLanguageSearch`, `regionalImages.ts`). Art is localised per language,
+not per country, so the 30 Steam languages are the "stores" (`languages.ts`), each with a store
+locale that places it in a region (`schinese` → `zh-hans-cn`, `latam` → `es-419`). For each
+language, one `GetItems` request (with the DLC ids when asked) and up to two `HEAD` requests for
+`logo_<language>_2x.png` and `logo_<language>.png`; three languages at a time. Files that are the
+same in every language have the same URL, so only the localised ones (`…_schinese_2x.jpg`) are
+new. A 403 or 429 stops the search with `blocked`.
+
+**Older art** (`SteamOlderArtSearch`, `olderArt.ts`). A result can carry an `OlderArtSearch`
+(`ExtractionResult.olderArtSearch`, never for a snapshot); `ImageExtractionService.searchOlderArt`
+merges what it finds like the search in other regions. It is opt-in: nothing is requested until
+the user selects **Search older art**. The images carry a `version`, and copies of the current
+art are hidden by the duplicate detection ([8](#8-duplicate-detection)).
+
+1. *Past seasonal art.* The unhashed `header_alt_assets_<n>.jpg` and
+   `capsule_616x353_alt_assets_<n>.jpg` of past events often stay on the CDN. With seasonal art
+   active (number `n` read from its file name), numbers 1 to `n − 1` are checked with `HEAD`;
+   without, numbers from 1 until three missing in a row. Not every number exists (Cyberpunk 2077
+   has 1, 2, 5 and 6 for the header), and recent events live only at hashed paths.
+2. *The Internet Archive.* Before the hashed folders, the store replaced `header.jpg`,
+   `capsule_616x353.jpg`, `library_600x900_2x.jpg`, `library_hero.jpg`, `logo.png`… in place.
+   One CDX query per CDN that served them (`STEAM_LEGACY_ASSET_FOLDERS`: `steamcdn-a.akamaihd.net`,
+   `cdn.akamai.steamstatic.com`, `cdn.cloudflare.steamstatic.com`, `shared.akamai.steamstatic.com`),
+   two at a time, lists the captures of those files in the app folder (`archiveQueryUrl`:
+   `matchType=prefix`, a regular expression on `original`, `statuscode:200`, `collapse=digest`).
+   Each digest becomes one image, from its first capture, served raw by the archive
+   (`web.archive.org/web/<timestamp>id_/<original>`), with `version: {kind: 'archived', date}`.
+   Rows with a broken URL (the address repeated in the query) are skipped. A refusal (403, 429)
+   stops the queries with `blocked`.
+
+The progress counts 1 step for the seasonal art and 1 per CDX query. The archive is slow (10 to
+40 seconds per query in December 2026).
+
+Archived store pages are refused with `unsupportedPage`: the API has no past, and the old
+unhashed files were replaced in place, so the image URLs of an old page now give the current art.
+The search for older art is the way to the past.
 
 ---
 
@@ -634,6 +716,7 @@ selection.
 |------------------------|---------------------------------------------|---------------------------------------|
 | File stem              | `<category>[-<variant>]-<number>`           | `cover-portrait-01`                   |
 | From another store     | `<category>[-<variant>]-<locale>-<number>`  | `cover-square-ja-jp-01`               |
+| Seasonal or older art  | `<category>[-<variant>]-<version>-<number>` (`seasonal`, `seasonal-past`, `archived-<year>`) | `cover-wide-archived-2021-01` |
 | Path in the ZIP        | `<folder>/<stem>.<ext>`                     | `screenshots/screenshot-03.jpg`       |
 | Add-on in the ZIP      | `dlc/<add-on name>/<stem>.<ext>`            | `dlc/Episode Aigis/cover-wide-01.png` |
 | Single image           | `<title or add-on> - <stem>.<ext>`          | `God of War - logo-01.png`            |
@@ -680,7 +763,9 @@ run another site's content on the application origin.
 
 - `HostPolicy` accepts only `https:`, no credentials in the URL, port 443 or none, and an exact
   host of the allow-list. Wayback Machine URLs are accepted only when the archived URL is on an
-  allowed host.
+  allowed host, and CDX queries (`web.archive.org/cdx/search/cdx?url=…`) only for one path of an
+  allowed host (no wildcard, no `matchType=domain` or `host`; `cdxQueriedHost` in
+  `src/core/utils/archive.ts`).
 - Redirects are followed manually, at most 5, each one checked against the same policy.
 - Only `user-agent` (a fixed browser identity), `accept`, `accept-language` and a single
   `range` go upstream. No cookies or authorization.
@@ -789,6 +874,12 @@ change their file names.
 A notice above the panel names the kinds of art the result lacks (`missingImageTypes`, using
 the provider `expectedImageTypes` or the default list in `imageTypes.ts`) and opens the panel.
 It goes away once every store of the panel was searched (`hasStoresToSearch`).
+
+`OlderArtPanel` appears under it when the result has an `OlderArtSearch`, with one button. Its
+state is `older` in `searchReducer` (`olderStarted`, `olderSucceeded`, `olderFailed`); it runs
+alone (never with a search in other regions), and after a complete search the button goes away.
+Seasonal and older images carry a badge with the history icon (`Seasonal`, `Past event` or the
+month of the capture, `versionLabels.ts`), and their full label names it.
 
 ### 11.4 Preferences
 
@@ -953,8 +1044,9 @@ To try a build against a remote proxy locally, set the variables in `.env.local`
 
 ## 16. Limits
 
-- **No official API.** Every provider reads public pages. A change on a site can reduce or
-  break its results; the fixtures make this visible in the tests.
+- **No official API.** Every provider except Steam reads public pages. A change on a site can
+  reduce or break its results; the fixtures make this visible in the tests. Steam uses public
+  but undocumented API methods (`IStoreBrowseService`), which can change too.
 - **PlayStation rate limits.** The pacing makes blocks rare, but a search of many Stores with
   add-ons can still trigger one. The search then stops and keeps what it found.
 - **Add-ons.** One page per add-on: a game with 48 add-ons takes about 15 seconds and gives

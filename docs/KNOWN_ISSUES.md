@@ -108,6 +108,12 @@ Template:
 | KI-15 | The Queue-it room of My Nintendo Store hides the store tile            | External      | Provider    |
 | KI-16 | The same Nintendo add-on gets one section per region                   | Open          | Provider    |
 | KI-17 | Some Nintendo stores cannot be searched                                | Not supported | Provider    |
+| KI-18 | The older art of a Steam game is incomplete                            | External      | Provider    |
+| KI-19 | The Internet Archive is slow and limits its clients                    | External      | Provider    |
+| KI-20 | Archived Steam pages are refused                                       | Not supported | Provider    |
+| KI-21 | The Steam API names art that does not exist                            | Mitigated     | Provider    |
+| KI-22 | Only 48 DLC of a Steam game are read                                   | Not supported | Provider    |
+| KI-23 | Some Steam backgrounds are PNG files named `.jpg`                      | External      | Export      |
 
 ---
 
@@ -496,3 +502,156 @@ European search API gives the application id, there is no route to the other sto
 
 **References.** [7.7 Search in other regions](TECHNICAL.md#77-search-in-other-regions),
 `src/providers/nintendo/regionalImages.ts`.
+
+### KI-18: The older art of a Steam game is incomplete
+
+| Field  | Value                                              |
+|--------|----------------------------------------------------|
+| Status | External                                           |
+| Area   | Provider (Steam, older art)                        |
+| Found  | 2026-12-03, while adding the Steam provider.       |
+
+**Symptom.** **Search older art** finds some earlier versions of the art, not all of them. A
+version that SteamDB shows can be missing.
+
+**Example.** Cyberpunk 2077 (`store.steampowered.com/app/1091500/`), checked 2026-12-03: the
+active seasonal art is number 9. `header_alt_assets_<n>.jpg` exists on the CDN for 1, 2, 5 and 6
+only; 3, 4, 7 and 8 return 404. The Wayback Machine has 4 versions of `header.jpg` on
+`steamcdn-a.akamaihd.net` (2019 to 2023).
+
+**Checks.**
+
+- The current art lives in folders named after a hash (`<hash>/header_alt_assets_9.jpg`). Old
+  hashed files stay on the CDN, but their hash cannot be guessed and no public API lists them.
+- `IStoreBrowseService/GetItems` gives the current art and the usual art behind seasonal art
+  (`assets_without_overrides`), never older versions.
+- SteamDB keeps the history of the art, but its terms forbid scraping and it is behind a
+  Cloudflare challenge: the application does not use it.
+
+**Cause.** Valve replaced unhashed files in place for years, and the archive only has the
+versions that someone captured. The search covers the header, the main and hero capsules, the
+library capsule and hero and the logo of the base language; not screenshots, localised files or
+DLC.
+
+**Impact.** Older art is a best effort. What is found is real (each file comes from the CDN or
+from the archive), but the list is not complete.
+
+**Workaround.** Open the history of the game on SteamDB in a browser.
+
+**References.** [7.8 Steam](TECHNICAL.md#78-steam), `src/providers/steam/olderArt.ts`.
+
+### KI-19: The Internet Archive is slow and limits its clients
+
+| Field  | Value                                              |
+|--------|----------------------------------------------------|
+| Status | External                                           |
+| Area   | Provider (Steam, older art), Wayback Machine       |
+| Found  | 2026-12-03, while adding the Steam provider.       |
+
+**Symptom.** **Search older art** takes from 30 seconds to two minutes. Some archived previews
+fail to load (HTTP 503, or 504 from the proxy after 60 seconds) and show "Preview unavailable".
+
+**Checks.** On 2026-12-03, one CDX query of one file took 12 to 32 seconds, a query of a whole
+app folder 40 seconds. After about 25 queries in a row the CDX server answered with empty
+bodies.
+
+**Cause.** The Wayback Machine is slow under load and limits the requests of each address.
+
+**Impact.** Steam links only, and only when the user asks for older art. The search sends 4 CDX
+queries (one per former CDN), two at a time, and stops on a refusal with what it found.
+
+**Workaround.** Wait, or select **Stop and keep what was found**. Search again later after a
+refusal.
+
+**References.** [7.8 Steam](TECHNICAL.md#78-steam), `src/providers/steam/olderArt.ts`.
+
+### KI-20: Archived Steam pages are refused
+
+| Field  | Value                                              |
+|--------|----------------------------------------------------|
+| Status | Not supported                                      |
+| Area   | Provider (Steam)                                   |
+| Found  | 2026-12-03, while adding the Steam provider.       |
+
+**Symptom.** A Wayback Machine link of a Steam store page gives "This store.steampowered.com
+page isn’t a game page".
+
+**Cause.** The provider reads the Steam API, which has no snapshots. Reading the archived HTML
+would not help either: its image URLs are mostly unhashed files that Valve replaced in place, so
+they now give the current art.
+
+**Workaround.** Use the current link of the game and **Search older art**, which reads the
+archived files themselves.
+
+**Possible correction.** Read the archived page and take each image from the archive at the
+time of the snapshot (`web.archive.org/web/<timestamp>id_/<image>`). It needs the timestamp in
+the provider and reads the page HTML, which the Steam provider avoids by design.
+
+**References.** [7.6 Archived pages](TECHNICAL.md#76-archived-pages), [7.8 Steam](TECHNICAL.md#78-steam).
+
+### KI-21: The Steam API names art that does not exist
+
+| Field  | Value                                              |
+|--------|----------------------------------------------------|
+| Status | Mitigated                                          |
+| Area   | Provider (Steam)                                   |
+| Found  | 2026-12-03, while checking the provider in the browser. |
+
+**Symptom.** Before the mitigation, a DLC showed a portrait cover with "Preview unavailable".
+
+**Example.** `GetItems` for Cyberpunk 2077 Bonus Content (app 1495710), 2026-12-03:
+`library_capsule` is `portrait.png`, and
+`https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1495710/portrait.png`
+returns 404. The same item gives `header_2x` equal to `header`.
+
+**Cause.** Older items keep default names for art that was never uploaded.
+
+**Impact.** The provider skips `portrait.png` (`PLACEHOLDER_FILES` in `storeApi.ts`) and uses a
+`_2x` file only when it differs from the normal one. Another default name would show as an
+unavailable preview.
+
+**References.** `src/providers/steam/storeApi.ts`.
+
+### KI-22: Only 48 DLC of a Steam game are read
+
+| Field  | Value                                              |
+|--------|----------------------------------------------------|
+| Status | Not supported                                      |
+| Area   | Provider (Steam)                                   |
+| Found  | 2026-12-03, while adding the Steam provider.       |
+
+**Symptom.** Games with many DLC show 48 DLC sections at most.
+
+**Example.** Euro Truck Simulator 2 (app 227300) lists 108 DLC in
+`store.steampowered.com/api/appdetails?appids=227300` (2026-12-03). The keyless
+`IStoreBrowseService/GetDLCForAppsSolr`, the fallback, lists 20.
+
+**Cause.** A limit of the application (`MAX_STEAM_DLC`, the same as for PlayStation): each DLC
+adds about ten images to analyse.
+
+**Workaround.** Open the store page of the DLC itself: each DLC is an app with its own link.
+
+**References.** [7.8 Steam](TECHNICAL.md#78-steam), `src/providers/steam/SteamStoreProvider.ts`.
+
+### KI-23: Some Steam backgrounds are PNG files named `.jpg`
+
+| Field  | Value                                              |
+|--------|----------------------------------------------------|
+| Status | External                                           |
+| Area   | Provider (Steam), export                           |
+| Found  | 2026-12-03, while checking the CDN.                |
+
+**Symptom.** A background saved as `artwork-background-02.jpg` is a PNG file.
+
+**Example.** `…/steam/apps/1091500/644eb087007768417a847e52c38eeaf34b57fd12/page_bg_raw.jpg`
+(2026-12-03) is served as `image/jpeg` but holds PNG data (1438 × 810).
+
+**Cause.** The CDN sends the type of the file name, not of the content, and the export takes the
+extension from the `Content-Type`.
+
+**Impact.** Most image viewers open the file anyway.
+
+**Possible correction.** Read the signature of every downloaded file (`extensionFromSignature`),
+not only of `application/octet-stream` ones.
+
+**References.** [9 File names and the ZIP file](TECHNICAL.md#9-file-names-and-the-zip-file).

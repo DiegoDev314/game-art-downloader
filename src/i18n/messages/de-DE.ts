@@ -10,7 +10,7 @@ const deDE: Messages = {
 
 	'hero.title': 'Hol dir die offiziellen Bilder jedes Spiels',
 	'hero.lead':
-		'Füge den Link zu einem Spiel aus einem Store oder einer Website von PlayStation oder Nintendo ein. Du siehst alle Cover, Screenshots und Logos, die dort veröffentlicht sind, und wählst aus, welche du herunterladen möchtest.',
+		'Füge den Link zu einem Spiel aus einem Store oder einer Website von PlayStation, Nintendo oder Steam ein. Du siehst alle Cover, Screenshots und Logos, die dort veröffentlicht sind, und wählst aus, welche du herunterladen möchtest.',
 
 	'search.label': 'Link zur Spielseite',
 	'search.placeholder': 'https://store.playstation.com/…',
@@ -26,7 +26,7 @@ const deDE: Messages = {
 
 	'error.title': 'Die Bilder konnten nicht geladen werden',
 	'error.invalidUrl': 'Das ist keine gültige Webadresse. Kopiere den Link aus der Adressleiste deines Browsers und versuche es erneut.',
-	'error.unsupportedSite': '{host} wird nicht unterstützt. Verwende einen Link aus einem Store oder einer Website von PlayStation oder Nintendo.',
+	'error.unsupportedSite': '{host} wird nicht unterstützt. Verwende einen Link aus einem Store oder einer Website von PlayStation, Nintendo oder Steam.',
 	'error.unsupportedPage': 'Diese Seite von {host} ist keine Spielseite. Öffne das Spiel selbst und kopiere diesen Link.',
 	'error.network':
 		'Keine Verbindung zum Proxy. Prüfe, ob die App mit npm run dev oder npm run preview läuft, und prüfe deine Verbindung.',
@@ -163,9 +163,23 @@ const deDE: Messages = {
 	'languages.includeAddOns': 'DLC einbeziehen',
 	'languages.search': '{count, plural, =0 {Suchen} one {In # Store suchen} other {In # Stores suchen}}',
 	'languages.stop': 'Anhalten und Gefundenes behalten',
-	'languages.blocked': 'PlayStation hat nicht mehr geantwortet, daher wurde die Suche angehalten. Die bis dahin gefundenen Bilder werden angezeigt. Versuche es später erneut.',
+	'languages.blocked': '{site} hat nicht mehr geantwortet, daher wurde die Suche angehalten. Die bis dahin gefundenen Bilder werden angezeigt. Versuche es später erneut.',
 	'languages.failed': 'Die Suche in anderen Stores ist fehlgeschlagen. {reason}',
 	'languages.found': '{count, plural, =0 {In diesen Stores wurden keine neuen Bilder gefunden.} one {# neues Bild gefunden.} other {# neue Bilder gefunden.}}',
+	'version.seasonal': 'Saisonal',
+	'version.seasonal.description': 'Saisonales Artwork, das der Store gerade statt des üblichen zeigt',
+	'version.pastSeasonal': 'Früheres Event',
+	'version.pastSeasonal.description': 'Saisonales Artwork eines früheren Events',
+	'version.archived': 'Archiviert',
+	'version.archived.description': 'Frühere Version, erstmals am {date} vom Internet Archive archiviert',
+	'older.title': 'Ältere Bilder',
+	'older.lead': 'Frühere Versionen der Bilder: saisonale Artworks vergangener Events und Dateien, die der Store seitdem ersetzt hat, so wie das Internet Archive sie aufbewahrt hat. Gesucht wird erst, wenn du es möchtest, und das Archiv kann eine Minute für die Antwort brauchen.',
+	'older.search': 'Ältere Bilder suchen',
+	'older.loading': 'Ältere Bilder werden gesucht… {done} von {total}',
+	'older.found': '{count, plural, =0 {Keine älteren Bilder gefunden.} one {# älteres Bild gefunden.} other {# ältere Bilder gefunden.}}',
+	'older.blocked': 'Das Internet Archive hat nicht mehr geantwortet, daher wurde die Suche angehalten. Die bis dahin gefundenen Bilder werden angezeigt. Versuche es später erneut.',
+	'older.failed': 'Die Suche nach älteren Bildern ist fehlgeschlagen. {reason}',
+	'older.stop': 'Anhalten und Gefundenes behalten',
 	'results.storeBlocked': 'PlayStation hat beim Laden der DLC nicht mehr geantwortet, daher fehlen vielleicht einige DLC. Versuche es später erneut.',
 	'results.missingTypes': 'Auf dieser Seite nicht gefunden: {types}. Andere Regionen oder Sprachen haben sie vielleicht.',
 	'results.missingTypesSearch': 'In anderen Regionen suchen',

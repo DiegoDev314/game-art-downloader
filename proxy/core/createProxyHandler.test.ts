@@ -3,6 +3,7 @@ import {createProxyHandler, type ProxyHandlerOptions} from './createProxyHandler
 
 const ALLOWED = ['store.playstation.com', 'image.api.playstation.com'];
 const proxyUrl = (target: string) => `http://localhost/api/proxy?url=${encodeURIComponent(target)}`;
+const cdx = (url: string, extra = '') => `https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(url)}&output=json${extra}`;
 
 const ok = () => vi.fn<typeof fetch>(async () => new Response('ok'));
 const request = (origin: string, method = 'GET') =>
@@ -44,6 +45,23 @@ describe('createProxyHandler', () => {
 			'https://web.archive.org/web/2023id_/https://evil.example.com/',
 			'https://web.archive.org/',
 			'https://web.archive.org/save/https://store.playstation.com/',
+		]) {
+			expect((await setup(fetchImpl)(new Request(proxyUrl(refused)))).status).toBe(403);
+		}
+		expect(fetchImpl).toHaveBeenCalledTimes(1);
+	});
+
+	it('accepts lists of captures of one path of an allowed site only', async () => {
+		const fetchImpl = ok();
+		expect((await setup(fetchImpl)(new Request(proxyUrl(cdx('store.playstation.com/es-es/concept/228748', '&matchType=prefix'))))).status).toBe(200);
+		expect(fetchImpl).toHaveBeenCalledTimes(1);
+
+		for (const refused of [
+			cdx('evil.example.com/a.jpg'),
+			cdx('store.playstation.com'),
+			cdx('*.playstation.com/a'),
+			cdx('store.playstation.com/es-es/', '&matchType=domain'),
+			'https://web.archive.org/cdx/search/cdx?output=json',
 		]) {
 			expect((await setup(fetchImpl)(new Request(proxyUrl(refused)))).status).toBe(403);
 		}

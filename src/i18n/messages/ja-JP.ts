@@ -10,7 +10,7 @@ const jaJP: Messages = {
 
 	'hero.title': 'ゲームの公式画像をまとめてダウンロード',
 	'hero.lead':
-		'PlayStation または Nintendo のストアや公式サイトにあるゲームページのリンクを貼り付けてください。公開されているカバー、スクリーンショット、ロゴがすべて表示され、ダウンロードする画像を選べます。',
+		'PlayStation、Nintendo、Steam のストアや公式サイトにあるゲームページのリンクを貼り付けてください。公開されているカバー、スクリーンショット、ロゴがすべて表示され、ダウンロードする画像を選べます。',
 
 	'search.label': 'ゲームページのリンク',
 	'search.placeholder': 'https://store.playstation.com/…',
@@ -26,7 +26,7 @@ const jaJP: Messages = {
 
 	'error.title': '画像を読み込めませんでした',
 	'error.invalidUrl': '有効なURLではありません。ブラウザのアドレスバーからリンクをコピーして、もう一度お試しください。',
-	'error.unsupportedSite': '{host} には対応していません。PlayStation または Nintendo のストアや公式サイトのリンクを使用してください。',
+	'error.unsupportedSite': '{host} には対応していません。PlayStation、Nintendo、Steam のストアや公式サイトのリンクを使用してください。',
 	'error.unsupportedPage': 'この {host} のページはゲームのページではありません。ゲーム自体のページを開き、そのリンクをコピーしてください。',
 	'error.network':
 		'プロキシに接続できませんでした。npm run dev または npm run preview でアプリが起動しているか、接続状況を確認してください。',
@@ -162,9 +162,23 @@ const jaJP: Messages = {
 	'languages.includeAddOns': 'DLCも含める',
 	'languages.search': '{count, plural, =0 {検索} other {#件のストアで検索}}',
 	'languages.stop': '停止して見つかった分を残す',
-	'languages.blocked': 'PlayStationが応答しなくなったため、検索を停止しました。それまでに見つかった画像を表示しています。後でもう一度お試しください。',
+	'languages.blocked': '{site}が応答しなくなったため、検索を停止しました。それまでに見つかった画像を表示しています。後でもう一度お試しください。',
 	'languages.failed': '他のストアでの検索に失敗しました。{reason}',
 	'languages.found': '{count, plural, =0 {これらのストアに新しいアートはありませんでした。} other {新しい画像が#件見つかりました。}}',
+	'version.seasonal': '期間限定',
+	'version.seasonal.description': 'ストアが通常のアートの代わりに現在表示している期間限定のアート',
+	'version.pastSeasonal': '過去のイベント',
+	'version.pastSeasonal.description': '過去のイベントの期間限定アート',
+	'version.archived': 'アーカイブ',
+	'version.archived.description': '以前のバージョン（Internet Archive が {date} に初めて保存）',
+	'older.title': '以前のアート',
+	'older.lead': '以前のバージョンのアート：過去のイベントの期間限定アートと、ストアがその後差し替えたファイル（Internet Archive に保存されたもの）。依頼するまで何も検索しません。アーカイブの応答には1分ほどかかることがあります。',
+	'older.search': '以前のアートを検索',
+	'older.loading': '以前のアートを検索中… {done}/{total}',
+	'older.found': '{count, plural, =0 {以前のアートは見つかりませんでした。} other {以前の画像が#件見つかりました。}}',
+	'older.blocked': 'Internet Archive が応答しなくなったため、検索を停止しました。それまでに見つかった画像を表示しています。後でもう一度お試しください。',
+	'older.failed': '以前のアートの検索に失敗しました。{reason}',
+	'older.stop': '停止して見つかった分を残す',
 	'results.storeBlocked': 'DLCの読み込み中にPlayStationが応答しなくなったため、一部のDLCが欠けている可能性があります。後でもう一度お試しください。',
 	'results.missingTypes': 'このページには見つかりません：{types}。他の地域や言語のストアにあるかもしれません。',
 	'results.missingTypesSearch': '他の地域で探す',
