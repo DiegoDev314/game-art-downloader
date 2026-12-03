@@ -3,13 +3,14 @@ import type {ImageAsset} from '../../core/domain/ImageAsset.ts';
 import type {ImageDimensions} from '../../core/domain/ImageInspection.ts';
 import {useTranslation} from '../../i18n/useTranslation.ts';
 import {classNames} from '../../shared/ui/classNames.ts';
-import {IconCheck, IconDownload, IconEnlarge, IconGlobe, IconLink} from '../../shared/ui/icons.tsx';
+import {IconCheck, IconDownload, IconEnlarge, IconGlobe, IconHistory, IconLink} from '../../shared/ui/icons.tsx';
 import {Spinner} from '../../shared/ui/Spinner.tsx';
 import {clampAspectRatio, estimateAspectRatio} from './aspectRatio.ts';
 import {DuplicateIcon} from './DuplicateIcon.tsx';
 import styles from './ImageTile.module.css';
 import {badgeLocalesOf, localeBadgeText, useLocaleNames} from './localeLabels.ts';
 import type {ImageRelation} from './relations.ts';
+import {useVersionTexts} from './versionLabels.ts';
 
 /** Props of {@link ImageTile}. */
 export interface ImageTileProps {
@@ -60,6 +61,8 @@ export function ImageTile({
                           }: ImageTileProps) {
 	const {t} = useTranslation();
 	const localeNames = useLocaleNames();
+	const versionTexts = useVersionTexts();
+	const version = asset.version ? {badge: versionTexts.badge(asset.version), description: versionTexts.description(asset.version)} : null;
 	const badgeLocales = badgeLocalesOf(asset, pageStore);
 	// The images of the page show the store of the link with a link icon, like the store picker.
 	const isFromPageStore = !asset.locales?.length && badgeLocales.length > 0;
@@ -97,6 +100,13 @@ export function ImageTile({
             <DuplicateIcon reasons={[relation.reason]} width={14} height={14}/>
 						{t('image.duplicate')}
           </span>
+				)}
+				{version && (
+					// Seasonal or older art: which version. Above the duplicate badge when there is one.
+					<span className={classNames(styles.versionBadge, relation && styles.raised)} title={version.description} aria-hidden="true">
+						<IconHistory width={13} height={13}/>
+						{version.badge}
+					</span>
 				)}
 				{firstLocale && languages && (
 					// Several stores: "JA-JP +2" unfolds into one store per line on hover or focus.
@@ -166,6 +176,7 @@ export function ImageTile({
 				<span className={styles.label}>{label}</span>
 				{relation && <span className="visually-hidden">{relation.description}</span>}
 				{languages && <span className="visually-hidden">{languages}</span>}
+				{version && <span className="visually-hidden">{version.description}</span>}
 				{dimensions && (
 					<span className={styles.resolution}>
             {t('image.resolution', {width: String(dimensions.width), height: String(dimensions.height)})}

@@ -14,7 +14,7 @@ const enGB = {
 
 	'hero.title': 'Get the official art of any game',
 	'hero.lead':
-		'Paste the link to a game on a PlayStation or Nintendo store or website. You’ll see every cover, screenshot and logo it publishes, and choose which ones to download.',
+		'Paste the link to a game on a PlayStation, Nintendo or Steam store or website. You’ll see every cover, screenshot and logo it publishes, and choose which ones to download.',
 
 	'search.label': 'Game page link',
 	'search.placeholder': 'https://store.playstation.com/…',
@@ -30,7 +30,7 @@ const enGB = {
 
 	'error.title': 'Couldn’t load the images',
 	'error.invalidUrl': 'That isn’t a valid web address. Copy the link from your browser’s address bar and try again.',
-	'error.unsupportedSite': '{host} isn’t supported. Use a link from a PlayStation or Nintendo store or website.',
+	'error.unsupportedSite': '{host} isn’t supported. Use a link from a PlayStation, Nintendo or Steam store or website.',
 	'error.unsupportedPage': 'This {host} page isn’t a game page. Open the game itself and copy that link.',
 	'error.network':
 		'Couldn’t connect to the proxy. Make sure the app is running with npm run dev or npm run preview, and check your connection.',
@@ -167,9 +167,23 @@ const enGB = {
 	'languages.includeAddOns': 'Include DLC',
 	'languages.search': '{count, plural, =0 {Search} one {Search # store} other {Search # stores}}',
 	'languages.stop': 'Stop and keep what was found',
-	'languages.blocked': 'PlayStation stopped answering, so the search stopped. The images found until then are shown. Try again later.',
+	'languages.blocked': '{site} stopped answering, so the search stopped. The images found until then are shown. Try again later.',
 	'languages.failed': 'The search in other stores failed. {reason}',
 	'languages.found': '{count, plural, =0 {No new art found in those stores.} one {# new image found.} other {# new images found.}}',
+	'version.seasonal': 'Seasonal',
+	'version.seasonal.description': 'Seasonal art that the store shows now instead of its usual art',
+	'version.pastSeasonal': 'Past event',
+	'version.pastSeasonal.description': 'Seasonal art of a past event',
+	'version.archived': 'Archived',
+	'version.archived.description': 'Earlier version, first archived by the Internet Archive on {date}',
+	'older.title': 'Older art',
+	'older.lead': 'Earlier versions of the art: the seasonal art of past events, and files that the store has replaced since, as the Internet Archive kept them. Nothing is searched until you ask, and the archive can take a minute to answer.',
+	'older.search': 'Search older art',
+	'older.loading': 'Looking for older art… {done} of {total}',
+	'older.found': '{count, plural, =0 {No older art found.} one {# older image found.} other {# older images found.}}',
+	'older.blocked': 'The Internet Archive stopped answering, so the search stopped. The images found until then are shown. Try again later.',
+	'older.failed': 'The search for older art failed. {reason}',
+	'older.stop': 'Stop and keep what was found',
 	'results.storeBlocked': 'PlayStation stopped answering while the DLC were loading, so some DLC may be missing. Try again later.',
 	'results.missingTypes': 'Not found on this page: {types}. Other regions or languages may have them.',
 	'results.missingTypesSearch': 'Search other regions',

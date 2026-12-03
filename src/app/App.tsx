@@ -17,7 +17,7 @@ import styles from './App.module.css';
  * A shared link (`?url=…`) starts its search as soon as the page opens.
  */
 export function App() {
-	const {state, search, cancel, searchLanguages, stopLanguages, setLanguagesVisible} = useImageSearch();
+	const {state, search, cancel, searchLanguages, stopLanguages, setLanguagesVisible, searchOlderArt, stopOlderArt} = useImageSearch();
 	const {t, translate} = useTranslation();
 	const [sharedPageUrl] = useState(() => readSharedPageUrl());
 
@@ -50,6 +50,9 @@ export function App() {
 						onSearchLanguages={searchLanguages}
 						onStopLanguages={stopLanguages}
 						onSetLanguagesVisible={setLanguagesVisible}
+						older={state.older}
+						onSearchOlderArt={searchOlderArt}
+						onStopOlderArt={stopOlderArt}
 					/>
 				) : (
 					<EmptyState isLoading={state.status === 'loading'}/>

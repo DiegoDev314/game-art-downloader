@@ -59,9 +59,11 @@ export type StoreRegion = (typeof STORE_REGIONS)[number];
 
 const COUNTRY_REGIONS: Readonly<Record<string, StoreRegion>> = {
 	us: 'americas', ca: 'americas', mx: 'americas', br: 'americas', ar: 'americas', cl: 'americas', co: 'americas', pe: 'americas',
+	// Latin America (`es-419`), the Spanish of Steam for the Americas.
+	419: 'americas',
 	gb: 'europe', ie: 'europe', es: 'europe', pt: 'europe', fr: 'europe', be: 'europe', de: 'europe', at: 'europe', ch: 'europe',
 	it: 'europe', nl: 'europe', pl: 'europe', cz: 'europe', ru: 'europe', ua: 'europe', tr: 'europe', se: 'europe', no: 'europe',
-	dk: 'europe', fi: 'europe', gr: 'europe', hu: 'europe', ro: 'europe',
+	dk: 'europe', fi: 'europe', gr: 'europe', hu: 'europe', ro: 'europe', bg: 'europe',
 	ae: 'middleEast', sa: 'middleEast', il: 'middleEast', qa: 'middleEast', kw: 'middleEast',
 	jp: 'asiaPacific', kr: 'asiaPacific', hk: 'asiaPacific', tw: 'asiaPacific', cn: 'asiaPacific', sg: 'asiaPacific',
 	th: 'asiaPacific', my: 'asiaPacific', id: 'asiaPacific', ph: 'asiaPacific', vn: 'asiaPacific', in: 'asiaPacific',

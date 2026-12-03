@@ -2,6 +2,7 @@ import {useMemo} from 'react';
 import {type ImageAsset, imageGroupOf} from '../../core/domain/ImageAsset.ts';
 import {useTranslation} from '../../i18n/useTranslation.ts';
 import {localesBadgeText} from './localeLabels.ts';
+import {useVersionTexts} from './versionLabels.ts';
 
 /**
  * Builds a readable, unique-enough label for every asset, e.g. "Screenshot 3" or "Portrait cover".
@@ -44,6 +45,7 @@ export interface AssetLabels {
 /** Translated labels of the given assets. */
 export function useAssetLabels(assets: readonly ImageAsset[]): AssetLabels {
 	const {t} = useTranslation();
+	const {badge} = useVersionTexts();
 	return useMemo(() => {
 		const short = buildAssetLabels(
 			assets,
@@ -54,10 +56,12 @@ export function useAssetLabels(assets: readonly ImageAsset[]): AssetLabels {
 			assets.map((asset) => {
 				const own = short.get(asset.id) ?? asset.fileStem;
 				// Art of another language names it, e.g. "Square cover 2 · JA-JP".
-				const label = asset.locales?.length ? t('image.addOnLabel', {addOn: own, name: localesBadgeText(asset.locales)}) : own;
+				const localised = asset.locales?.length ? t('image.addOnLabel', {addOn: own, name: localesBadgeText(asset.locales)}) : own;
+				// Older or seasonal art says so, e.g. "Widescreen cover 2 · Seasonal".
+				const label = asset.version ? t('image.addOnLabel', {addOn: localised, name: badge(asset.version)}) : localised;
 				return [asset.id, asset.addOn ? t('image.addOnLabel', {addOn: asset.addOn.name, name: label}) : label];
 			}),
 		);
 		return {short, full};
-	}, [assets, t]);
+	}, [assets, badge, t]);
 }

@@ -24,6 +24,25 @@ describe('CategoryFolderNamingStrategy', () => {
 		]);
 	});
 
+	it('says in the name when an image is seasonal or older art', () => {
+		const assets = naming.assignStems([
+			makeImage({id: 'a', category: 'cover', variant: 'wide'}),
+			makeImage({id: 'b', category: 'cover', variant: 'wide', version: {kind: 'seasonal'}}),
+			makeImage({id: 'c', category: 'cover', variant: 'wide', version: {kind: 'pastSeasonal'}}),
+			makeImage({id: 'd', category: 'logo', version: {kind: 'archived', date: '2019-06-09T20:59:47.000Z'}}),
+			makeImage({id: 'e', category: 'logo', version: {kind: 'archived', date: '2019-12-01T00:00:00.000Z'}}),
+			makeImage({id: 'f', category: 'logo', version: {kind: 'archived'}}),
+		]);
+		expect(assets.map(({fileStem}) => fileStem)).toEqual([
+			'cover-wide-01',
+			'cover-wide-seasonal-01',
+			'cover-wide-seasonal-past-01',
+			'logo-archived-2019-01',
+			'logo-archived-2019-02',
+			'logo-archived-01',
+		]);
+	});
+
 	it('places images in one folder per category', () => {
 		const [asset] = naming.assignStems([makeImage({id: 'a', category: 'logo'})]);
 		expect(asset && naming.archivePath(asset, 'png')).toBe('logos/logo-01.png');

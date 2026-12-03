@@ -24,6 +24,8 @@ export interface ProviderResult {
 	readonly notices?: readonly ProviderNotice[];
 	/** Set when the art of the game can also be searched in the stores of other languages. */
 	readonly languageSearch?: LanguageSearch;
+	/** Set when older versions of the art of the game can be searched. */
+	readonly olderArtSearch?: OlderArtSearch;
 }
 
 /** UI-ready outcome of an extraction. */
@@ -47,6 +49,8 @@ export interface ExtractionResult {
 	 * Wayback Machine snapshot: the archive rarely has those pages.
 	 */
 	readonly languageSearch?: LanguageSearch;
+	/** Set when older versions of the art can be searched. Never set for a Wayback Machine snapshot. */
+	readonly olderArtSearch?: OlderArtSearch;
 	/**
 	 * `false` for the first, partial result: the images of the game itself, shown while the
 	 * related images (add-ons) are still being found. `true` for the final result.
@@ -68,8 +72,9 @@ export interface PageSnapshot {
  * Kinds of related images, searched one after the other:
  * - `addOns`: the add-ons (DLC) of the game, in the language of the page.
  * - `languages`: the art of the game in the stores of other languages.
+ * - `olderArt`: older versions of the art of the game.
  */
-export type RelatedStage = 'addOns' | 'languages';
+export type RelatedStage = 'addOns' | 'languages' | 'olderArt';
 
 /** How far the search for related images is. */
 export interface RelatedProgress {
@@ -88,7 +93,7 @@ export interface LanguageSearchRequest {
 	readonly includeAddOns: boolean;
 }
 
-/** Dependencies of one search in other languages (method injection). */
+/** Dependencies of one search in other languages, or of older art (method injection). */
 export interface LanguageSearchContext {
 	/** Client used to download pages; it already knows how to bypass CORS. */
 	readonly http: HttpClient;
@@ -96,7 +101,7 @@ export interface LanguageSearchContext {
 	readonly signal?: AbortSignal;
 	/** Ends the search early when aborted, keeping the images found until then (unlike `signal`). */
 	readonly stopSignal?: AbortSignal;
-	/** Progress of the search (stage `languages`). */
+	/** Progress of the search (stage `languages` or `olderArt`). */
 	readonly onProgress?: (progress: RelatedProgress) => void;
 }
 
@@ -136,4 +141,19 @@ export interface LanguageSearch {
 	 * @throws When the signal is aborted.
 	 */
 	search(request: LanguageSearchRequest, context: LanguageSearchContext): Promise<LanguageSearchOutcome>;
+}
+
+/**
+ * Capability of a result whose game has older art that can still be found: seasonal art of
+ * past events, or earlier versions of files that the store replaced (for example in the
+ * Internet Archive). The search is opt-in, because it adds requests. The images it finds carry
+ * a `version` (see `ArtVersion`), so the interface can label them.
+ */
+export interface OlderArtSearch {
+	/**
+	 * Looks for the older art. A source that cannot be read only makes the result smaller; a
+	 * refusal of a source stops the search (see {@link LanguageSearchOutcome.blocked}).
+	 * @throws When the signal is aborted.
+	 */
+	search(context: LanguageSearchContext): Promise<LanguageSearchOutcome>;
 }

@@ -99,6 +99,7 @@ export class ImageExtractionService {
 			...(snapshot ? {snapshot} : {}),
 			// Other languages are searched on the live stores only: the archive rarely has those pages.
 			...(result.languageSearch && !snapshot ? {languageSearch: result.languageSearch} : {}),
+			...(result.olderArtSearch && !snapshot ? {olderArtSearch: result.olderArtSearch} : {}),
 			assets: this.#naming.assignStems(sortImagesByGroup(uniqueById(result.images))),
 			notices: result.notices ?? [],
 			isComplete,
@@ -161,8 +162,47 @@ export class ImageExtractionService {
 		} catch (error) {
 			throw AppError.from(error);
 		}
-		const images = sortImagesByGroup(uniqueById([...result.assets, ...outcome.images]));
-		return {result: {...result, assets: this.#naming.assignStems(images)}, blocked: outcome.blocked};
+		return {result: this.#withImages(result, outcome.images), blocked: outcome.blocked};
+	}
+
+	/**
+	 * Searches older versions of the art of an extracted game (seasonal art of past events,
+	 * earlier versions kept by the Internet Archive…) and adds them to the result. The new images
+	 * carry their `version`; images already in the result are not repeated, and the file names of
+	 * the images already in the result do not change.
+	 * @param result - A result whose `olderArtSearch` is set.
+	 * @param options - Cancellation, early stop and progress.
+	 * @returns The result with the new images, and whether a source stopped the search.
+	 * @throws {AppError} `unsupportedPage` when the result has no older art to search, or
+	 *   `aborted` when the signal is aborted.
+	 */
+	async searchOlderArt(
+		result: ExtractionResult,
+		{signal, stopSignal, onRelatedProgress}: LanguageSearchOptions = {},
+	): Promise<LanguageSearchResult> {
+		const {olderArtSearch} = result;
+		if (!olderArtSearch) throw new AppError('unsupportedPage', `No search of older art for ${result.sourceUrl}`);
+		let outcome: LanguageSearchOutcome;
+		try {
+			outcome = await olderArtSearch.search({
+				http: this.#http,
+				signal,
+				stopSignal,
+				onProgress: (progress) => {
+					if (!signal?.aborted) onRelatedProgress?.(progress);
+				},
+			});
+			signal?.throwIfAborted();
+		} catch (error) {
+			throw AppError.from(error);
+		}
+		return {result: this.#withImages(result, outcome.images), blocked: outcome.blocked};
+	}
+
+	/** The result with more images: the new ones are sorted in, and the existing names stay. */
+	#withImages(result: ExtractionResult, images: readonly DiscoveredImage[]): ExtractionResult {
+		const merged = sortImagesByGroup(uniqueById([...result.assets, ...images]));
+		return {...result, assets: this.#naming.assignStems(merged)};
 	}
 }
 

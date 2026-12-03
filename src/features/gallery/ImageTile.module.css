@@ -192,6 +192,35 @@
 	cursor: help;
 }
 
+/* Seasonal or older art: which version (see `ArtVersion`). */
+.versionBadge {
+	position: absolute;
+	bottom: var(--space-2);
+	left: var(--space-2);
+	/* Above the selection area, so its tooltip shows on hover. */
+	z-index: 2;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-1);
+	max-width: calc(50% - var(--space-2));
+	padding: 0.125rem var(--space-2);
+	overflow: hidden;
+	border-radius: 999px;
+	background: rgb(16 19 26 / 0.78);
+	color: #f2f4f8;
+	font-size: var(--text-xs);
+	font-weight: 600;
+	line-height: 1.25rem;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	cursor: help;
+}
+
+/* Over the duplicate badge, which takes the corner. */
+.raised {
+	bottom: calc(var(--space-2) + 1.75rem);
+}
+
 .excluded .caption {
 	color: var(--color-ink-muted);
 }

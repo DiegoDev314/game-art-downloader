@@ -54,6 +54,56 @@ export function rawSnapshotUrl(timestamp: string, url: string): string {
 	return `https://${WAYBACK_HOST}/web/${timestamp}id_/${url}`;
 }
 
+/** Path of the CDX server of the Wayback Machine, which lists the captures of a URL. */
+const CDX_PATH = '/cdx/search/cdx';
+
+/** What to ask the CDX server (see {@link cdxQueryUrl}). */
+export interface CdxQuery {
+	/** URL whose captures are listed, with or without its protocol, e.g. `cdn.example.com/a/b.jpg`. */
+	readonly url: string;
+	/** `prefix` also lists every URL that starts with `url` (other query strings, other files of a folder). */
+	readonly matchType?: 'exact' | 'prefix';
+	/** Fields of each row, in order, e.g. `['timestamp', 'original', 'digest']`. */
+	readonly fields: readonly string[];
+	/** Filters such as `statuscode:200` or `original:.*\.jpg` (a regular expression on a field). */
+	readonly filters?: readonly string[];
+	/** Most rows to return. */
+	readonly limit?: number;
+}
+
+/**
+ * Address of a query to the CDX server of the Wayback Machine, which lists the captures of a URL
+ * as JSON rows (the first row names the fields). Rows of the same content are collapsed when they
+ * follow each other (`collapse=digest`).
+ */
+export function cdxQueryUrl({url, matchType = 'exact', fields, filters = [], limit}: CdxQuery): string {
+	const params = new URLSearchParams({url, output: 'json', fl: fields.join(',')});
+	if (matchType !== 'exact') params.set('matchType', matchType);
+	for (const filter of filters) params.append('filter', filter);
+	params.set('collapse', 'digest');
+	if (limit !== undefined) params.set('limit', String(limit));
+	return `https://${WAYBACK_HOST}${CDX_PATH}?${params.toString()}`;
+}
+
+/**
+ * Host whose captures a CDX query lists (see {@link cdxQueryUrl}).
+ * @param url - Any URL.
+ * @returns The host in lower case, or `null` when the URL is not a CDX query of one host.
+ */
+export function cdxQueriedHost(url: URL): string | null {
+	if (url.hostname.toLowerCase() !== WAYBACK_HOST || url.pathname !== CDX_PATH) return null;
+	const target = url.searchParams.get('url');
+	// One URL per query: no wildcards, no host-wide listings.
+	const matchType = url.searchParams.get('matchType');
+	if (!target || target.includes('*') || matchType === 'domain' || matchType === 'host') return null;
+	try {
+		const parsed = new URL(normalizeOriginal(target));
+		return parsed.pathname.length > 1 ? parsed.hostname.toLowerCase() : null;
+	} catch {
+		return null;
+	}
+}
+
 /**
  * Date of a capture timestamp, in UTC (the archive uses UTC).
  * @returns An ISO 8601 date, or `null` when the timestamp is not a valid date.

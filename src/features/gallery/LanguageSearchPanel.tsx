@@ -25,6 +25,8 @@ export interface LanguageSearchPanelProps {
 	readonly progress: RelatedProgress | null;
 	/** `false` while the result itself is still loading. */
 	readonly canSearch: boolean;
+	/** Name of the site whose stores are searched, e.g. "PlayStation Store". */
+	readonly siteName: string;
 	readonly onSearch: (request: LanguageSearchRequest) => void;
 	/** Ends the running search early, keeping what it found. */
 	readonly onStop: () => void;
@@ -58,6 +60,7 @@ export function LanguageSearchPanel({
 	state,
 	progress,
 	canSearch,
+	siteName,
 	onSearch,
 	onStop,
 	onSetVisible,
@@ -141,7 +144,7 @@ export function LanguageSearchPanel({
 					{isRunning && <Spinner size={16}/>}
 					<span>
 						{isRunning && t('results.languagesLoading', {done: progress?.done ?? 0, total: progress?.total ?? state.running?.length ?? 0})}
-						{!isRunning && state.blocked && t('languages.blocked')}
+						{!isRunning && state.blocked && t('languages.blocked', {site: siteName})}
 						{!isRunning && state.error && t('languages.failed', {reason: translate(describeError(state.error))})}
 						{!isRunning && !state.blocked && !state.error && state.added !== null && t('languages.found', {count: state.added})}
 					</span>

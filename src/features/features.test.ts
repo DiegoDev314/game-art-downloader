@@ -9,7 +9,7 @@ import {DEFAULT_PREFERENCES, parsePreferences, PREFERENCES_VERSION} from './pref
 import {buildShareUrl, readSharedPageUrl} from './search/shareLink.ts';
 import {sortImagesByGroup} from '../core/domain/ImageAsset.ts';
 import {EXPECTED_IMAGE_TYPES, hasStoresToSearch, missingImageTypes} from './gallery/imageTypes.ts';
-import {initialLanguagesState, initialSearchState, searchReducer, type SearchState} from './search/searchReducer.ts';
+import {initialLanguagesState, initialOlderArtState, initialSearchState, searchReducer, type SearchState} from './search/searchReducer.ts';
 import {
 	badgeLocalesOf,
 	groupStoresByRegion,
@@ -149,7 +149,7 @@ describe('progressive search', () => {
 	it('shows the partial result, tracks the add-on progress and keeps the images when stopped', () => {
 		const loading = searchReducer(initialSearchState, {type: 'started', host: 'a.com'});
 		const shown = searchReducer(loading, {type: 'partial', result: partial});
-		expect(shown).toEqual({status: 'success', result: partial, related: null, languages: initialLanguagesState});
+		expect(shown).toEqual({status: 'success', result: partial, related: null, languages: initialLanguagesState, older: initialOlderArtState});
 		const progressing = searchReducer(shown, {type: 'progress', progress: {stage: 'addOns', done: 2, total: 5}});
 		expect(progressing).toMatchObject({related: {done: 2, total: 5}});
 		expect(searchReducer(progressing, {type: 'cancelled'})).toEqual({
@@ -157,6 +157,7 @@ describe('progressive search', () => {
 			result: {...partial, isComplete: true},
 			related: null,
 			languages: initialLanguagesState,
+			older: initialOlderArtState,
 		});
 		const complete = {...partial, isComplete: true};
 		expect(searchReducer(progressing, {type: 'succeeded', result: complete})).toEqual({
@@ -164,6 +165,7 @@ describe('progressive search', () => {
 			result: complete,
 			related: null,
 			languages: initialLanguagesState,
+			older: initialOlderArtState,
 		});
 	});
 });
@@ -222,7 +224,7 @@ describe('search in other languages', () => {
 		notices: [],
 		isComplete: true,
 	};
-	const shown: SearchState = {status: 'success', result, related: null, languages: initialLanguagesState};
+	const shown: SearchState = {status: 'success', result, related: null, languages: initialLanguagesState, older: initialOlderArtState};
 	const withMore = {...result, assets: [...result.assets, makeAsset({id: 'jp', category: 'cover', locales: ['ja-jp']})]};
 
 	it('runs one search at a time, tracks its progress and adds what it found', () => {
@@ -239,6 +241,7 @@ describe('search in other languages', () => {
 			result: withMore,
 			related: null,
 			languages: {searched: ['ja-jp', 'ko-kr'], running: null, blocked: false, added: 1, hidden: [], error: null},
+			older: initialOlderArtState,
 		});
 		// Progress outside a search is ignored.
 		expect(searchReducer(done, {type: 'progress', progress: {stage: 'languages', done: 1, total: 1}})).toBe(done);
@@ -324,6 +327,43 @@ describe('store preferences and labels', () => {
 	});
 });
 
+describe('search for older art', () => {
+	const result = {
+		providerId: 'p',
+		providerName: 'P',
+		sourceUrl: 'https://a.com/',
+		title: 'Game',
+		assets: [makeAsset({id: 'own', category: 'cover'})],
+		notices: [],
+		isComplete: true,
+	};
+	const shown: SearchState = {status: 'success', result, related: null, languages: initialLanguagesState, older: initialOlderArtState};
+	const withOlder = {...result, assets: [...result.assets, makeAsset({id: 'old', category: 'cover', version: {kind: 'archived', date: '2021-01-20T00:00:00.000Z'}})]};
+
+	it('runs alone, tracks its progress, adds what it found and is not offered again', () => {
+		const running = searchReducer(shown, {type: 'olderStarted'});
+		expect(running).toMatchObject({older: {isRunning: true}});
+		// Neither search starts while the other one runs.
+		expect(searchReducer(running, {type: 'languagesStarted', locales: ['ja-jp']})).toBe(running);
+		expect(searchReducer(searchReducer(shown, {type: 'languagesStarted', locales: ['ja-jp']}), {type: 'olderStarted'})).toMatchObject({older: {isRunning: false}});
+		expect(searchReducer(running, {type: 'progress', progress: {stage: 'olderArt', done: 1, total: 5}})).toMatchObject({related: {done: 1}});
+
+		const done = searchReducer(running, {type: 'olderSucceeded', result: withOlder, blocked: false, stopped: false});
+		expect(done).toMatchObject({older: {isRunning: false, searched: true, added: 1, blocked: false}, related: null});
+	});
+
+	it('can run again after a refusal or a stop, and a cancellation keeps the result', () => {
+		const running = searchReducer(shown, {type: 'olderStarted'});
+		expect(searchReducer(running, {type: 'olderSucceeded', result: withOlder, blocked: true, stopped: false})).toMatchObject({
+			older: {searched: false, blocked: true, added: 1},
+		});
+		expect(searchReducer(running, {type: 'olderSucceeded', result: withOlder, blocked: false, stopped: true})).toMatchObject({older: {searched: false}});
+		expect(searchReducer(running, {type: 'cancelled'})).toMatchObject({result, older: {isRunning: false}});
+		const error = new AppError('network');
+		expect(searchReducer(running, {type: 'olderFailed', error})).toMatchObject({older: {isRunning: false, error}});
+	});
+});
+
 describe('hidden stores', () => {
 	const result = {
 		providerId: 'p',
@@ -334,7 +374,13 @@ describe('hidden stores', () => {
 		notices: [],
 		isComplete: true,
 	};
-	const shown: SearchState = {status: 'success', result, related: null, languages: {...initialLanguagesState, searched: ['ja-jp', 'ko-kr']}};
+	const shown: SearchState = {
+		status: 'success',
+		result,
+		related: null,
+		languages: {...initialLanguagesState, searched: ['ja-jp', 'ko-kr']},
+		older: initialOlderArtState,
+	};
 
 	it('hides and shows stores without searching them again', () => {
 		const hidden = searchReducer(shown, {type: 'languagesVisibility', locales: ['ja-jp', 'ko-kr'], visible: false});

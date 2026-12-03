@@ -10,7 +10,7 @@ const ptBR: Messages = {
 
 	'hero.title': 'Baixe a arte oficial de qualquer jogo',
 	'hero.lead':
-		'Cole o link de um jogo de uma loja ou site da PlayStation ou da Nintendo. Você verá todas as capas, capturas de tela e logotipos publicados e poderá escolher quais baixar.',
+		'Cole o link de um jogo de uma loja ou site da PlayStation, da Nintendo ou da Steam. Você verá todas as capas, capturas de tela e logotipos publicados e poderá escolher quais baixar.',
 
 	'search.label': 'Link da página do jogo',
 	'search.placeholder': 'https://store.playstation.com/…',
@@ -26,7 +26,7 @@ const ptBR: Messages = {
 
 	'error.title': 'Não foi possível carregar as imagens',
 	'error.invalidUrl': 'Esse endereço não é válido. Copie o link da barra de endereços do navegador e tente de novo.',
-	'error.unsupportedSite': '{host} não é compatível. Use um link de uma loja ou site da PlayStation ou da Nintendo.',
+	'error.unsupportedSite': '{host} não é compatível. Use um link de uma loja ou site da PlayStation, da Nintendo ou da Steam.',
 	'error.unsupportedPage': 'Esta página de {host} não é a página de um jogo. Abra a página do jogo e copie esse link.',
 	'error.network':
 		'Não foi possível conectar ao proxy. Verifique se o app está rodando com npm run dev ou npm run preview e confira sua conexão.',
@@ -164,9 +164,23 @@ const ptBR: Messages = {
 	'languages.includeAddOns': 'Incluir DLC',
 	'languages.search': '{count, plural, =0 {Buscar} one {Buscar em # loja} other {Buscar em # lojas}}',
 	'languages.stop': 'Parar e manter o que foi encontrado',
-	'languages.blocked': 'A PlayStation parou de responder e a busca foi interrompida. As imagens encontradas até agora são mostradas. Tente mais tarde.',
+	'languages.blocked': '{site} parou de responder e a busca foi interrompida. As imagens encontradas até agora são mostradas. Tente mais tarde.',
 	'languages.failed': 'A busca em outras lojas falhou. {reason}',
 	'languages.found': '{count, plural, =0 {Nenhuma arte nova nessas lojas.} one {# imagem nova encontrada.} other {# imagens novas encontradas.}}',
+	'version.seasonal': 'Sazonal',
+	'version.seasonal.description': 'Arte sazonal que a loja mostra agora no lugar da habitual',
+	'version.pastSeasonal': 'Evento passado',
+	'version.pastSeasonal.description': 'Arte sazonal de um evento passado',
+	'version.archived': 'Arquivado',
+	'version.archived.description': 'Versão anterior, arquivada pela primeira vez pelo Internet Archive em {date}',
+	'older.title': 'Arte antiga',
+	'older.lead': 'Versões anteriores da arte: a arte sazonal de eventos passados e os arquivos que a loja substituiu desde então, como o Internet Archive os guardou. Nada é buscado até você pedir, e o arquivo pode levar um minuto para responder.',
+	'older.search': 'Buscar arte antiga',
+	'older.loading': 'Buscando arte antiga… {done} de {total}',
+	'older.found': '{count, plural, =0 {Nenhuma arte antiga encontrada.} one {# imagem antiga encontrada.} other {# imagens antigas encontradas.}}',
+	'older.blocked': 'O Internet Archive parou de responder e a busca foi interrompida. As imagens encontradas até agora são mostradas. Tente mais tarde.',
+	'older.failed': 'A busca de arte antiga falhou. {reason}',
+	'older.stop': 'Parar e manter o que foi encontrado',
 	'results.storeBlocked': 'A PlayStation parou de responder enquanto os DLC carregavam, então podem faltar alguns. Tente mais tarde.',
 	'results.missingTypes': 'Não encontrado nesta página: {types}. Outras regiões ou idiomas podem ter.',
 	'results.missingTypesSearch': 'Buscar em outras regiões',

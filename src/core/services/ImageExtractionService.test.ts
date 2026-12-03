@@ -206,3 +206,31 @@ describe('ImageExtractionService search in other languages', () => {
 		).rejects.toMatchObject({code: 'aborted'});
 	});
 });
+
+describe('ImageExtractionService search for older art', () => {
+	const own = makeImage({id: 'https://cdn.example.com/header.jpg', category: 'cover', variant: 'wide'});
+	const seasonal = makeImage({id: 'https://cdn.example.com/header_alt.jpg', category: 'cover', variant: 'wide', version: {kind: 'seasonal'}});
+	const older = makeImage({id: 'archive:A', category: 'cover', variant: 'wide', version: {kind: 'archived', date: '2021-01-20T19:04:54.000Z'}});
+	const past = makeImage({id: 'https://cdn.example.com/header_alt_1.jpg', category: 'cover', variant: 'wide', version: {kind: 'pastSeasonal'}});
+
+	it('adds the older art with names that say so, keeps the other names, and is not offered for an archived page', async () => {
+		const olderArtSearch = {search: async () => ({images: [older, own, past], blocked: false})};
+		const service = createService(new FakeProvider({extract: async () => ({title: 'Game', images: [own, seasonal], olderArtSearch})}));
+		const result = await service.extract('https://games.example.com/game/1');
+		expect(result.olderArtSearch).toBe(olderArtSearch);
+		expect(result.assets.map(({fileStem}) => fileStem)).toEqual(['cover-wide-01', 'cover-wide-seasonal-01']);
+
+		const {result: merged, blocked} = await service.searchOlderArt(result);
+		expect(blocked).toBe(false);
+		expect(merged.assets.map(({fileStem}) => fileStem)).toEqual([
+			'cover-wide-01',
+			'cover-wide-seasonal-01',
+			'cover-wide-archived-2021-01',
+			'cover-wide-seasonal-past-01',
+		]);
+
+		const archived = await service.extract('https://web.archive.org/web/2023/https://games.example.com/game/1');
+		expect(archived.olderArtSearch).toBeUndefined();
+		await expect(service.searchOlderArt(archived)).rejects.toMatchObject({code: 'unsupportedPage'});
+	});
+});
