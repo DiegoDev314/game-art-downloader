@@ -92,9 +92,13 @@ export function cdxQueryUrl({url, matchType = 'exact', fields, filters = [], lim
  */
 export function cdxQueriedHost(url: URL): string | null {
 	if (url.hostname.toLowerCase() !== WAYBACK_HOST || url.pathname !== CDX_PATH) return null;
-	const target = url.searchParams.get('url');
-	// One URL per query: no wildcards, no host-wide listings.
-	const matchType = url.searchParams.get('matchType');
+	// One URL per query: no wildcards, no host-wide listings, and a single `url` and `matchType`,
+	// so the check never reads another parameter than the one the archive uses.
+	const targets = url.searchParams.getAll('url');
+	const matchTypes = url.searchParams.getAll('matchType');
+	if (targets.length !== 1 || matchTypes.length > 1) return null;
+	const [target] = targets;
+	const matchType = matchTypes[0] ?? null;
 	if (!target || target.includes('*') || matchType === 'domain' || matchType === 'host') return null;
 	try {
 		const parsed = new URL(normalizeOriginal(target));

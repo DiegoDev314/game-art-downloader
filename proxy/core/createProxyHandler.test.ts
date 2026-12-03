@@ -61,6 +61,8 @@ describe('createProxyHandler', () => {
 			cdx('store.playstation.com'),
 			cdx('*.playstation.com/a'),
 			cdx('store.playstation.com/es-es/', '&matchType=domain'),
+			cdx('store.playstation.com/es-es/', '&matchType=exact&matchType=domain'),
+			cdx('store.playstation.com/es-es/', `&url=${encodeURIComponent('evil.example.com/a.jpg')}`),
 			'https://web.archive.org/cdx/search/cdx?output=json',
 		]) {
 			expect((await setup(fetchImpl)(new Request(proxyUrl(refused)))).status).toBe(403);
