@@ -37,6 +37,7 @@ export abstract class HtmlPageProvider implements ImageProvider {
 		const html = await context.http.getText(this.pageUrl(url), {signal: context.signal});
 		const result = this.parse(html, url);
 		context.onPartialResult?.(result);
+		if (context.pageOnly) return result;
 		const related = await this.extractRelated(html, url, context, result);
 		return {
 			...result,

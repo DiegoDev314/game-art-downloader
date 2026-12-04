@@ -26,12 +26,15 @@ export interface OlderArtPanelProps {
  * Lets the user search older versions of the art (opt-in): seasonal art of past events and
  * files that the store has replaced since, as the Internet Archive kept them. Nothing is
  * requested until the user asks, because the archive is slow and limits its clients. The
- * images found are labelled with their version in the gallery.
+ * images appear in the gallery as they are found, labelled with their version. When the archive
+ * does not answer for part of the art, the panel says so and offers to search what is missing.
  */
 export function OlderArtPanel({state, progress, canSearch, onSearch, onStop}: OlderArtPanelProps) {
 	const {t, translate} = useTranslation();
 	const panelId = useId();
 	const showStatus = state.isRunning || state.blocked || state.error || state.added !== null;
+	const warning = state.blocked || state.incomplete;
+	const retryIn = state.isRunning ? progress?.retryInSeconds : undefined;
 
 	return (
 		<section className={styles.panel} aria-labelledby={`${panelId}-title`}>
@@ -43,19 +46,21 @@ export function OlderArtPanel({state, progress, canSearch, onSearch, onStop}: Ol
 				</div>
 				{!state.searched && !state.isRunning && (
 					<Button size="sm" variant="secondary" disabled={!canSearch} onClick={onSearch}>
-						{t('older.search')}
+						{state.added === null ? t('older.search') : t('older.resume')}
 					</Button>
 				)}
 			</div>
 
 			{showStatus && (
-				<p className={classNames(styles.status, state.blocked && styles.warning, state.error && styles.error)} role="status">
+				<p className={classNames(styles.status, !state.isRunning && warning && styles.warning, state.error && styles.error)} role="status">
 					{state.isRunning && <Spinner size={16}/>}
 					<span>
-						{state.isRunning && t('older.loading', {done: progress?.done ?? 0, total: progress?.total ?? 0})}
+						{state.isRunning && retryIn === undefined && t('older.loading', {done: progress?.done ?? 0, total: progress?.total ?? 0})}
+						{state.isRunning && retryIn !== undefined && t('older.retrying', {seconds: retryIn, done: progress?.done ?? 0, total: progress?.total ?? 0})}
 						{!state.isRunning && state.blocked && t('older.blocked')}
 						{!state.isRunning && state.error && t('older.failed', {reason: translate(describeError(state.error))})}
-						{!state.isRunning && !state.blocked && !state.error && state.added !== null && t('older.found', {count: state.added})}
+						{!state.isRunning && !state.blocked && !state.error && state.incomplete && t('older.incomplete', {count: state.added ?? 0})}
+						{!state.isRunning && !state.blocked && !state.error && !state.incomplete && state.added !== null && t('older.found', {count: state.added})}
 					</span>
 					{state.isRunning && (
 						<Button variant="ghost" size="sm" onClick={onStop}>

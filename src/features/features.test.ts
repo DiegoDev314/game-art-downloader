@@ -362,6 +362,25 @@ describe('search for older art', () => {
 		const error = new AppError('network');
 		expect(searchReducer(running, {type: 'olderFailed', error})).toMatchObject({older: {isRunning: false, error}});
 	});
+
+	it('shows the images as they are found, and counts every search when one was incomplete', () => {
+		const running = searchReducer(shown, {type: 'olderStarted'});
+		const partial = searchReducer(running, {type: 'olderPartial', result: withOlder});
+		expect(partial).toMatchObject({result: withOlder, older: {isRunning: true}});
+		// Not after the search ended.
+		expect(searchReducer(shown, {type: 'olderPartial', result: withOlder})).toBe(shown);
+
+		const incomplete = searchReducer(partial, {type: 'olderSucceeded', result: withOlder, blocked: false, incomplete: true, stopped: false});
+		expect(incomplete).toMatchObject({older: {searched: false, incomplete: true, added: 1}});
+
+		// The second search reads what was missing and finds one more image.
+		const again = searchReducer(incomplete, {type: 'olderStarted'});
+		expect(again).toMatchObject({older: {isRunning: true, incomplete: false, added: 1}});
+		const withMore = {...withOlder, assets: [...withOlder.assets, makeAsset({id: 'older', category: 'logo'})]};
+		expect(searchReducer(again, {type: 'olderSucceeded', result: withMore, blocked: false, stopped: false})).toMatchObject({
+			older: {searched: true, incomplete: false, added: 2},
+		});
+	});
 });
 
 describe('hidden stores', () => {

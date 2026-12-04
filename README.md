@@ -120,10 +120,16 @@ HELLDIVERS™ 2.zip
 
 - **Old versions of a page.** Paste a [Wayback Machine](https://web.archive.org) link of a
   supported page to get the art the game had at that time.
-- **Older art (Steam).** Select **Search older art** to find earlier versions of the art: the
-  seasonal art of past events and the files that Steam replaced since, as the Internet Archive
-  kept them. Each one shows a badge with its version (`Past event`, `Jun 2019`…). Steam is read
-  through its public API, and the seasonal art that the store shows now is marked too.
+- **Older art.** Select **Search older art** to find earlier versions of the art, as the
+  Internet Archive kept them. On Steam, it reads the lists of captures of the old Steam CDNs (each
+  different file once), and the seasonal art of past events; it reads the archived store pages,
+  busiest months first, only when a list does not answer. On PlayStation and Nintendo, which give
+  each version of a picture its own address, it reads the archived copies of the page, busiest
+  months first, and takes each old image from the store when it still has it. The archive is
+  slow, so it can take several minutes: the images appear as they are found, and if the archive
+  does not answer, **Search what is missing** reads only the rest later. Each one shows a badge
+  with its version (`Past event`, `Jun 2019`…). Steam is read through its public API, and the
+  seasonal art that the store shows now is marked too.
 - **Shareable results.** The address of the application repeats the search, for example
   `?url=https://store.playstation.com/…`.
 - **Preferences.** Order, copies, index, DLC selection and `sources.txt` are remembered in your

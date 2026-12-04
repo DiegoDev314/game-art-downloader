@@ -529,9 +529,10 @@ only; 3, 4, 7 and 8 return 404. The Wayback Machine has 4 versions of `header.jp
   Cloudflare challenge: the application does not use it.
 
 **Cause.** Valve replaced unhashed files in place for years, and the archive only has the
-versions that someone captured. The search covers the header, the main and hero capsules, the
-library capsule and hero and the logo of the base language; not screenshots, localised files or
-DLC.
+versions that someone captured. The search covers the store and library art, the backgrounds,
+the localised files, the screenshots and the description images of the game, from the archived
+store pages and the lists of captures; not the DLC, and not old hashed files that no archived
+page names.
 
 **Impact.** Older art is a best effort. What is found is real (each file comes from the CDN or
 from the archive), but the list is not complete.
@@ -544,26 +545,40 @@ from the archive), but the list is not complete.
 
 | Field  | Value                                              |
 |--------|----------------------------------------------------|
-| Status | External                                           |
+| Status | Mitigated                                          |
 | Area   | Provider (Steam, older art), Wayback Machine       |
 | Found  | 2026-12-03, while adding the Steam provider.       |
 
-**Symptom.** **Search older art** takes from 30 seconds to two minutes. Some archived previews
-fail to load (HTTP 503, or 504 from the proxy after 60 seconds) and show "Preview unavailable".
+**Symptom.** **Search older art** takes several minutes. Before the mitigation, a CDX query that
+failed (503 or 504) was dropped without a word: for Apex Legends, the result had no art older
+than 2024 although the archive has captures since 2020. Some archived previews fail to load
+(HTTP 503, or 504 from the proxy after 60 seconds) and show "Preview unavailable".
 
 **Checks.** On 2026-12-03, one CDX query of one file took 12 to 32 seconds, a query of a whole
 app folder 40 seconds. After about 25 queries in a row the CDX server answered with empty
-bodies.
+bodies. Later the same day, the CDX server answered 503 "Temporarily Offline" to every query for
+about half an hour (and 504 after 60 seconds for `steamcdn-a.akamaihd.net`), while the
+sparkline (`/__wb/sparkline`, 0.6 s) and raw snapshots (`/web/<time>id_/`, 1 to 2 s) answered.
 
 **Cause.** The Wayback Machine is slow under load and limits the requests of each address.
 
-**Impact.** Steam links only, and only when the user asks for older art. The search sends 4 CDX
-queries (one per former CDN), two at a time, and stops on a refusal with what it found.
+**Mitigation.** The search no longer depends on the CDX server alone: when a list of captures
+does not answer, it reads the archived store pages, month by month, through the snapshots. Every request to the archive is tried again
+for about 7 minutes (5 s to 3 min pauses), and the panel shows the wait. A source that still
+fails is reported ("did not answer for part of the art") and **Search what is missing** reads
+only those sources. Images appear as they are found. The whole application keeps one pace for
+the archive (2 requests at a time, 3 s between starts, a minute of pause after a refusal), and
+the analysis downloads each archived image once, so the address is not blocked. An address that
+was already blocked stays so for about an hour.
 
-**Workaround.** Wait, or select **Stop and keep what was found**. Search again later after a
-refusal.
+**Impact.** Only when the user asks for older art (Steam, PlayStation and Nintendo). With an archive that
+stays down, the search can take long and end incomplete.
 
-**References.** [7.8 Steam](TECHNICAL.md#78-steam), `src/providers/steam/olderArt.ts`.
+**Workaround.** Wait, or select **Stop and keep what was found** and search again later: only
+what is missing is read.
+
+**References.** [7.8 Steam](TECHNICAL.md#78-steam), `src/providers/steam/olderArt.ts`,
+`src/core/services/ArchivedPagesOlderArtSearch.ts`.
 
 ### KI-20: Archived Steam pages are refused
 

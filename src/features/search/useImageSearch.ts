@@ -151,9 +151,12 @@ export function useImageSearch(): ImageSearch {
 				onRelatedProgress: (progress) => {
 					if (isCurrent()) dispatch({type: 'progress', progress});
 				},
+				onPartialResult: (result) => {
+					if (isCurrent()) dispatch({type: 'olderPartial', result});
+				},
 			})
-			.then(({result, blocked}) => {
-				if (isCurrent()) dispatch({type: 'olderSucceeded', result, blocked, stopped: stop.signal.aborted});
+			.then(({result, blocked, incomplete}) => {
+				if (isCurrent()) dispatch({type: 'olderSucceeded', result, blocked, incomplete, stopped: stop.signal.aborted});
 			})
 			.catch((error: unknown) => {
 				const appError = AppError.from(error);

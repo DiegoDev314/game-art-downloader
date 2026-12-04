@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {AppError, isBlockedError} from '../../core/domain/AppError.ts';
 import type {RelatedProgress} from '../../core/domain/ExtractionResult.ts';
-import type {HttpClient, HttpRequestOptions} from '../../core/ports/HttpClient.ts';
+import type {HttpClient, HttpProbe, HttpRequestOptions} from '../../core/ports/HttpClient.ts';
 import {FakeHttpClient} from '../../testing/fakes.ts';
 import {storeConceptUrl, storeProductUrl, toReference} from './addOnImages.ts';
 import {RegionalLanguageSearch} from './regionalImages.ts';
@@ -112,6 +112,10 @@ class HookedHttpClient implements HttpClient {
 
 	exists(url: string, options?: HttpRequestOptions): Promise<boolean> {
 		return this.#inner.exists(url, options);
+	}
+
+	probe(url: string, options?: HttpRequestOptions): Promise<HttpProbe> {
+		return this.#inner.probe(url, options);
 	}
 }
 

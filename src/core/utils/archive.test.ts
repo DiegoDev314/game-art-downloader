@@ -4,7 +4,7 @@ import {CategoryFolderNamingStrategy} from '../naming/CategoryFolderNamingStrate
 import {ArchivedHttpClient} from '../services/ArchivedHttpClient.ts';
 import {ImageExtractionService} from '../services/ImageExtractionService.ts';
 import {ProviderRegistry} from '../services/ProviderRegistry.ts';
-import {cdxQueriedHost, cdxQueryUrl, parseArchivedUrl, rawSnapshotUrl, snapshotDate} from './archive.ts';
+import {archiveQueriedHost, cdxQueryUrl, monthsByCaptures, parseArchivedUrl, parseSparkline, rawSnapshotUrl, snapshotDate, sparklineUrl} from './archive.ts';
 
 const STORE_PAGE = 'https://store.playstation.com/es-es/concept/228748';
 
@@ -46,11 +46,29 @@ describe('snapshot helpers', () => {
 		expect(query).toBe(
 			'https://web.archive.org/cdx/search/cdx?url=cdn.example.com%2Fa%2F&output=json&fl=timestamp%2Coriginal&matchType=prefix&filter=statuscode%3A200&collapse=digest&limit=10',
 		);
-		expect(cdxQueriedHost(new URL(query))).toBe('cdn.example.com');
-		expect(cdxQueriedHost(new URL('https://web.archive.org/cdx/search/cdx?url=https://CDN.example.com/a.jpg'))).toBe('cdn.example.com');
-		expect(cdxQueriedHost(new URL('https://web.archive.org/cdx/search/cdx?url=cdn.example.com'))).toBeNull();
-		expect(cdxQueriedHost(new URL('https://web.archive.org/cdx/search/cdx?url=cdn.example.com/a&matchType=domain'))).toBeNull();
-		expect(cdxQueriedHost(new URL(`https://web.archive.org/web/2023id_/${STORE_PAGE}`))).toBeNull();
+		expect(archiveQueriedHost(new URL(query))).toBe('cdn.example.com');
+		expect(archiveQueriedHost(new URL('https://web.archive.org/cdx/search/cdx?url=https://CDN.example.com/a.jpg'))).toBe('cdn.example.com');
+		expect(archiveQueriedHost(new URL('https://web.archive.org/cdx/search/cdx?url=cdn.example.com'))).toBeNull();
+		expect(archiveQueriedHost(new URL('https://web.archive.org/cdx/search/cdx?url=cdn.example.com/a&matchType=domain'))).toBeNull();
+		expect(archiveQueriedHost(new URL(`https://web.archive.org/web/2023id_/${STORE_PAGE}`))).toBeNull();
+	});
+
+	it('builds and reads the counts of captures per month, and tells which host they count', () => {
+		const query = sparklineUrl('store.example.com/app/1/');
+		expect(query).toBe('https://web.archive.org/__wb/sparkline?output=json&url=store.example.com%2Fapp%2F1%2F&collection=web');
+		expect(archiveQueriedHost(new URL(query))).toBe('store.example.com');
+		expect(archiveQueriedHost(new URL('https://web.archive.org/__wb/sparkline?url=store.example.com/*'))).toBeNull();
+		expect(archiveQueriedHost(new URL('https://web.archive.org/__wb/sparkline?url=store.example.com/a&url=evil.example.com/b'))).toBeNull();
+
+		const json = JSON.stringify({years: {2021: [0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], 2020: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0], bad: [1]}});
+		expect(parseSparkline(json)).toEqual([{month: '202011', count: 14}, {month: '202102', count: 3}, {month: '202112', count: 1}]);
+		expect(parseSparkline('<html>')).toEqual([]);
+		expect(parseSparkline('{}')).toEqual([]);
+	});
+
+	it('reads the busiest months first, older ones first among equals', () => {
+		const months = [{month: '202001', count: 2}, {month: '202011', count: 14}, {month: '202102', count: 2}];
+		expect(monthsByCaptures(months).map(({month}) => month)).toEqual(['202011', '202001', '202102']);
 	});
 
 	it('reads pages from the archive and binary files from their own URLs', async () => {

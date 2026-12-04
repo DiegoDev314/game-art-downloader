@@ -1,0 +1,180 @@
+import {isAbortError} from '../domain/AppError.ts';
+import type {LanguageSearchContext, LanguageSearchOutcome, OlderArtSearch} from '../domain/ExtractionResult.ts';
+import type {ArtVersion, DiscoveredImage} from '../domain/ImageAsset.ts';
+import type {HttpClient, HttpProbe, HttpRequestOptions} from '../ports/HttpClient.ts';
+import type {ImageExtractor} from '../ports/ImageProvider.ts';
+import {type MonthlyCaptures, monthsByCaptures, parseSparkline, rawSnapshotUrl, snapshotDate, sparklineUrl} from '../utils/archive.ts';
+import {ArchivedHttpClient} from './ArchivedHttpClient.ts';
+import {type ArchiveRetryOptions, ArchiveSources, isJson, readArchiveText} from './archiveRequests.ts';
+
+/**
+ * Search of older art in the copies of the page of a game that the Internet Archive kept, for
+ * the stores whose images have their own address for each version (PlayStation, Nintendo): an
+ * old page names the old art, and the store usually still has it.
+ *
+ * 1. The counts of captures of the page per month (the "sparkline" of the Wayback Machine) tell
+ *    where the archive has the most.
+ * 2. The page of each month is read by the provider of the page itself, as it reads a snapshot
+ *    that the user gives (`isArchive`), without other pages (`pageOnly`): from the month with
+ *    the most captures down to the one with the fewest.
+ * 3. Each image that the result does not have yet is checked on the store, and else taken from
+ *    the archive, at the time of the page. It is dated by the oldest page that shows it: when an
+ *    older page is read later, the image is given again with that date.
+ *
+ * As in the search of Steam, every request to the archive is tried again for minutes, a page
+ * that still fails is left for a later search, and images are given as soon as they are found.
+ */
+
+/** The page whose archived copies are read. */
+export interface ArchivedPagesTarget {
+	/** Provider of the page: it reads the archived copies too. */
+	readonly extractor: ImageExtractor;
+	/** URL of the page, as the provider received it. */
+	readonly url: URL;
+	/** Address that the provider downloads for that page: the archive keys its captures by it. */
+	readonly pageUrl: string;
+	/** Ids of the images that the result already has: they are not checked again. */
+	readonly knownIds: Iterable<string>;
+}
+
+/** Implementation of the search; see the description of this module. */
+export class ArchivedPagesOlderArtSearch implements OlderArtSearch {
+	readonly #target: ArchivedPagesTarget;
+	readonly #retry: ArchiveRetryOptions;
+	readonly #sources = new ArchiveSources();
+	/** Ids of the images of the result. */
+	readonly #known: Set<string>;
+	/** Images found, by id, with the date of the oldest page that shows them. */
+	readonly #found = new Map<string, DiscoveredImage>();
+	/** Months of captures of the page, once known. */
+	#months: readonly MonthlyCaptures[] | null = null;
+
+	constructor(target: ArchivedPagesTarget, retry: ArchiveRetryOptions = {}) {
+		this.#target = target;
+		this.#retry = retry;
+		this.#known = new Set(target.knownIds);
+	}
+
+	async search(context: LanguageSearchContext): Promise<LanguageSearchOutcome> {
+		const {http, signal, stopSignal, onImages} = context;
+		const {extractor, url, pageUrl} = this.#target;
+		const images: DiscoveredImage[] = [];
+		const run = this.#sources.start(context, 1 + (this.#months?.length ?? 0));
+		const read = (address: string) => readArchiveText(http, address, {
+			...this.#retry,
+			signal,
+			stopSignal,
+			isComplete: address.includes('/web/') ? (text) => text.length > 0 : isJson,
+			onRetry: (seconds) => run.report(seconds),
+		});
+
+		await run.runAll([{
+			key: 'sparkline',
+			run: async () => {
+				this.#months = parseSparkline(await read(sparklineUrl(pageUrl)));
+			},
+		}]);
+		const months = monthsByCaptures(this.#months ?? []);
+		run.setTotal(1 + months.length);
+		await run.runAll(months.map(({month}) => ({
+			key: `page:${month}`,
+			run: async () => {
+				const timestamp = `${month}15`;
+				const archive = new PatientPages(http, read);
+				let found: readonly DiscoveredImage[] = [];
+				try {
+					const page = await extractor.extract(url, {http: new ArchivedHttpClient(archive, timestamp), signal, isArchive: true, pageOnly: true});
+					found = await this.#resolve(context, page.images, timestamp);
+				} catch (error) {
+					if (signal?.aborted || isAbortError(error)) throw error;
+					// A page that the archive did not give is read again later; a page that the
+					// provider cannot read (another layout) is not.
+					if (archive.failure === undefined) return;
+				}
+				if (found.length > 0) {
+					images.push(...found);
+					onImages?.(found);
+				}
+				if (archive.failure !== undefined) throw archive.failure;
+			},
+		})));
+		signal?.throwIfAborted();
+		return {images, blocked: false, incomplete: run.failed};
+	}
+
+	/**
+	 * The images of an archived page that are new, or that are older than they seemed. An image
+	 * that the store still has is taken from there; another one from the archive, at the time of
+	 * the page. An image found nowhere is not marked as found: another page or a later search may
+	 * find it.
+	 */
+	async #resolve({http, signal, stopSignal}: LanguageSearchContext, images: readonly DiscoveredImage[], timestamp: string): Promise<DiscoveredImage[]> {
+		const date = snapshotDate(timestamp);
+		const version: ArtVersion = {kind: 'archived', ...(date ? {date} : {})};
+		const found: DiscoveredImage[] = [];
+		for (const image of images) {
+			signal?.throwIfAborted();
+			if (stopSignal?.aborted) break;
+			if (this.#known.has(image.id)) continue;
+			const earlier = this.#found.get(image.id);
+			if (earlier) {
+				// Already found on a later page: it is given again, dated by this one.
+				if (date && (!earlier.version?.date || date < earlier.version.date)) {
+					const redated = {...earlier, version};
+					this.#found.set(image.id, redated);
+					found.push(redated);
+				}
+				continue;
+			}
+			let resolved: DiscoveredImage | null = null;
+			if (await http.exists(image.downloadUrl, {signal})) resolved = {...image, version};
+			else {
+				const archived = rawSnapshotUrl(timestamp, image.downloadUrl);
+				if (await http.exists(archived, {signal})) {
+					resolved = {...image, previewUrl: archived, largePreviewUrl: archived, downloadUrl: archived, version};
+				}
+			}
+			if (!resolved || this.#found.has(image.id)) continue;
+			this.#found.set(image.id, resolved);
+			found.push(resolved);
+		}
+		return found;
+	}
+}
+
+/**
+ * Client of the archived pages: they are read patiently (see `readArchiveText`), and the last
+ * failure is kept, because a provider may go on without a page that it could not read.
+ */
+class PatientPages implements HttpClient {
+	readonly #http: HttpClient;
+	readonly #read: (url: string) => Promise<string>;
+	/** Failure of a page that the archive did not give, if any. */
+	failure: unknown;
+
+	constructor(http: HttpClient, read: (url: string) => Promise<string>) {
+		this.#http = http;
+		this.#read = read;
+	}
+
+	async getText(url: string): Promise<string> {
+		try {
+			return await this.#read(url);
+		} catch (error) {
+			if (!isAbortError(error)) this.failure = error;
+			throw error;
+		}
+	}
+
+	getBlob(url: string, options?: HttpRequestOptions): Promise<Blob> {
+		return this.#http.getBlob(url, options);
+	}
+
+	exists(url: string, options?: HttpRequestOptions): Promise<boolean> {
+		return this.#http.exists(url, options);
+	}
+
+	probe(url: string, options?: HttpRequestOptions): Promise<HttpProbe> {
+		return this.#http.probe(url, options);
+	}
+}

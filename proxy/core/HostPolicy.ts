@@ -1,4 +1,4 @@
-import {cdxQueriedHost, parseArchivedUrl, WAYBACK_HOST} from '../../src/core/utils/archive.ts';
+import {archiveQueriedHost, parseArchivedUrl, WAYBACK_HOST} from '../../src/core/utils/archive.ts';
 
 /**
  * Decides which remote URLs the proxy may fetch.
@@ -7,8 +7,9 @@ import {cdxQueriedHost, parseArchivedUrl, WAYBACK_HOST} from '../../src/core/uti
  * to reach other sites or the local network (SSRF protection). Wayback Machine snapshots
  * (`web.archive.org/web/<time>/<url>`) are accepted too, but only when the archived page itself
  * is on an allowed host: the proxy never becomes a gateway to the whole archive. The same holds
- * for the lists of captures of the CDX server (`web.archive.org/cdx/search/cdx?url=<url>`), which
- * are accepted for one path of an allowed host only.
+ * for the lists of captures of the CDX server (`web.archive.org/cdx/search/cdx?url=<url>`) and the
+ * counts of captures per month (`web.archive.org/__wb/sparkline?url=<url>`), which are accepted
+ * for one path of an allowed host only.
  */
 export class HostPolicy {
 	readonly #hosts: ReadonlySet<string>;
@@ -37,7 +38,7 @@ export class HostPolicy {
 		const host = url.hostname.toLowerCase();
 		if (this.#hosts.has(host)) return url;
 		if (host === WAYBACK_HOST) {
-			const queried = cdxQueriedHost(url);
+			const queried = archiveQueriedHost(url);
 			if (queried !== null) return this.#hosts.has(queried) ? url : null;
 			const archived = parseArchivedUrl(url);
 			return archived && this.#hosts.has(archived.originalUrl.hostname.toLowerCase()) ? url : null;
