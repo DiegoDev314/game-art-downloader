@@ -15,7 +15,18 @@ import {CanvasImageInspector} from '../infrastructure/browser/CanvasImageInspect
 import {IndexedDbInspectionCache} from '../infrastructure/browser/IndexedDbInspectionCache.ts';
 import {NavigatorClipboard} from '../infrastructure/browser/NavigatorClipboard.ts';
 import {createProxyUrlResolver, FetchHttpClient} from '../infrastructure/http/FetchHttpClient.ts';
+import {createHostThrottledFetch} from '../infrastructure/http/hostThrottle.ts';
+import {WAYBACK_HOST} from '../core/utils/archive.ts';
 import {imageProviders} from '../providers';
+
+/** Requests to the Internet Archive in flight at most. */
+const ARCHIVE_CONCURRENCY = 2;
+/** Shortest time between the starts of two requests to the Internet Archive (20 a minute at most). */
+const ARCHIVE_MIN_INTERVAL_MS = 3000;
+/** Answers of a refusal: 429, and 502 from the proxy when the archive closes the connection. */
+const ARCHIVE_REFUSALS = [429, 502];
+/** Pause of every request to the archive after a refusal. */
+const ARCHIVE_COOLDOWN_MS = 60_000;
 
 /** Everything the UI needs, behind abstractions it can be tested with. */
 export interface AppServices {
@@ -37,7 +48,16 @@ export interface AppServices {
  */
 export function createAppServices(config: AppConfig = appConfig): AppServices {
 	const resolveUrl = createProxyUrlResolver(config.proxyUrl);
-	const http = new FetchHttpClient({resolveUrl});
+	// One budget for every request to the Internet Archive (search, checks, analysis): it stops
+	// accepting the connections of an address that sends too many requests.
+	const fetchImpl = createHostThrottledFetch(globalThis.fetch.bind(globalThis), {
+		hosts: [WAYBACK_HOST],
+		concurrency: ARCHIVE_CONCURRENCY,
+		minIntervalMs: ARCHIVE_MIN_INTERVAL_MS,
+		cooldownStatuses: ARCHIVE_REFUSALS,
+		cooldownMs: ARCHIVE_COOLDOWN_MS,
+	});
+	const http = new FetchHttpClient({resolveUrl, fetchImpl});
 	const registry = new ProviderRegistry(imageProviders);
 	const naming = new CategoryFolderNamingStrategy();
 	const downloader = new AssetDownloader({http});
@@ -47,7 +67,7 @@ export function createAppServices(config: AppConfig = appConfig): AppServices {
 		providers: registry.list(),
 		extraction: new ImageExtractionService({registry, http, naming}),
 		analysis: new ImageAnalysisService({
-			inspector: new CachingImageInspector(new CanvasImageInspector({resolveUrl}), new IndexedDbInspectionCache()),
+			inspector: new CachingImageInspector(new CanvasImageInspector({resolveUrl, fetchImpl}), new IndexedDbInspectionCache()),
 			naming,
 		}),
 		zipExport: new ZipExportService({downloader, naming, saver, createArchive: () => new FflateArchiveWriter()}),

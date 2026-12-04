@@ -30,6 +30,8 @@ export interface CanvasImageInspectorOptions {
  * - The fingerprint and the detail thumbnail are computed from the small preview, drawn on a
  *   canvas. The preview is downloaded once for both. It goes through the proxy too, because a
  *   canvas cannot read the pixels of a cross-origin image.
+ * - When the preview is the original itself (an archived file, for instance), the file is
+ *   downloaded once for all the checks.
  */
 export class CanvasImageInspector implements ImageInspector {
 	readonly #resolveUrl: RequestUrlResolver;
@@ -41,6 +43,11 @@ export class CanvasImageInspector implements ImageInspector {
 	}
 
 	async inspect(asset: ImageAsset, signal?: AbortSignal): Promise<ImageInspection> {
+		if (asset.previewUrl === asset.downloadUrl) {
+			const inspection = await orUndefined(this.#readWhole(asset.downloadUrl, signal));
+			signal?.throwIfAborted();
+			return inspection ?? {};
+		}
 		const [original, samples] = await Promise.all([
 			orUndefined(this.#readOriginal(asset.downloadUrl, signal)),
 			orUndefined(this.#samplePreview(asset.previewUrl, signal)),
@@ -91,6 +98,27 @@ export class CanvasImageInspector implements ImageInspector {
 		};
 	}
 
+	/** Downloads a file that is both the original and the preview, and runs every check on it. */
+	async #readWhole(url: string, signal?: AbortSignal): Promise<ImageInspection | undefined> {
+		const response = await this.#fetch(this.#resolveUrl(url), {signal, credentials: 'omit'});
+		if (!response.ok) {
+			await response.body?.cancel();
+			return undefined;
+		}
+		const blob = await response.blob();
+		const start = new Uint8Array(await blob.slice(0, MAX_HEADER_BYTES).arrayBuffer());
+		const dimensions = readImageDimensions(start);
+		const [contentHash, samples] = await Promise.all([
+			fileIdentity(start, blob.size),
+			orUndefined(drawSamples(blob)),
+		]);
+		return {
+			...(typeof dimensions === 'object' ? {dimensions} : {}),
+			...(contentHash ? {contentHash} : {}),
+			...samples,
+		};
+	}
+
 	/** Downloads the preview once and draws it twice: for the fingerprint and for the detail thumbnail. */
 	async #samplePreview(url: string, signal?: AbortSignal): Promise<Pick<ImageInspection, 'fingerprint' | 'detail'> | undefined> {
 		const response = await this.#fetch(this.#resolveUrl(url), {signal, credentials: 'omit'});
@@ -98,13 +126,17 @@ export class CanvasImageInspector implements ImageInspector {
 			await response.body?.cancel();
 			return undefined;
 		}
-		const blob = await response.blob();
-		const [fingerprint, detail] = await Promise.all([
-			drawSample(blob, FINGERPRINT_SAMPLE_WIDTH, FINGERPRINT_ROWS, differenceHash),
-			drawSample(blob, DETAIL_SIZE, DETAIL_SIZE, encodeDetail),
-		]);
-		return {...(fingerprint ? {fingerprint} : {}), ...(detail ? {detail} : {})};
+		return drawSamples(await response.blob());
 	}
+}
+
+/** Fingerprint and detail thumbnail of a picture. */
+async function drawSamples(blob: Blob): Promise<Pick<ImageInspection, 'fingerprint' | 'detail'>> {
+	const [fingerprint, detail] = await Promise.all([
+		drawSample(blob, FINGERPRINT_SAMPLE_WIDTH, FINGERPRINT_ROWS, differenceHash),
+		drawSample(blob, DETAIL_SIZE, DETAIL_SIZE, encodeDetail),
+	]);
+	return {...(fingerprint ? {fingerprint} : {}), ...(detail ? {detail} : {})};
 }
 
 /**
