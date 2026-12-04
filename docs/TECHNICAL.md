@@ -632,31 +632,109 @@ new. A 403 or 429 stops the search with `blocked`.
 **Older art** (`SteamOlderArtSearch`, `olderArt.ts`). A result can carry an `OlderArtSearch`
 (`ExtractionResult.olderArtSearch`, never for a snapshot); `ImageExtractionService.searchOlderArt`
 merges what it finds like the search in other regions. It is opt-in: nothing is requested until
-the user selects **Search older art**. The images carry a `version`, and copies of the current
-art are hidden by the duplicate detection ([8](#8-duplicate-detection)).
+the user selects **Search older art**. The goal is every version that still exists, even if the
+search takes many minutes, so images are given as soon as they are found (`onImages` →
+`onPartialResult` → `olderPartial`). The images carry a `version`, and copies of the current art
+are hidden by the duplicate detection ([8](#8-duplicate-detection)).
 
 1. *Past seasonal art.* The unhashed `header_alt_assets_<n>.jpg` and
    `capsule_616x353_alt_assets_<n>.jpg` of past events often stay on the CDN. With seasonal art
    active (number `n` read from its file name), numbers 1 to `n − 1` are checked with `HEAD`;
    without, numbers from 1 until three missing in a row. Not every number exists (Cyberpunk 2077
    has 1, 2, 5 and 6 for the header), and recent events live only at hashed paths.
-2. *The Internet Archive.* Before the hashed folders, the store replaced `header.jpg`,
-   `capsule_616x353.jpg`, `library_600x900_2x.jpg`, `library_hero.jpg`, `logo.png`… in place.
-   One CDX query per CDN that served them (`STEAM_LEGACY_ASSET_FOLDERS`: `steamcdn-a.akamaihd.net`,
-   `cdn.akamai.steamstatic.com`, `cdn.cloudflare.steamstatic.com`, `shared.akamai.steamstatic.com`),
-   two at a time, lists the captures of those files in the app folder (`archiveQueryUrl`:
-   `matchType=prefix`, a regular expression on `original`, `statuscode:200`, `collapse=digest`).
-   Each digest becomes one image, from its first capture, served raw by the archive
-   (`web.archive.org/web/<timestamp>id_/<original>`), with `version: {kind: 'archived', date}`.
-   Rows with a broken URL (the address repeated in the query) are skipped. A refusal (403, 429)
-   stops the queries with `blocked`.
+2. *Lists of captures.* One CDX query per former CDN (`STEAM_LEGACY_ASSET_FOLDERS`:
+   `steamcdn-a.akamaihd.net`, `cdn.akamai.steamstatic.com`, `cdn.cloudflare.steamstatic.com`,
+   `shared.akamai.steamstatic.com`) lists the captures of the art files of the app folder
+   (`archiveQueryUrl`: `matchType=prefix`, a regular expression on `original`, `statuscode:200`,
+   `collapse=digest`), with the digest of each one. A file replaced in place becomes one image per
+   digest, dated by its first capture; the same content on several CDNs or under several `?t=`
+   is kept once. This is the main source: 4 requests give every file the archive has, including
+   the library art (cover, hero, logo) that store pages do not show.
+3. *Archived store pages, only for the CDNs whose list did not answer.* The sparkline of the
+   Wayback Machine (`web.archive.org/__wb/sparkline?url=store.steampowered.com/app/<appid>/`,
+   `sparklineUrl`) gives the number of captures of the store page per month in about a second,
+   also when the CDX server is down. The months are read from the one with the most captures down
+   to the one with the fewest (`monthsByCaptures`): a launch, a season or a sale draws captures,
+   and it is also when the art changes. For each month, the page captured nearest to the 15th
+   (`web/<YYYYMM>15id_/…`) is read and the art files of the app that it names on those CDNs are
+   kept (`findArtUrls`, `readArtFile`). The `?t=<time>` of a file is not its version: Steam
+   gives every image of a game the same value and changes it whenever any of them changes (the 31
+   captures of the header of NieR:Automata have 17 addresses and 2 contents). The versions of a
+   file replaced in place are therefore told apart by their size (`HttpClient.probe`, the
+   `Content-Length` of the `HEAD` request that checks the file).
 
-The progress counts 1 step for the seasonal art and 1 per CDX query. The archive is slow (10 to
-40 seconds per query in December 2026).
+Files kept: the named files of `NAMED_FILES` (`header`, `capsule_616x353`, `capsule_467x181`,
+`hero_capsule`, `library_600x900`, `library_capsule`, `library_hero`, `logo`, `page_bg_*`), with
+their seasonal, language (`_french`, which sets the locale of the image) and `_2x` suffixes;
+screenshots (`ss_<hash>`); description images; files in hash folders. Small capsules, broadcast
+panels, GIF animations and unknown suffixes (`library_hero_blur`) are left out.
+
+**Where each file is downloaded from.** Files with a unique name (screenshots, description images,
+files in hash folders) usually stay on the Steam CDN: a `HEAD` request checks it and the image
+comes from `shared.akamai.steamstatic.com`. Files replaced in place only exist in the archive,
+served raw (`web.archive.org/web/<timestamp>id_/<original>`); for a file named by a page, a `HEAD`
+request first checks that the archive has it near that time, and gives its size. A version whose file is not found is
+not marked as seen, so another page or a later search can still find it.
+
+**A patient archive client** (`readArchiveText`, `src/core/services/archiveRequests.ts`). The
+Wayback Machine is often overloaded: 503 "Temporarily Offline", 504 from the proxy after 60
+seconds, or a cut body. Such answers (and 429, network errors, JSON that does not parse) are tried
+again after 5, 15, 30, 60, 120 and 180 seconds, about 7 minutes in all; the panel says how long it
+waits (`RelatedProgress.retryInSeconds`). A 404 means the archive has nothing there: the source
+is read. The sources are read one at a time (`ArchiveSources`, `ArchiveSearchRun`).
+
+**One pace for the whole application** (`createHostThrottledFetch`,
+`src/infrastructure/http/hostThrottle.ts`). The archive stops accepting the connections of an
+address that sends too many requests (the proxy then answers 502 `upstream_unreachable`), and the
+search is not its only client: the existence checks and the analysis of the archived images go
+there too. The composition root wraps the `fetch` shared by `FetchHttpClient` and
+`CanvasImageInspector`, so every request to `web.archive.org` (direct, or the `url` parameter of a
+proxy request) waits for its turn: 2 in flight at most and 3 s between two starts (20 a minute at
+most; the archive publishes no figure, and clients report blocks from about 24 a minute). After a
+429, or a 502 from the proxy (the archive closed the connection), no request starts for a minute:
+an address that goes on after a 429 is blocked for about an hour. Other hosts are not paced. A
+request whose signal is aborted while it waits is rejected at once.
+
+The analysis downloads an image whose preview is the original itself (every archived file) only
+once, for its size, its identity and its samples, instead of a `Range` request and a download.
+
+**Sources left for later.** A source that still fails is not marked as read, and the outcome is
+`incomplete`. The panel says so and offers **Search what is missing**, which reads only those
+sources (`ArchiveSources` remembers what was read, and the search which versions it gave). A stop keeps
+what was found, and the next search continues with the rest.
+
+The progress counts 1 step for the seasonal art and 1 per CDX query, then, only when a list did
+not answer, 1 for the sparkline and 1 per month. When the four lists answer, NieR:Automata takes
+about 55 requests (the lists and the analysis of 51 images), about 3 minutes at the pace of the
+archive; reading its 107 months of pages as well took about 280.
 
 Archived store pages are refused with `unsupportedPage`: the API has no past, and the old
 unhashed files were replaced in place, so the image URLs of an old page now give the current art.
 The search for older art is the way to the past.
+
+**Older art of the other stores** (`ArchivedPagesOlderArtSearch`,
+`src/core/services/ArchivedPagesOlderArtSearch.ts`). PlayStation and Nintendo give each version of a
+picture its own address (`image.api.playstation.com/vulcan/ap/rnd/<YYYYMM>/<DDhh>/<hash>…`), so an
+old page names the old art, and the store usually still has it. There is no list of captures per
+game (the addresses are not grouped by game), so the search reads the pages. A result whose
+provider has no search of its own gets this one from `ImageExtractionService.extract` (not for a
+snapshot); the archive keys the captures by the first page that the provider read
+(`FirstPageRecorder`).
+
+1. The sparkline of that page gives its captures per month.
+2. The page of each month, busiest first, is read by the provider itself, as it reads a snapshot
+   that the user gives (`ArchivedHttpClient`, `isArchive`), and without other pages
+   (`ExtractionContext.pageOnly`: `HtmlPageProvider` then skips the add-ons). The Nintendo
+   providers already read nothing else in archive mode.
+3. Each image that the result does not have yet is checked on the store (`HEAD`, a request to
+   the store CDN) and else taken raw from the archive at the time of the page. It is dated by the
+   oldest page that shows it: the months are read by number of captures, so when an older page
+   shows an image already found, the image is given again with that date, and the merge
+   (`uniqueById`) keeps the older date of two archived versions of one image.
+
+The retries, the pace, the sources left for later and the progress (1 step for the sparkline, 1
+per month) are those of the search of Steam. A page that the archive does not give is left for
+later; a page that the provider cannot read (another layout) counts as read.
 
 ---
 
@@ -763,8 +841,9 @@ run another site's content on the application origin.
 
 - `HostPolicy` accepts only `https:`, no credentials in the URL, port 443 or none, and an exact
   host of the allow-list. Wayback Machine URLs are accepted only when the archived URL is on an
-  allowed host, and CDX queries (`web.archive.org/cdx/search/cdx?url=…`) only for one path of an
-  allowed host (no wildcard, no `matchType=domain` or `host`; `cdxQueriedHost` in
+  allowed host, and CDX queries (`web.archive.org/cdx/search/cdx?url=…`) and sparklines
+  (`web.archive.org/__wb/sparkline?url=…`) only for one path of an
+  allowed host (no wildcard, no `matchType=domain` or `host`; `archiveQueriedHost` in
   `src/core/utils/archive.ts`).
 - Redirects are followed manually, at most 5, each one checked against the same policy.
 - Only `user-agent` (a fixed browser identity), `accept`, `accept-language` and a single
