@@ -1,4 +1,4 @@
-import type {HttpClient, HttpRequestOptions} from '../ports/HttpClient.ts';
+import type {HttpClient, HttpProbe, HttpRequestOptions} from '../ports/HttpClient.ts';
 import {rawSnapshotUrl} from '../utils/archive.ts';
 
 /**
@@ -33,5 +33,9 @@ export class ArchivedHttpClient implements HttpClient {
 	/** Checks the live file, like {@link getBlob}: the files of the archived pages stay on their CDNs. */
 	exists(url: string, options?: HttpRequestOptions): Promise<boolean> {
 		return this.#inner.exists(url, options);
+	}
+
+	probe(url: string, options?: HttpRequestOptions): Promise<HttpProbe> {
+		return this.#inner.probe(url, options);
 	}
 }

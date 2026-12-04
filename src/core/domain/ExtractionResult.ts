@@ -83,6 +83,8 @@ export interface RelatedProgress {
 	readonly done: number;
 	/** Pages to read; it can grow while the search finds more pages. */
 	readonly total: number;
+	/** Set while a busy source is waited for: seconds before it is asked again. */
+	readonly retryInSeconds?: number;
 }
 
 /** What the user asked for when searching the art in other languages. */
@@ -103,6 +105,11 @@ export interface LanguageSearchContext {
 	readonly stopSignal?: AbortSignal;
 	/** Progress of the search (stage `languages` or `olderArt`). */
 	readonly onProgress?: (progress: RelatedProgress) => void;
+	/**
+	 * Receives images as soon as they are found, for a search that can take minutes. Every image
+	 * given here is also in the final outcome.
+	 */
+	readonly onImages?: (images: readonly DiscoveredImage[]) => void;
 }
 
 /** What a search in other languages found. */
@@ -114,6 +121,11 @@ export interface LanguageSearchOutcome {
 	 * stopped early: `images` holds what was found until then.
 	 */
 	readonly blocked: boolean;
+	/**
+	 * `true` when some sources could not be read, even after trying again for minutes. A new
+	 * search reads only what is missing.
+	 */
+	readonly incomplete?: boolean;
 }
 
 /**

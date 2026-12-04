@@ -34,14 +34,26 @@ export interface OlderArtState {
 	readonly searched: boolean;
 	/** `true` when a source refused the requests during the last search, which then stopped. */
 	readonly blocked: boolean;
-	/** Images that the last search added to the result, or `null` before the first search. */
+	/** Images that the searches added to the result, or `null` before the first search ends. */
 	readonly added: number | null;
+	/** `true` when the last search could not read some sources: searching again reads only those. */
+	readonly incomplete: boolean;
+	/** Number of images of the result when the running search started. */
+	readonly assetsBefore: number;
 	/** Unexpected failure of the last search, if any. */
 	readonly error: AppError | null;
 }
 
 /** Older art state of a new result: nothing searched yet. */
-export const initialOlderArtState: OlderArtState = {isRunning: false, searched: false, blocked: false, added: null, error: null};
+export const initialOlderArtState: OlderArtState = {
+	isRunning: false,
+	searched: false,
+	blocked: false,
+	added: null,
+	incomplete: false,
+	assetsBefore: 0,
+	error: null,
+};
 
 /**
  * State of the search (a small state machine: idle → loading → success | error).
@@ -84,10 +96,13 @@ export type SearchAction =
 	| { readonly type: 'languagesFailed'; readonly error: AppError }
 	| { readonly type: 'languagesVisibility'; readonly locales: readonly string[]; readonly visible: boolean }
 	| { readonly type: 'olderStarted' }
+	| { readonly type: 'olderPartial'; readonly result: ExtractionResult }
 	| {
 	readonly type: 'olderSucceeded';
 	readonly result: ExtractionResult;
 	readonly blocked: boolean;
+	/** `true` when some sources could not be read. */
+	readonly incomplete?: boolean;
 	/** `true` when the user stopped the search early, keeping what it found. */
 	readonly stopped: boolean;
 }
@@ -162,7 +177,14 @@ export function searchReducer(state: SearchState, action: SearchAction): SearchS
 		}
 		case 'olderStarted':
 			if (state.status !== 'success' || !state.result.isComplete || state.languages.running || state.older.isRunning) return state;
-			return {...state, related: null, older: {...state.older, isRunning: true, blocked: false, added: null, error: null}};
+			return {
+				...state,
+				related: null,
+				older: {...state.older, isRunning: true, blocked: false, incomplete: false, assetsBefore: state.result.assets.length, error: null},
+			};
+		case 'olderPartial':
+			// The images found so far, while the search goes on.
+			return state.status === 'success' && state.older.isRunning ? {...state, result: action.result} : state;
 		case 'olderSucceeded':
 			if (state.status !== 'success' || !state.older.isRunning) return state;
 			return {
@@ -171,10 +193,13 @@ export function searchReducer(state: SearchState, action: SearchAction): SearchS
 				related: null,
 				older: {
 					isRunning: false,
-					// After a refusal or a stop, the search can run again.
-					searched: state.older.searched || (!action.blocked && !action.stopped),
+					// After a refusal, a stop or sources left unread, the search can run again.
+					searched: state.older.searched || (!action.blocked && !action.stopped && !action.incomplete),
 					blocked: action.blocked,
-					added: action.result.assets.length - state.result.assets.length,
+					// A new search after an incomplete one adds to the images found before.
+					added: (state.older.added ?? 0) + action.result.assets.length - state.older.assetsBefore,
+					incomplete: Boolean(action.incomplete),
+					assetsBefore: state.older.assetsBefore,
 					error: null,
 				},
 			};

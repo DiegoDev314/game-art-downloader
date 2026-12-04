@@ -8,7 +8,7 @@ import type {DiscoveredImage, ImageAsset} from '../core/domain/ImageAsset.ts';
 import type {ImageInspection} from '../core/domain/ImageInspection.ts';
 import type {ArchiveWriter} from '../core/ports/ArchiveWriter.ts';
 import type {FileSaver} from '../core/ports/FileSaver.ts';
-import type {HttpClient, HttpRequestOptions} from '../core/ports/HttpClient.ts';
+import type {HttpClient, HttpProbe, HttpRequestOptions} from '../core/ports/HttpClient.ts';
 import type {ExtractionContext, ImageProvider} from '../core/ports/ImageProvider.ts';
 import type {ImageInspector} from '../core/ports/ImageInspector.ts';
 
@@ -36,10 +36,16 @@ export class FakeHttpClient implements HttpClient {
 
 	/** Recorded as `HEAD <url>`: a URL exists when it has a response that is not an error. */
 	async exists(url: string, options?: HttpRequestOptions): Promise<boolean> {
+		return (await this.probe(url, options)).ok;
+	}
+
+	/** Recorded as `HEAD <url>`; the size is the length of a text response, or of a blob. */
+	async probe(url: string, options?: HttpRequestOptions): Promise<HttpProbe> {
 		this.requests.push(`HEAD ${url}`);
 		if (options?.signal?.aborted) throw new AppError('aborted');
 		const response = this.#responses.get(url);
-		return response !== undefined && !(response instanceof AppError);
+		if (response === undefined || response instanceof AppError) return {ok: false, size: null};
+		return {ok: true, size: typeof response === 'string' ? response.length : response.size};
 	}
 
 	#respond(url: string, options?: HttpRequestOptions): string | Blob {

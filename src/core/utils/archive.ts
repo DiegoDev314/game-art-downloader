@@ -85,13 +85,67 @@ export function cdxQueryUrl({url, matchType = 'exact', fields, filters = [], lim
 	return `https://${WAYBACK_HOST}${CDX_PATH}?${params.toString()}`;
 }
 
+/** Path of the counts of captures per month that the calendar of the Wayback Machine draws. */
+const SPARKLINE_PATH = '/__wb/sparkline';
+
 /**
- * Host whose captures a CDX query lists (see {@link cdxQueryUrl}).
- * @param url - Any URL.
- * @returns The host in lower case, or `null` when the URL is not a CDX query of one host.
+ * Address of the counts of captures of one URL per month (the "sparkline" of the calendar of the
+ * Wayback Machine). It answers in a second, also when the CDX server is overloaded, but only for
+ * that exact URL: another query string is another URL.
  */
-export function cdxQueriedHost(url: URL): string | null {
-	if (url.hostname.toLowerCase() !== WAYBACK_HOST || url.pathname !== CDX_PATH) return null;
+export function sparklineUrl(url: string): string {
+	const params = new URLSearchParams({output: 'json', url, collection: 'web'});
+	return `https://${WAYBACK_HOST}${SPARKLINE_PATH}?${params.toString()}`;
+}
+
+/** Captures of a URL in one month (see {@link parseSparkline}). */
+export interface MonthlyCaptures {
+	/** Month, `YYYYMM`. */
+	readonly month: string;
+	/** Number of captures in that month. */
+	readonly count: number;
+}
+
+/**
+ * Reads the counts of a sparkline answer: `{"years": {"2021": [3, 7, …12 months]}}`.
+ * @returns The months with at least one capture, oldest first; nothing for a malformed answer.
+ */
+export function parseSparkline(json: string): MonthlyCaptures[] {
+	let years: unknown;
+	try {
+		years = (JSON.parse(json) as {years?: unknown}).years;
+	} catch {
+		return [];
+	}
+	if (typeof years !== 'object' || years === null) return [];
+	return Object.entries(years)
+		.filter(([year, counts]) => /^\d{4}$/.test(year) && Array.isArray(counts))
+		.flatMap(([year, counts]) => (counts as unknown[]).map((count, index) => ({
+			month: `${year}${String(index + 1).padStart(2, '0')}`,
+			count: typeof count === 'number' && Number.isFinite(count) ? count : 0,
+		})))
+		.filter(({count}) => count > 0)
+		.toSorted((a, b) => a.month.localeCompare(b.month));
+}
+
+/**
+ * The months of captures in the order they are read: the most captures first, down to the
+ * fewest, older months first among equals. The archive keeps more, and more complete, pages of
+ * the months when a game drew attention (a launch, a season, a sale), which is also when its art
+ * changed.
+ */
+export function monthsByCaptures(months: readonly MonthlyCaptures[]): MonthlyCaptures[] {
+	return months.toSorted((a, b) => b.count - a.count || a.month.localeCompare(b.month));
+}
+
+/**
+ * Host whose captures a query of the archive lists: a CDX query (see {@link cdxQueryUrl}) or the
+ * counts of a sparkline (see {@link sparklineUrl}).
+ * @param url - Any URL.
+ * @returns The host in lower case, or `null` when the URL is not such a query of one path of one host.
+ */
+export function archiveQueriedHost(url: URL): string | null {
+	if (url.hostname.toLowerCase() !== WAYBACK_HOST || (url.pathname !== CDX_PATH && url.pathname !== SPARKLINE_PATH)) return null;
 	// One URL per query: no wildcards, no host-wide listings, and a single `url` and `matchType`,
 	// so the check never reads another parameter than the one the archive uses.
 	const targets = url.searchParams.getAll('url');

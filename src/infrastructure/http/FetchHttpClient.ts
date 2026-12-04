@@ -1,5 +1,5 @@
 import {AppError, isAbortError} from '../../core/domain/AppError.ts';
-import type {HttpClient, HttpRequestOptions} from '../../core/ports/HttpClient.ts';
+import type {HttpClient, HttpProbe, HttpRequestOptions} from '../../core/ports/HttpClient.ts';
 import {hostOf} from '../../core/utils/url.ts';
 
 /** Turns the URL of a remote resource into the URL that is actually requested. */
@@ -49,7 +49,11 @@ export class FetchHttpClient implements HttpClient {
 		return this.#readBody(url, () => response.blob());
 	}
 
-	async exists(url: string, {signal}: HttpRequestOptions = {}): Promise<boolean> {
+	async exists(url: string, options?: HttpRequestOptions): Promise<boolean> {
+		return (await this.probe(url, options)).ok;
+	}
+
+	async probe(url: string, {signal}: HttpRequestOptions = {}): Promise<HttpProbe> {
 		let response: Response;
 		try {
 			response = await this.#fetch(this.#resolveUrl(url), {method: 'HEAD', signal, credentials: 'omit'});
@@ -57,7 +61,8 @@ export class FetchHttpClient implements HttpClient {
 			throw this.#toAppError(url, error);
 		}
 		await response.body?.cancel();
-		return response.ok;
+		const size = Number(response.headers.get('content-length') ?? Number.NaN);
+		return {ok: response.ok, size: response.ok && Number.isSafeInteger(size) && size > 0 ? size : null};
 	}
 
 	async #request(url: string, {signal}: HttpRequestOptions = {}): Promise<Response> {

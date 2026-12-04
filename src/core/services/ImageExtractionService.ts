@@ -37,6 +37,11 @@ export interface LanguageSearchOptions {
 	readonly stopSignal?: AbortSignal;
 	/** Progress of the search (stage `languages`). */
 	readonly onRelatedProgress?: (progress: RelatedProgress) => void;
+	/**
+	 * Receives the result with the images found so far, while a long search runs (older art).
+	 * The final result holds them too.
+	 */
+	readonly onPartialResult?: (result: ExtractionResult) => void;
 }
 
 /** Outcome of {@link ImageExtractionService.searchOtherLanguages}. */
@@ -45,6 +50,8 @@ export interface LanguageSearchResult {
 	readonly result: ExtractionResult;
 	/** `true` when the site refused the requests and the search stopped early. */
 	readonly blocked: boolean;
+	/** `true` when some sources could not be read: a new search reads only those. */
+	readonly incomplete?: boolean;
 }
 
 /**
@@ -178,9 +185,11 @@ export class ImageExtractionService {
 	 */
 	async searchOlderArt(
 		result: ExtractionResult,
-		{signal, stopSignal, onRelatedProgress}: LanguageSearchOptions = {},
+		{signal, stopSignal, onRelatedProgress, onPartialResult}: LanguageSearchOptions = {},
 	): Promise<LanguageSearchResult> {
 		const {olderArtSearch} = result;
+		// Images found so far, shown while the search goes on.
+		let partial = result;
 		if (!olderArtSearch) throw new AppError('unsupportedPage', `No search of older art for ${result.sourceUrl}`);
 		let outcome: LanguageSearchOutcome;
 		try {
@@ -191,12 +200,21 @@ export class ImageExtractionService {
 				onProgress: (progress) => {
 					if (!signal?.aborted) onRelatedProgress?.(progress);
 				},
+				onImages: (images) => {
+					if (signal?.aborted) return;
+					partial = this.#withImages(partial, images);
+					onPartialResult?.(partial);
+				},
 			});
 			signal?.throwIfAborted();
 		} catch (error) {
 			throw AppError.from(error);
 		}
-		return {result: this.#withImages(result, outcome.images), blocked: outcome.blocked};
+		return {
+			result: this.#withImages(result, outcome.images),
+			blocked: outcome.blocked,
+			...(outcome.incomplete ? {incomplete: true} : {}),
+		};
 	}
 
 	/** The result with more images: the new ones are sorted in, and the existing names stay. */
