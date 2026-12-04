@@ -8,10 +8,11 @@ import type {
 } from '../domain/ExtractionResult.ts';
 import {type DiscoveredImage, sortImagesByGroup} from '../domain/ImageAsset.ts';
 import type {FileNamingStrategy} from '../ports/FileNamingStrategy.ts';
-import type {HttpClient} from '../ports/HttpClient.ts';
+import type {HttpClient, HttpProbe, HttpRequestOptions} from '../ports/HttpClient.ts';
 import {parseArchivedUrl, snapshotDate} from '../utils/archive.ts';
 import {parseUserUrl} from '../utils/url.ts';
 import {ArchivedHttpClient} from './ArchivedHttpClient.ts';
+import {ArchivedPagesOlderArtSearch} from './ArchivedPagesOlderArtSearch.ts';
 import type {ProviderRegistry} from './ProviderRegistry.ts';
 
 /** Collaborators of {@link ImageExtractionService}. */
@@ -86,7 +87,8 @@ export class ImageExtractionService {
 		// A Wayback Machine snapshot is read like the page it archives, from that point in time.
 		const archived = parseArchivedUrl(inputUrl);
 		const url = archived?.originalUrl ?? inputUrl;
-		const http = archived ? new ArchivedHttpClient(this.#http, archived.timestamp) : this.#http;
+		// The first page that the provider reads is the page of the game: its archived copies hold its older art.
+		const http = new FirstPageRecorder(archived ? new ArchivedHttpClient(this.#http, archived.timestamp) : this.#http);
 		const resolution = this.#registry.resolve(url);
 		if (resolution.kind !== 'supported') {
 			throw new AppError(resolution.kind, `No provider can read ${url.href}`, {host: url.hostname});
@@ -133,7 +135,15 @@ export class ImageExtractionService {
 		if (extraction.assets.length === 0) {
 			throw new AppError('noImages', `No images found at ${url.href}`, {host: url.hostname});
 		}
-		return extraction;
+		// Without a search of its own, the older art of a game is in the archived copies of its page.
+		if (extraction.olderArtSearch || snapshot || http.firstPage === null) return extraction;
+		const olderArtSearch = new ArchivedPagesOlderArtSearch({
+			extractor: provider,
+			url,
+			pageUrl: http.firstPage,
+			knownIds: extraction.assets.map(({id}) => id),
+		});
+		return {...extraction, olderArtSearch};
 	}
 
 	/**
@@ -227,7 +237,7 @@ export class ImageExtractionService {
 /**
  * Removes images with a repeated id, keeping the first occurrence. When an image of another
  * language is found in several stores, its locales are joined; an image that the page itself
- * shows keeps no locales.
+ * shows keeps no locales. An archived image found again with an older date takes that date.
  */
 function uniqueById(images: readonly DiscoveredImage[]): DiscoveredImage[] {
 	const unique = new Map<string, DiscoveredImage>();
@@ -236,7 +246,44 @@ function uniqueById(images: readonly DiscoveredImage[]): DiscoveredImage[] {
 		if (!first) unique.set(image.id, image);
 		else if (first.locales && image.locales) {
 			unique.set(image.id, {...first, locales: [...new Set([...first.locales, ...image.locales])]});
+		} else if (isOlderArchive(image, first)) {
+			unique.set(image.id, {...first, version: image.version});
 		}
 	}
 	return [...unique.values()];
+}
+
+/** Whether both images are archived versions, the first one with an older date. */
+function isOlderArchive(image: DiscoveredImage, than: DiscoveredImage): boolean {
+	const date = image.version?.kind === 'archived' ? image.version.date : undefined;
+	const thanDate = than.version?.kind === 'archived' ? than.version.date : undefined;
+	return date !== undefined && thanDate !== undefined && date < thanDate;
+}
+
+/** {@link HttpClient} that remembers the first page read through it. */
+class FirstPageRecorder implements HttpClient {
+	readonly #inner: HttpClient;
+	/** Address of the first page read, or `null` before any. */
+	firstPage: string | null = null;
+
+	constructor(inner: HttpClient) {
+		this.#inner = inner;
+	}
+
+	getText(url: string, options?: HttpRequestOptions): Promise<string> {
+		this.firstPage ??= url;
+		return this.#inner.getText(url, options);
+	}
+
+	getBlob(url: string, options?: HttpRequestOptions): Promise<Blob> {
+		return this.#inner.getBlob(url, options);
+	}
+
+	exists(url: string, options?: HttpRequestOptions): Promise<boolean> {
+		return this.#inner.exists(url, options);
+	}
+
+	probe(url: string, options?: HttpRequestOptions): Promise<HttpProbe> {
+		return this.#inner.probe(url, options);
+	}
 }

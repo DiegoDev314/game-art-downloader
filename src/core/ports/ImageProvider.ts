@@ -44,6 +44,11 @@ export interface ExtractionContext {
 	 * Providers then read no other live pages, such as the Stores of other regions.
 	 */
 	readonly isArchive?: boolean;
+	/**
+	 * `true` to get only the images of the page itself, without reading other pages (add-ons…),
+	 * as when the search for older art reads many archived copies of the page.
+	 */
+	readonly pageOnly?: boolean;
 }
 
 
