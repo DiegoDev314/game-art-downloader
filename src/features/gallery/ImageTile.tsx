@@ -95,46 +95,43 @@ export function ImageTile({
 					onError={() => setHasFailed(true)}
 				/>
 				{hasFailed && <span className={styles.unavailable}>{t('image.unavailable')}</span>}
-				{relation && (
-					<span className={styles.duplicateBadge} title={relation.description}>
-            <DuplicateIcon reasons={[relation.reason]} width={14} height={14}/>
-						{t('image.duplicate')}
-          </span>
-				)}
-				{version && (
-					// Seasonal or older art: which version. Above the duplicate badge when there is one.
-					// It only shares its row with the language badge when it is not raised.
-					<span
-						className={classNames(
-							styles.versionBadge,
-							relation && styles.raised,
-							!relation && firstLocale && languages && styles.besideLanguage,
+				{(relation || version || (firstLocale && languages)) && (
+					// The badges fill the bottom row and wrap upwards: a badge that does not fit beside the
+					// others goes on a row above, so the date is always shown in full.
+					<div className={styles.badges}>
+						{relation && (
+							<span className={styles.duplicateBadge} title={relation.description}>
+		            <DuplicateIcon reasons={[relation.reason]} width={14} height={14}/>
+								{t('image.duplicate')}
+		          </span>
 						)}
-						title={version.description}
-						aria-hidden="true"
-					>
-						<IconHistory width={13} height={13}/>
-						<span className={styles.versionText}>{version.badge}</span>
-					</span>
-				)}
-				{firstLocale && languages && (
-					// Several stores: "JA-JP +2" unfolds into one store per line on hover or focus.
-					<span className={classNames(styles.languageBadge, otherLocales.length > 0 && styles.expandable)} title={languages} aria-hidden="true">
-						<span className={styles.badgeHead}>
-							{isFromPageStore ? <IconLink width={13} height={13}/> : <IconGlobe width={13} height={13}/>}
-							{localeBadgeText(firstLocale)}
-							{otherLocales.length > 0 && <span className={styles.badgeCount}>+{otherLocales.length}</span>}
-						</span>
-						{otherLocales.length > 0 && (
-							<span className={styles.badgeMore}>
-								<span className={styles.badgeList}>
-									{otherLocales.map((locale) => (
-										<span key={locale}>{localeBadgeText(locale)}</span>
-									))}
-								</span>
+						{version && (
+							// Seasonal or older art: which version.
+							<span className={styles.versionBadge} title={version.description} aria-hidden="true">
+								<IconHistory width={13} height={13}/>
+								<span className={styles.versionText}>{version.badge}</span>
 							</span>
 						)}
-					</span>
+						{firstLocale && languages && (
+							// Several stores: "JA-JP +2" unfolds into one store per line on hover or focus.
+							<span className={classNames(styles.languageBadge, otherLocales.length > 0 && styles.expandable)} title={languages} aria-hidden="true">
+								<span className={styles.badgeHead}>
+									{isFromPageStore ? <IconLink width={13} height={13}/> : <IconGlobe width={13} height={13}/>}
+									{localeBadgeText(firstLocale)}
+									{otherLocales.length > 0 && <span className={styles.badgeCount}>+{otherLocales.length}</span>}
+								</span>
+								{otherLocales.length > 0 && (
+									<span className={styles.badgeMore}>
+										<span className={styles.badgeList}>
+											{otherLocales.map((locale) => (
+												<span key={locale}>{localeBadgeText(locale)}</span>
+											))}
+										</span>
+									</span>
+								)}
+							</span>
+						)}
+					</div>
 				)}
 
 				<label

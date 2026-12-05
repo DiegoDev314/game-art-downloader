@@ -6,6 +6,7 @@ import {mapSettledWithConcurrency} from '../utils/concurrency.ts';
 import {haveDifferentDetails} from '../utils/detail.ts';
 import {fingerprintDistance} from '../utils/fingerprint.ts';
 import {areReframedCopies} from '../utils/reframing.ts';
+import {InspectionQueue} from './InspectionQueue.ts';
 
 /** Collaborators of {@link ImageAnalysisService}. */
 export interface ImageAnalysisDependencies {
@@ -119,6 +120,19 @@ export class ImageAnalysisService {
 		);
 		signal?.throwIfAborted();
 		return inspections;
+	}
+
+	/**
+	 * Inspects images that arrive over time: each image once, without starting again when the list
+	 * grows. Dispose of the queue when its images are no longer needed.
+	 * @param onSettled - Called once per image, with its inspection or `null` when it failed.
+	 * @param concurrency - Images inspected at the same time.
+	 */
+	createQueue(
+		onSettled: (assetId: string, inspection: ImageInspection | null) => void,
+		concurrency = DEFAULT_ANALYSIS_CONCURRENCY,
+	): InspectionQueue {
+		return new InspectionQueue(this.#inspector, {concurrency, onSettled});
 	}
 
 	/**

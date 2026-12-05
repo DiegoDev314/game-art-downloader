@@ -61,6 +61,23 @@ describe('ImageAnalysisService', () => {
 		expect(inspections.has(shot2.id)).toBe(false);
 	});
 
+	it('creates a queue that inspects each image once and reports the failures with null', async () => {
+		const {inspector, service} = setup({
+			[shot1.id]: {dimensions: size(3840, 2160), fingerprint: fingerprint('a')},
+			[shot2.id]: new Error('CDN down'),
+		});
+		const settled = new Map<string, ImageInspection | null>();
+		const queue = service.createQueue((id, inspection) => settled.set(id, inspection));
+		queue.add([shot1, shot2]);
+		queue.add([shot1, shot2, shot3]);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(inspector.inspected).toEqual([shot1.id, shot2.id, shot3.id]);
+		expect(settled.get(shot1.id)?.dimensions).toEqual(size(3840, 2160));
+		expect(settled.get(shot2.id)).toBeNull();
+		expect(settled.get(shot3.id)).toEqual({});
+		queue.dispose();
+	});
+
 	it('stops when the signal is aborted', async () => {
 		const {inspector, service} = setup({});
 		const controller = new AbortController();
@@ -208,6 +225,7 @@ describe('ImageAnalysisService sort orders', () => {
 		expect(order('aspectRatio')).toEqual([small.id, large.id, tall.id]);
 		expect(order('resolution')).toEqual([large.id, tall.id, small.id]);
 	});
+
 });
 
 describe('ImageAnalysisService regional versions', () => {
