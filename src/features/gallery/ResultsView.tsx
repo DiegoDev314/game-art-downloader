@@ -98,8 +98,10 @@ export function ResultsView({
 	// With the images of other stores, the images of the page itself show the store of the link.
 	const pageStore = useMemo(() => pageStoreOf(visibleAssets, pageLocale), [visibleAssets, pageLocale]);
 	const analysis = useImageAnalysis(visibleAssets, pageLocale);
-	const {deduplication, inspections} = analysis;
+	const {deduplication, inspections, held} = analysis;
 	const duplicates = deduplication?.duplicates ?? NO_DUPLICATES;
+	// The images added after an analysis ended show once their copies are known.
+	const shownAssets = useMemo(() => (held.size > 0 ? visibleAssets.filter(({id}) => !held.has(id)) : visibleAssets), [held, visibleAssets]);
 
 	// View state: each section follows the preference unless the user changed it for this result.
 	const [copiesShownByDefault, setCopiesShownByDefault] = useState(preferences.showDuplicates);
@@ -117,9 +119,9 @@ export function ResultsView({
 	const assets = useMemo(
 		() =>
 			deduplication
-				? analysisService.arrange(visibleAssets, inspections, duplicates, (asset) => areCopiesShown(sectionKeyOf(asset)), preferences.sortOrder)
-				: visibleAssets,
-		[analysisService, areCopiesShown, deduplication, duplicates, inspections, preferences.sortOrder, visibleAssets],
+				? analysisService.arrange(shownAssets, inspections, duplicates, (asset) => areCopiesShown(sectionKeyOf(asset)), preferences.sortOrder)
+				: shownAssets,
+		[analysisService, areCopiesShown, deduplication, duplicates, inspections, preferences.sortOrder, shownAssets],
 	);
 	const {short: labels, full: fullLabels} = useAssetLabels(assets);
 	const {selected, toggle, setSelected} = useSelection(result.assets, {includeAddOns: preferences.selectAddOns});
@@ -146,11 +148,11 @@ export function ResultsView({
 		[assets],
 	);
 
-	const sections = useMemo(() => buildSections(visibleAssets, assets, duplicates), [assets, duplicates, visibleAssets]);
+	const sections = useMemo(() => buildSections(shownAssets, assets, duplicates), [assets, duplicates, shownAssets]);
 	const selectedAssets = useMemo(() => assets.filter(({id}) => selected.has(id)), [assets, selected]);
 	const hiddenCount = useMemo(
-		() => visibleAssets.filter((asset) => duplicates.has(asset.id) && !areCopiesShown(sectionKeyOf(asset))).length,
-		[areCopiesShown, duplicates, visibleAssets],
+		() => shownAssets.filter((asset) => duplicates.has(asset.id) && !areCopiesShown(sectionKeyOf(asset))).length,
+		[areCopiesShown, duplicates, shownAssets],
 	);
 	const groupCount = (inGroup: (asset: ImageAsset) => boolean) => {
 		const members = assets.filter(inGroup);

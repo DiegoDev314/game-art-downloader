@@ -5,6 +5,7 @@ import {clampAspectRatio, estimateAspectRatio} from './gallery/aspectRatio.ts';
 import {buildAssetLabels} from './gallery/assetLabels.ts';
 import {defaultSelection, selectionReducer} from './gallery/selection.ts';
 import {buildSections} from './gallery/sections.ts';
+import {heldAssetIds} from './gallery/useImageAnalysis.ts';
 import {DEFAULT_PREFERENCES, parsePreferences, PREFERENCES_VERSION} from './preferences/preferences.ts';
 import {buildShareUrl, readSharedPageUrl} from './search/shareLink.ts';
 import {sortImagesByGroup} from '../core/domain/ImageAsset.ts';
@@ -383,6 +384,7 @@ describe('search for older art', () => {
 	});
 });
 
+
 describe('hidden stores', () => {
 	const result = {
 		providerId: 'p',
@@ -494,5 +496,23 @@ describe('missing kinds of art', () => {
 		// The store of the page counts as read.
 		expect(hasStoresToSearch(search, ['en-us', 'ja-jp'])).toBe(false);
 		expect(hasStoresToSearch(undefined, [])).toBe(false);
+	});
+});
+
+describe('heldAssetIds', () => {
+	const page = [makeAsset({id: 'cover'}), makeAsset({id: 'shot'})];
+	const added = [...page, makeAsset({id: 'cover-ja-jp', locales: ['ja-jp']})];
+
+	it('holds nothing before the first analysis ends: the gallery shows the images at once', () => {
+		expect(heldAssetIds(added, null).size).toBe(0);
+	});
+
+	it('holds the images that the last analysis did not see, until an analysis includes them', () => {
+		expect([...heldAssetIds(added, new Set(['cover', 'shot']))]).toEqual(['cover-ja-jp']);
+		expect(heldAssetIds(added, new Set(['cover', 'shot', 'cover-ja-jp'])).size).toBe(0);
+	});
+
+	it('holds nothing when images were only removed, as when a store is hidden', () => {
+		expect(heldAssetIds(page, new Set(['cover', 'shot', 'cover-ja-jp'])).size).toBe(0);
 	});
 });
