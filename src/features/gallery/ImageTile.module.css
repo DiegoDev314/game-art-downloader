@@ -174,12 +174,34 @@
 	font-variant-numeric: tabular-nums;
 }
 
-.duplicateBadge {
+/*
+ * The badges of an image (copy, version, stores), along the bottom edge. They fill the bottom row
+ * and wrap upwards (`wrap-reverse`): a badge that does not fit beside the others goes on a row
+ * above, so each badge keeps its whole text. The stores stay on the right.
+ */
+.badges {
 	position: absolute;
+	right: var(--space-2);
 	bottom: var(--space-2);
 	left: var(--space-2);
-	/* Above the selection area, so its tooltip shows on hover. */
+	/* Above the selection area, so the tooltips of the badges show on hover. */
 	z-index: 2;
+	display: flex;
+	flex-wrap: wrap-reverse;
+	/* With `wrap-reverse` the start of the cross axis is the bottom: a store list that unfolds grows upwards. */
+	align-items: flex-start;
+	gap: var(--space-1);
+	/* Only the badges take the pointer: the image under the gaps can still be clicked. */
+	pointer-events: none;
+}
+
+.badges > * {
+	flex: none;
+	max-width: 100%;
+	pointer-events: auto;
+}
+
+.duplicateBadge {
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-1);
@@ -194,15 +216,9 @@
 
 /* Seasonal or older art: which version (see `ArtVersion`). */
 .versionBadge {
-	position: absolute;
-	bottom: var(--space-2);
-	left: var(--space-2);
-	/* Above the selection area, so its tooltip shows on hover. */
-	z-index: 2;
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-1);
-	max-width: calc(100% - 2 * var(--space-2));
 	padding: 0.125rem var(--space-2);
 	border-radius: 999px;
 	background: rgb(16 19 26 / 0.78);
@@ -218,21 +234,14 @@
 	flex-shrink: 0;
 }
 
-/* The text of a flex container cannot take an ellipsis itself: its own element can. */
+/*
+ * The text of a flex container cannot take an ellipsis itself: its own element can. Only a date
+ * wider than the whole image is cut.
+ */
 .versionText {
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
-}
-
-/* Same row as the language badge, which takes the right half. */
-.besideLanguage {
-	max-width: calc(50% - var(--space-2));
-}
-
-/* Over the duplicate badge, which takes the corner. */
-.raised {
-	bottom: calc(var(--space-2) + 1.75rem);
 }
 
 .excluded .caption {
@@ -241,15 +250,11 @@
 
 /* Art found in the store of another language: which one(s). */
 .languageBadge {
-	position: absolute;
-	right: var(--space-2);
-	bottom: var(--space-2);
-	/* Above the selection area, so its tooltip shows on hover. */
-	z-index: 2;
 	display: inline-flex;
 	flex-direction: column;
 	align-items: flex-start;
-	max-width: calc(100% - 2 * var(--space-2));
+	/* On the right of its row, also when it has a row of its own. */
+	margin-inline-start: auto;
 	padding: 0.125rem var(--space-2);
 	/* Half the height of one line: a pill when folded, rounded corners when unfolded. */
 	border-radius: 0.625rem;
