@@ -1,4 +1,5 @@
 import {IMAGE_SORT_ORDERS, type ImageSortOrder} from '../../core/services/ImageAnalysisService.ts';
+import {IMAGE_GROUPINGS, type ImageGrouping} from '../gallery/grouping.ts';
 
 /** Choices that change how results are shown, remembered between visits when the user allows it. */
 export interface UserPreferences {
@@ -6,6 +7,8 @@ export interface UserPreferences {
 	readonly remember: boolean;
 	/** Order of the images inside each section. */
 	readonly sortOrder: ImageSortOrder;
+	/** Groups of the images inside each section, under a heading each. */
+	readonly groupBy: ImageGrouping;
 	/** Also searches the art of the add-ons (DLC) in the stores of other languages. */
 	readonly languageAddOns: boolean;
 	/** Folds the sections of the add-ons (DLC) when results appear. */
@@ -24,6 +27,7 @@ export interface UserPreferences {
 export const DEFAULT_PREFERENCES: UserPreferences = {
 	remember: true,
 	sortOrder: 'aspectRatio',
+	groupBy: 'none',
 	languageAddOns: true,
 	collapseAddOns: false,
 	selectAddOns: false,
@@ -67,7 +71,8 @@ export function parsePreferences(value: unknown): UserPreferences {
 	const sortOrder = (IMAGE_SORT_ORDERS as readonly unknown[]).includes(stored.sortOrder)
 		? (stored.sortOrder as ImageSortOrder)
 		: DEFAULT_PREFERENCES.sortOrder;
-	return {...booleans, sortOrder};
+	const groupBy = (IMAGE_GROUPINGS as readonly unknown[]).includes(stored.groupBy) ? (stored.groupBy as ImageGrouping) : DEFAULT_PREFERENCES.groupBy;
+	return {...booleans, sortOrder, groupBy};
 }
 
 const STORAGE_KEY = 'game-art-downloader.preferences';

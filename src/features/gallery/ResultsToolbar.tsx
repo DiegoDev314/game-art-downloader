@@ -7,6 +7,7 @@ import {IconShare} from '../../shared/ui/icons.tsx';
 import {Select} from '../../shared/ui/Select.tsx';
 import {SelectAllCheckbox} from '../../shared/ui/SelectAllCheckbox.tsx';
 import {StableLabel} from '../../shared/ui/StableLabel.tsx';
+import {IMAGE_GROUPINGS, type ImageGrouping} from './grouping.ts';
 import styles from './ResultsToolbar.module.css';
 
 /** How many images of a group are selected. */
@@ -19,6 +20,9 @@ export interface GroupCount {
 export interface ResultsToolbarProps {
 	readonly sortOrder: ImageSortOrder;
 	readonly onSortOrderChange: (order: ImageSortOrder) => void;
+	/** Groups of the images inside each section. */
+	readonly groupBy: ImageGrouping;
+	readonly onGroupByChange: (grouping: ImageGrouping) => void;
 	/** Images of the game itself. */
 	readonly game: GroupCount;
 	/** Images of the add-ons; `null` when the game has none. */
@@ -32,12 +36,14 @@ export interface ResultsToolbarProps {
 }
 
 /**
- * Controls of a result: the order of the images, one checkbox for the game and one for its
- * add-ons (checked, unchecked or mixed), folding of the add-ons and sharing the result.
+ * Controls of a result: the order and the groups of the images, one checkbox for the game and one
+ * for its add-ons (checked, unchecked or mixed), folding of the add-ons and sharing the result.
  */
 export function ResultsToolbar({
 								   sortOrder,
 								   onSortOrderChange,
+								   groupBy,
+								   onGroupByChange,
 								   game,
 								   addOns,
 								   onSelectGroup,
@@ -47,6 +53,7 @@ export function ResultsToolbar({
 							   }: ResultsToolbarProps) {
 	const {t} = useTranslation();
 	const sortId = useId();
+	const groupId = useId();
 
 	return (
 		<div className={styles.toolbar}>
@@ -89,6 +96,23 @@ export function ResultsToolbar({
 					{IMAGE_SORT_ORDERS.map((order) => (
 						<option key={order} value={order}>
 							{t(`sort.${order}`)}
+						</option>
+					))}
+				</Select>
+				<label htmlFor={groupId} className={styles.sortLabel}>
+					{t('toolbar.groupBy')}
+				</label>
+				<Select
+					id={groupId}
+					value={groupBy}
+					onChange={(event) => {
+						const grouping = IMAGE_GROUPINGS.find((candidate) => candidate === event.target.value);
+						if (grouping) onGroupByChange(grouping);
+					}}
+				>
+					{IMAGE_GROUPINGS.map((grouping) => (
+						<option key={grouping} value={grouping}>
+							{t(`grouping.${grouping}`)}
 						</option>
 					))}
 				</Select>

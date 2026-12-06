@@ -1,4 +1,4 @@
-import {useId} from 'react';
+import {type ReactNode, useId} from 'react';
 import type {ImageAsset} from '../../core/domain/ImageAsset.ts';
 import type {ImageInspection} from '../../core/domain/ImageInspection.ts';
 import type {DuplicateInfo} from '../../core/services/ImageAnalysisService.ts';
@@ -12,6 +12,8 @@ import {SelectAllCheckbox} from '../../shared/ui/SelectAllCheckbox.tsx';
 import styles from './CategorySection.module.css';
 import {DuplicateIcon} from './DuplicateIcon.tsx';
 import {useDuplicateTexts} from './duplicateTexts.ts';
+import {type ImageGroup, splitIntoGroups} from './grouping.ts';
+import {useGroupLabel} from './groupLabels.ts';
 import {ImageTile} from './ImageTile.tsx';
 import type {ImageRelation} from './relations.ts';
 import {type GallerySection, sectionDomId} from './sections.ts';
@@ -45,6 +47,8 @@ export interface CategorySectionProps {
 	readonly onDownload: (asset: ImageAsset) => void;
 	/** Store of the link, shown on the images of the page itself (see `pageStoreOf`). */
 	readonly pageStore?: string | null;
+	/** Group of each image, when the images are grouped (see `createImageGrouper`). */
+	readonly groupOf?: ((asset: ImageAsset) => ImageGroup) | null;
 }
 
 /**
@@ -71,9 +75,11 @@ export function CategorySection({
 									onPreview,
 									onDownload,
 									pageStore = null,
+									groupOf = null,
 								}: CategorySectionProps) {
 	const {t, intl} = useTranslation();
 	const {summarize} = useDuplicateTexts();
+	const groupLabel = useGroupLabel();
 	const headingId = useId();
 	const contentId = useId();
 	const {assets, copies, addOn} = section;
@@ -83,6 +89,26 @@ export function CategorySection({
 	const copiesLabel =
 		copyInfos.length > 0 ? t(areCopiesShown ? 'section.duplicates.hide' : 'section.duplicates.show', {reasons: summarize(copyInfos)}) : '';
 	const title = addOn ? addOn.name : t(`category.${section.category ?? 'other'}`);
+	const groups = groupOf ? splitIntoGroups(assets, groupOf) : null;
+	const grid = (members: readonly ImageAsset[]) => (
+		<ul className={styles.grid}>
+			{members.map((asset) => (
+				<ImageTile
+					key={asset.id}
+					asset={asset}
+					label={labels.get(asset.id) ?? asset.fileStem}
+					dimensions={inspections.get(asset.id)?.dimensions}
+					relation={relationOf(asset)}
+					isSelected={selected.has(asset.id)}
+					isDownloading={downloading.has(asset.id)}
+					onToggle={onToggle}
+					onPreview={onPreview}
+					onDownload={onDownload}
+					pageStore={pageStore}
+				/>
+			))}
+		</ul>
+	);
 
 	return (
 		<section id={sectionDomId(section.key)} className={styles.section} aria-labelledby={headingId}>
@@ -147,26 +173,65 @@ export function CategorySection({
 			<Collapsible id={contentId} isOpen={!isCollapsed}>
 				{assets.length === 0 ? (
 					<p className={styles.empty}>{t('section.duplicates.onlyHidden')}</p>
-				) : (
-					<ul className={styles.grid}>
-						{assets.map((asset) => (
-							<ImageTile
-								key={asset.id}
-								asset={asset}
-								label={labels.get(asset.id) ?? asset.fileStem}
-								dimensions={inspections.get(asset.id)?.dimensions}
-								relation={relationOf(asset)}
-								isSelected={selected.has(asset.id)}
-								isDownloading={downloading.has(asset.id)}
-								onToggle={onToggle}
-								onPreview={onPreview}
-								onDownload={onDownload}
-								pageStore={pageStore}
-							/>
+				) : groups ? (
+					<div className={styles.groups}>
+						{groups.map((group) => (
+							<ImageGroupBlock key={group.key} label={groupLabel(group.label)} assets={group.assets} selected={selected}
+							                 onSetSelected={onSetSelected}>
+								{grid(group.assets)}
+							</ImageGroupBlock>
 						))}
-					</ul>
+					</div>
+				) : (
+					grid(assets)
 				)}
 			</Collapsible>
 		</section>
+	);
+}
+
+/**
+ * One group of the images of a section (same size, shape, date or store), under a small heading
+ * with its count and a checkbox that selects the whole group.
+ */
+function ImageGroupBlock({
+	label,
+	assets,
+	selected,
+	onSetSelected,
+	children,
+}: {
+	readonly label: string;
+	readonly assets: readonly ImageAsset[];
+	readonly selected: Selection;
+	readonly onSetSelected: (ids: readonly string[], selected: boolean) => void;
+	readonly children: ReactNode;
+}) {
+	const {t} = useTranslation();
+	const headingId = useId();
+	const ids = assets.map(({id}) => id);
+	const selectedCount = ids.filter((id) => selected.has(id)).length;
+
+	return (
+		<div className={styles.group} role="group" aria-labelledby={headingId}>
+			<div className={styles.groupHeader}>
+				<h4 id={headingId} className={styles.groupHeading}>
+					<span>{label}</span>
+					<Fraction
+						className={styles.count}
+						text={t('section.selectedFraction', {selected: selectedCount, total: ids.length})}
+						total={ids.length}
+						title={t('section.selectedCount', {selected: selectedCount, total: ids.length})}
+					/>
+				</h4>
+				<SelectAllCheckbox
+					selected={selectedCount}
+					total={ids.length}
+					label={t('section.selectAllOf', {name: label})}
+					onChange={(selectAll) => onSetSelected(ids, selectAll)}
+				/>
+			</div>
+			{children}
+		</div>
 	);
 }

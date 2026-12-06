@@ -4,6 +4,7 @@ import {useTranslation} from '../../i18n/useTranslation.ts';
 import {Button} from '../../shared/ui/Button.tsx';
 import {IconClose} from '../../shared/ui/icons.tsx';
 import {Select} from '../../shared/ui/Select.tsx';
+import {IMAGE_GROUPINGS} from '../gallery/grouping.ts';
 import type {UserPreferences} from './preferences.ts';
 import styles from './PreferencesDialog.module.css';
 import {usePreferences} from './preferencesContext.ts';
@@ -33,6 +34,7 @@ export function PreferencesDialog({isOpen, onClose}: PreferencesDialogProps) {
 	const dialogRef = useRef<HTMLDialogElement>(null);
 	const titleId = useId();
 	const sortId = useId();
+	const groupId = useId();
 
 	useEffect(() => {
 		const dialog = dialogRef.current;
@@ -77,6 +79,27 @@ export function PreferencesDialog({isOpen, onClose}: PreferencesDialogProps) {
 							{IMAGE_SORT_ORDERS.map((order) => (
 								<option key={order} value={order}>
 									{t(`sort.${order}`)}
+								</option>
+							))}
+						</Select>
+					</div>
+
+					<div className={styles.field}>
+						<label htmlFor={groupId} className={styles.fieldLabel}>
+							{t('preferences.groupBy')}
+						</label>
+						<Select
+							id={groupId}
+							size="md"
+							value={preferences.groupBy}
+							onChange={(event) => {
+								const grouping = IMAGE_GROUPINGS.find((candidate) => candidate === event.target.value);
+								if (grouping) updatePreferences({groupBy: grouping});
+							}}
+						>
+							{IMAGE_GROUPINGS.map((grouping) => (
+								<option key={grouping} value={grouping}>
+									{t(`grouping.${grouping}`)}
 								</option>
 							))}
 						</Select>
