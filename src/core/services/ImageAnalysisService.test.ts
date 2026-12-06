@@ -5,7 +5,8 @@ import type {ImageInspection} from '../domain/ImageInspection.ts';
 import {CategoryFolderNamingStrategy} from '../naming/CategoryFolderNamingStrategy.ts';
 import {DETAIL_SIZE, encodeDetail} from '../utils/detail.ts';
 import {frameDetail, keyArt} from '../../testing/framedArt.ts';
-import {ImageAnalysisService} from './ImageAnalysisService.ts';
+import {artTimeOf, ImageAnalysisService} from './ImageAnalysisService.ts';
+import type {ImageAsset} from '../domain/ImageAsset.ts';
 
 /** A detail thumbnail whose first `changed` pixels are white and the rest black. */
 function detail(changed: number): string {
@@ -226,6 +227,28 @@ describe('ImageAnalysisService sort orders', () => {
 		expect(order('resolution')).toEqual([large.id, tall.id, small.id]);
 	});
 
+	it('sorts by date: the current art, past events, then the archived versions from the newest', () => {
+		const {service} = setup({});
+		const current = makeAsset({id: 'current'});
+		const seasonal = makeAsset({id: 'seasonal', version: {kind: 'seasonal'}});
+		const pastEvent = makeAsset({id: 'pastEvent', version: {kind: 'pastSeasonal'}});
+		const old = makeAsset({id: 'old', version: {kind: 'archived', date: '2019-06-01T00:00:00.000Z'}});
+		const newer = makeAsset({id: 'newer', version: {kind: 'archived', date: '2024-12-15T00:00:00.000Z'}});
+		const undated = makeAsset({id: 'undated', version: {kind: 'archived'}});
+		const sorted = service.arrange([undated, old, pastEvent, newer, current, seasonal], new Map(), new Map(), () => true, 'date');
+		expect(sorted.map(({id}) => id)).toEqual(['current', 'seasonal', 'pastEvent', 'newer', 'old', 'undated']);
+		expect(artTimeOf(newer)).toBeGreaterThan(artTimeOf(old));
+	});
+
+	it('sorts by group first, then by the chosen order inside each group', () => {
+		const {service} = setup({});
+		// Two groups: the tall image alone ranks first.
+		const groupOf = (asset: ImageAsset) => (asset.id === tall.id ? {key: 'tall', rank: 0} : {key: 'wide', rank: 1});
+		const sorted = service.arrange([small, large, tall], inspections, new Map(), () => true, 'resolution', groupOf);
+		expect(sorted.map(({id}) => id)).toEqual([tall.id, large.id, small.id]);
+		// The file names follow the order on screen.
+		expect(sorted.map(({fileStem}) => fileStem)).toEqual(['screenshot-01', 'screenshot-02', 'screenshot-03']);
+	});
 });
 
 describe('ImageAnalysisService regional versions', () => {

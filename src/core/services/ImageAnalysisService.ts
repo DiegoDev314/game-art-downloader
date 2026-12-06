@@ -61,9 +61,22 @@ export interface DeduplicationResult {
  * Orders of the images inside each section:
  * - `aspectRatio`: from the widest to the narrowest picture (16:9, 4:3, 1:1, 2:3…);
  * - `resolution`: from the most to the fewest pixels;
+ * - `date`: from the newest to the oldest version of the art (see {@link artTimeOf});
  * - `page`: the order of the page.
  */
-export const IMAGE_SORT_ORDERS = ['aspectRatio', 'resolution', 'page'] as const;
+export const IMAGE_SORT_ORDERS = ['aspectRatio', 'resolution', 'date', 'page'] as const;
+
+/**
+ * Group of an image inside its section (see {@link ImageAnalysisService.arrange}): the images of
+ * a section are sorted by group first, from the lowest rank, and by the chosen order inside each
+ * group.
+ */
+export interface ImageGroupKey {
+	/** Identifier of the group, the same for every image of the group. */
+	readonly key: string;
+	/** Position of the group in its section, from the lowest. */
+	readonly rank: number;
+}
 
 /** One of {@link IMAGE_SORT_ORDERS}. */
 export type ImageSortOrder = (typeof IMAGE_SORT_ORDERS)[number];
@@ -173,6 +186,7 @@ export class ImageAnalysisService {
 	 * @param duplicates - Copies found by {@link deduplicate}.
 	 * @param isShown - Tells whether a copy must be shown.
 	 * @param order - Order of the images inside each section. Defaults to `aspectRatio`.
+	 * @param groupOf - Group of each image inside its section, when the images are grouped.
 	 */
 	arrange(
 		assets: readonly ImageAsset[],
@@ -180,31 +194,83 @@ export class ImageAnalysisService {
 		duplicates: ReadonlyMap<string, DuplicateInfo>,
 		isShown: (asset: ImageAsset) => boolean,
 		order: ImageSortOrder = 'aspectRatio',
+		groupOf?: (asset: ImageAsset) => ImageGroupKey,
 	): readonly ImageAsset[] {
 		const visible = assets.filter((asset) => !duplicates.has(asset.id) || isShown(asset));
-		return this.#naming.assignStems(sortImages(visible, inspections, order));
+		return this.#naming.assignStems(sortImages(visible, inspections, order, groupOf));
 	}
 }
 
 /**
  * Sorts images by group and category (see {@link sortImagesByGroup}) and, inside each category,
- * by the chosen order. The sort is stable: equal images keep the order of the page, and images
- * of unknown size go last in their category.
+ * by the group of `groupOf` and then by the chosen order. The sort is stable: equal images keep
+ * the order of the page, and images of unknown size go last in their category.
  * @param assets - Images in the order they were found.
  * @param inspections - Real sizes of the images.
  * @param order - See {@link IMAGE_SORT_ORDERS}.
+ * @param groupOf - Group of each image inside its section, when the images are grouped.
  */
 export function sortImages(
 	assets: readonly ImageAsset[],
 	inspections: ReadonlyMap<string, ImageInspection>,
 	order: ImageSortOrder,
+	groupOf?: (asset: ImageAsset) => ImageGroupKey,
 ): ImageAsset[] {
-	if (order === 'page') return sortImagesByGroup(assets);
-	if (order === 'resolution') {
-		const pixelsOf = (asset: ImageAsset): number => pixelCount(inspections.get(asset.id)?.dimensions);
-		return sortImagesByGroup(assets, (a, b) => pixelsOf(b) - pixelsOf(a));
+	const byOrder = orderComparator(inspections, order);
+	if (!groupOf) return sortImagesByGroup(assets, byOrder);
+	const groups = new Map(assets.map((asset) => [asset.id, groupOf(asset)]));
+	return sortImagesByGroup(assets, (a, b) => {
+		const groupA = groups.get(a.id);
+		const groupB = groups.get(b.id);
+		if (groupA && groupB && groupA.key !== groupB.key) {
+			return groupA.rank - groupB.rank || (groupA.key < groupB.key ? -1 : 1);
+		}
+		return byOrder?.(a, b) ?? 0;
+	});
+}
+
+/** Comparison of two images of the same category for an order; none for the order of the page. */
+function orderComparator(
+	inspections: ReadonlyMap<string, ImageInspection>,
+	order: ImageSortOrder,
+): ((a: ImageAsset, b: ImageAsset) => number) | undefined {
+	const pixelsOf = (asset: ImageAsset): number => pixelCount(inspections.get(asset.id)?.dimensions);
+	const byRatio = aspectRatioComparator(inspections);
+	switch (order) {
+		case 'page':
+			return undefined;
+		case 'resolution':
+			return (a, b) => pixelsOf(b) - pixelsOf(a);
+		case 'date':
+			// Images of the same date (the current art) sit by shape, for even rows.
+			return (a, b) => compareTimes(artTimeOf(b), artTimeOf(a)) || byRatio(a, b);
+		case 'aspectRatio':
+			return byRatio;
 	}
-	return sortByAspectRatio(assets, inspections);
+}
+
+/**
+ * When a version of the art was shown, as a number that sorts from the oldest to the newest: the
+ * art that the store shows now (the usual art and the seasonal art) is the newest, the seasonal
+ * art of a past event comes next (its date is not known, but it is recent art), then the archived
+ * versions by date, and the archived versions without a date are the oldest.
+ * @param asset - An image.
+ * @returns A time in milliseconds, or ±`Infinity`.
+ */
+export function artTimeOf(asset: Pick<ImageAsset, 'version'>): number {
+	const {version} = asset;
+	if (!version || version.kind === 'seasonal') return Number.POSITIVE_INFINITY;
+	if (version.kind === 'pastSeasonal') return MAX_DATE_MS;
+	const time = version.date ? Date.parse(version.date) : Number.NaN;
+	return Number.isNaN(time) ? Number.NEGATIVE_INFINITY : time;
+}
+
+/** Latest time that a `Date` can hold (year 275760): later than any real version. */
+const MAX_DATE_MS = 8.64e15;
+
+/** Compares two times of {@link artTimeOf}, infinities included. */
+function compareTimes(a: number, b: number): number {
+	return a === b ? 0 : a < b ? -1 : 1;
 }
 
 /**
@@ -220,11 +286,16 @@ export function sortByAspectRatio(
 	assets: readonly ImageAsset[],
 	inspections: ReadonlyMap<string, ImageInspection>,
 ): ImageAsset[] {
+	return sortImagesByGroup(assets, aspectRatioComparator(inspections));
+}
+
+/** From the widest to the narrowest picture, to two decimals; unknown sizes last. */
+function aspectRatioComparator(inspections: ReadonlyMap<string, ImageInspection>): (a: ImageAsset, b: ImageAsset) => number {
 	const ratioOf = (asset: ImageAsset): number => {
 		const dimensions = inspections.get(asset.id)?.dimensions;
 		return dimensions ? Math.round((dimensions.width / dimensions.height) * 100) / 100 : 0;
 	};
-	return sortImagesByGroup(assets, (a, b) => ratioOf(b) - ratioOf(a));
+	return (a, b) => ratioOf(b) - ratioOf(a);
 }
 
 /**

@@ -6,6 +6,7 @@ import {buildAssetLabels} from './gallery/assetLabels.ts';
 import {defaultSelection, selectionReducer} from './gallery/selection.ts';
 import {buildSections} from './gallery/sections.ts';
 import {heldAssetIds} from './gallery/useImageAnalysis.ts';
+import {aspectRatioName, createImageGrouper, splitIntoGroups} from './gallery/grouping.ts';
 import {DEFAULT_PREFERENCES, parsePreferences, PREFERENCES_VERSION} from './preferences/preferences.ts';
 import {buildShareUrl, readSharedPageUrl} from './search/shareLink.ts';
 import {sortImagesByGroup} from '../core/domain/ImageAsset.ts';
@@ -514,5 +515,60 @@ describe('heldAssetIds', () => {
 
 	it('holds nothing when images were only removed, as when a store is hidden', () => {
 		expect(heldAssetIds(page, new Set(['cover', 'shot', 'cover-ja-jp'])).size).toBe(0);
+	});
+});
+
+const size = (width: number, height: number) => ({width, height});
+
+describe('grouping', () => {
+	const wide = makeAsset({id: 'wide', category: 'cover'});
+	const wide2 = makeAsset({id: 'wide2', category: 'cover', locales: ['ja-jp']});
+	const portrait = makeAsset({id: 'portrait', category: 'cover', locales: ['de-de', 'ja-jp']});
+	const unknown = makeAsset({id: 'unknown', category: 'cover', version: {kind: 'archived', date: '2019-03-01T00:00:00.000Z'}});
+	const assets = [wide, wide2, portrait, unknown];
+	const inspections = new Map([
+		[wide.id, {dimensions: size(3840, 2160)}],
+		[wide2.id, {dimensions: size(1920, 1080)}],
+		[portrait.id, {dimensions: size(1440, 2160)}],
+	]);
+	const context = {inspections, assets, pageLocale: 'es-es'};
+	const groups = (grouping: Parameters<typeof createImageGrouper>[0]) => {
+		const groupOf = createImageGrouper(grouping, context);
+		return groupOf ? splitIntoGroups(assets, groupOf).map(({key, assets: members}) => [key, members.map(({id}) => id)]) : null;
+	};
+
+	it('makes no groups for none', () => {
+		expect(groups('none')).toBeNull();
+	});
+
+	it('groups by size from the largest, unknown sizes last', () => {
+		expect(groups('resolution')).toEqual([['3840x2160', ['wide']], ['1440x2160', ['portrait']], ['1920x1080', ['wide2']], ['unknown', ['unknown']]]);
+	});
+
+	it('groups by shape from the widest, with the names of the common shapes', () => {
+		expect(groups('aspectRatio')).toEqual([['16:9', ['wide', 'wide2']], ['2:3', ['portrait']], ['unknown', ['unknown']]]);
+		expect(aspectRatioName(size(460, 215)).name).toBe('2.14:1');
+		expect(aspectRatioName(size(1000, 1850)).name).toBe('1:1.85');
+	});
+
+	it('groups by date: the current art first, then the older art by year', () => {
+		const pastEvent = makeAsset({id: 'past', version: {kind: 'pastSeasonal'}});
+		const recent = makeAsset({id: 'recent', version: {kind: 'archived', date: '2024-12-15T00:00:00.000Z'}});
+		const groupOf = createImageGrouper('date', context);
+		expect(groupOf && splitIntoGroups([unknown, recent, wide, pastEvent], groupOf).map(({key}) => key)).toEqual(['current', 'pastEvents', '2024', '2019']);
+	});
+
+	it('groups by store: the store of the link first, an image of several stores with the first one', () => {
+		expect(groups('language')).toEqual([['es-es', ['wide', 'unknown']], ['de-de', ['portrait']], ['ja-jp', ['wide2']]]);
+	});
+
+	it('gathers the images of a group that are not next to each other', () => {
+		const groupOf = createImageGrouper('aspectRatio', context);
+		expect(groupOf && splitIntoGroups([wide, portrait, wide2], groupOf).map(({assets: members}) => members.length)).toEqual([2, 1]);
+	});
+
+	it('remembers a valid grouping and replaces an unknown one', () => {
+		expect(parsePreferences({groupBy: 'language'}).groupBy).toBe('language');
+		expect(parsePreferences({groupBy: 'colour'}).groupBy).toBe(DEFAULT_PREFERENCES.groupBy);
 	});
 });

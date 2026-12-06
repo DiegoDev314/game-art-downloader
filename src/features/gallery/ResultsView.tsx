@@ -17,6 +17,7 @@ import {initialLanguagesState, initialOlderArtState, type LanguagesState, type O
 import {useAssetLabels} from './assetLabels.ts';
 import {CategorySection} from './CategorySection.tsx';
 import {useDuplicateTexts} from './duplicateTexts.ts';
+import {createImageGrouper} from './grouping.ts';
 import {ImagePreviewDialog} from './ImagePreviewDialog.tsx';
 import {hasStoresToSearch, missingImageTypes} from './imageTypes.ts';
 import {LanguageSearchPanel} from './LanguageSearchPanel.tsx';
@@ -116,12 +117,18 @@ export function ResultsView({
 		[collapseOverrides, preferences.collapseAddOns],
 	);
 
+	// Groups inside each section: the arrangement sorts by group, so the file names follow the
+	// order on screen, and each section splits its images into runs of one group.
+	const groupOf = useMemo(
+		() => createImageGrouper(preferences.groupBy, {inspections, assets: shownAssets, pageLocale}),
+		[inspections, pageLocale, preferences.groupBy, shownAssets],
+	);
 	const assets = useMemo(
 		() =>
 			deduplication
-				? analysisService.arrange(shownAssets, inspections, duplicates, (asset) => areCopiesShown(sectionKeyOf(asset)), preferences.sortOrder)
+				? analysisService.arrange(shownAssets, inspections, duplicates, (asset) => areCopiesShown(sectionKeyOf(asset)), preferences.sortOrder, groupOf ?? undefined)
 				: shownAssets,
-		[analysisService, areCopiesShown, deduplication, duplicates, inspections, preferences.sortOrder, shownAssets],
+		[analysisService, areCopiesShown, deduplication, duplicates, groupOf, inspections, preferences.sortOrder, shownAssets],
 	);
 	const {short: labels, full: fullLabels} = useAssetLabels(assets);
 	const {selected, toggle, setSelected} = useSelection(result.assets, {includeAddOns: preferences.selectAddOns});
@@ -382,6 +389,8 @@ export function ResultsView({
 			<ResultsToolbar
 				sortOrder={preferences.sortOrder}
 				onSortOrderChange={(sortOrder) => withViewTransition(() => updatePreferences({sortOrder}))}
+				groupBy={preferences.groupBy}
+				onGroupByChange={(groupBy) => withViewTransition(() => updatePreferences({groupBy}))}
 				game={groupCount((asset) => !asset.addOn)}
 				addOns={addOnSections.length > 0 ? groupCount((asset) => Boolean(asset.addOn)) : null}
 				onSelectGroup={(group, value) => setSelected(assets.filter((asset) => Boolean(asset.addOn) === (group === 'addOns')).map(({id}) => id), value)}
@@ -423,6 +432,7 @@ export function ResultsView({
 							onPreview={onPreview}
 							onDownload={onDownload}
 							pageStore={pageStore}
+							groupOf={groupOf}
 						/>
 					))}
 				</div>
