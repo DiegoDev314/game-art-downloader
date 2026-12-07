@@ -1,8 +1,10 @@
 // Takes the screenshots of the README with headless Chrome, driven through the DevTools protocol.
 //
 // Start the app first (npm run dev), then run:  node scripts/capture-readme-screenshots.mjs [scene…]
-// Scenes: home, results, preview, languages-picker, languages-results, duplicates (default: all).
-// The screenshots go to docs/images, at 1440 × 900 in the dark theme and in American English.
+// Scenes: home, results, preview, languages-picker, languages-results, duplicates, older-art
+// (default: all). The screenshots go to docs/images: a 1440 × 900 window drawn at 1.25 × its size
+// (1800 × 1125 pixels), in the dark theme and in American English. The older-art scene reads the
+// Internet Archive, which is slow: it can take several minutes.
 // Set CHROME to the path of Chrome or Chromium when it is not in the usual place.
 import {spawn} from 'node:child_process';
 import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
@@ -16,6 +18,8 @@ const CHROME = process.env.CHROME ?? {
 const APP = process.env.APP_URL ?? 'http://localhost:5173/';
 const PAGE = 'https://store.playstation.com/en-us/concept/10000657'; // HELLDIVERS 2
 const PORT = 9333;
+/** Pixels per CSS pixel: the layout of a 1440 × 900 window, with sharper text and pictures. */
+const SCALE = 1.25;
 const out = join(import.meta.dirname, '..', 'docs', 'images');
 const only = new Set(process.argv.slice(2));
 const profile = mkdtempSync(join(tmpdir(), 'readme-screenshots-'));
@@ -99,7 +103,7 @@ const HELPERS = `
 try {
 	await send('Page.enable');
 	await send('Runtime.enable');
-	await send('Emulation.setDeviceMetricsOverride', {width: 1440, height: 900, deviceScaleFactor: 1, mobile: false});
+	await send('Emulation.setDeviceMetricsOverride', {width: 1440, height: 900, deviceScaleFactor: SCALE, mobile: false});
 	await send('Emulation.setEmulatedMedia', {features: [{name: 'prefers-color-scheme', value: 'dark'}, {name: 'prefers-reduced-motion', value: 'reduce'}]});
 
 	// 1. Home page.
@@ -108,67 +112,98 @@ try {
 	await run(HELPERS);
 	if (wanted('home')) await capture('home');
 
-	// 2. Results of the Store page, once every image is analysed.
-	await send('Page.navigate', {url: `${APP}?lang=en-US&url=${encodeURIComponent(PAGE)}`});
-	await waitFor(`document.querySelector('main h2') && document.querySelectorAll('main li img').length > 10`, 'results');
-	await run(HELPERS);
-	await waitFor(`window.__idle() && document.body.textContent.includes('duplicate')`, 'analysis');
-	await run(`window.__scrollTo(document.querySelector('main h2'), 28)`);
-	if (wanted('results')) await capture('results');
+	// Scenes 2 to 6 follow one another from one result; the older art starts from a new one.
+	if (['results', 'preview', 'languages-picker', 'languages-results', 'duplicates'].some(wanted)) {
+		// 2. Results of the Store page, once every image is analysed.
+		await send('Page.navigate', {url: `${APP}?lang=en-US&url=${encodeURIComponent(PAGE)}`});
+		await waitFor(`document.querySelector('main h2') && document.querySelectorAll('main li img').length > 10`, 'results');
+		await run(HELPERS);
+		await waitFor(`window.__idle() && document.body.textContent.includes('duplicate')`, 'analysis');
+		await run(`window.__scrollTo(document.querySelector('main h2'), 28)`);
+		if (wanted('results')) await capture('results');
 
-	// 3. Preview of the first cover.
-	if (wanted('preview')) {
-		await run(`document.querySelector('button[aria-label^="Enlarge: Widescreen cover 1"]').click()`);
-		await waitFor(`document.querySelector('dialog[open] img')?.complete`, 'preview');
-		await sleep(1500);
-		await capture('preview');
-		await run(`document.querySelector('dialog[open] button[aria-label="Close"]').click()`);
-		await sleep(600);
-	}
-
-	// 4. Store picker with four stores picked.
-	await run(`window.__byText('button', 'Pick stores').click()`);
-	await sleep(600);
-	await run(`['DE-DE', 'JA-JP', 'KO-KR', 'ZH-HANS-HK'].forEach((code) => [...document.querySelectorAll('label')].find((label) => label.textContent.includes(code)).querySelector('input').click())`);
-	await run(`window.__scrollTo(document.querySelector('main h2'), 28)`);
-	if (wanted('languages-picker')) await capture('languages-picker');
-
-	// 5. Art of the other stores, with the badge of a cover found in several stores unfolded.
-	await run(`[...document.querySelectorAll('button')].find((button) => /^Search 4 stores/.test(button.textContent.trim())).click()`);
-	await waitFor(`document.body.textContent.match(/new images? found|No new art|stopped answering/)`, 'language search', 400_000);
-	await waitFor(`window.__idle()`, 'analysis of the new images', 400_000);
-	await sleep(1500);
-	await run(`window.__byText('button', 'Hide stores')?.click()`);
-	await sleep(800);
-	const badge = await run(`(() => {
-		const tiles = [...window.__section('Covers').querySelectorAll('li')];
-		const tile = tiles.find((li) => /\\+\\d/.test(li.textContent) && li.querySelector('img'));
-		if (!tile) {
-			// No cover was found in several stores: show the covers of the other stores, with their translated logos.
-			const regional = tiles.find((li) => li.textContent.includes('DE-DE'));
-			if (regional) window.__scrollTo(regional, 60);
-			return null;
+		// 3. Preview of the first cover.
+		if (wanted('preview')) {
+			await run(`document.querySelector('button[aria-label^="Enlarge: Widescreen cover 1"]').click()`);
+			await waitFor(`document.querySelector('dialog[open] img')?.complete`, 'preview');
+			await sleep(1500);
+			await capture('preview');
+			await run(`document.querySelector('dialog[open] button[aria-label="Close"]').click()`);
+			await sleep(600);
 		}
-		window.__scrollTo(tile, 330);
-		const head = [...tile.querySelectorAll('span')].find((span) => /\\+\\d/.test(span.textContent) && span.querySelector('svg'));
-		const box = (head ?? tile).getBoundingClientRect();
-		return {x: box.left + box.width / 2, y: box.top + box.height / 2};
-	})()`);
-	if (badge) {
-		await sleep(800);
-		await send('Input.dispatchMouseEvent', {type: 'mouseMoved', x: badge.x, y: badge.y});
-	}
-	if (wanted('languages-results')) await capture('languages-results');
-	await send('Input.dispatchMouseEvent', {type: 'mouseMoved', x: 5, y: 5});
 
-	// 6. The copies, shown on request.
-	await run(`[...document.querySelectorAll('button')].find((button) => /^Show(Hide)?$/.test(button.textContent.trim())).click()`);
-	await sleep(1500);
-	await run(`(() => {
-		const copy = [...window.__section('Covers').querySelectorAll('li')].find((li) => li.textContent.includes('Duplicate'));
-		window.__scrollTo(copy, 230);
-	})()`);
-	if (wanted('duplicates')) await capture('duplicates');
+		// 4. Store picker with four stores picked.
+		await run(`window.__byText('button', 'Pick stores').click()`);
+		await sleep(600);
+		await run(`['DE-DE', 'JA-JP', 'KO-KR', 'ZH-HANS-HK'].forEach((code) => [...document.querySelectorAll('label')].find((label) => label.textContent.includes(code)).querySelector('input').click())`);
+		await run(`window.__scrollTo(document.querySelector('main h2'), 28)`);
+		if (wanted('languages-picker')) await capture('languages-picker');
+
+		// 5. Art of the other stores, with the badge of a cover found in several stores unfolded.
+		await run(`[...document.querySelectorAll('button')].find((button) => /^Search 4 stores/.test(button.textContent.trim())).click()`);
+		await waitFor(`document.body.textContent.match(/new images? found|No new art|stopped answering/)`, 'language search', 400_000);
+		await waitFor(`window.__idle()`, 'analysis of the new images', 400_000);
+		await sleep(1500);
+		await run(`window.__byText('button', 'Hide stores')?.click()`);
+		await sleep(800);
+		const badge = await run(`(() => {
+			const tiles = [...window.__section('Covers').querySelectorAll('li')];
+			const tile = tiles.find((li) => /\\+\\d/.test(li.textContent) && li.querySelector('img'));
+			if (!tile) {
+				// No cover was found in several stores: show the covers of the other stores, with their translated logos.
+				const regional = tiles.find((li) => li.textContent.includes('DE-DE'));
+				if (regional) window.__scrollTo(regional, 60);
+				return null;
+			}
+			window.__scrollTo(tile, 330);
+			const head = [...tile.querySelectorAll('span')].find((span) => /\\+\\d/.test(span.textContent) && span.querySelector('svg'));
+			const box = (head ?? tile).getBoundingClientRect();
+			return {x: box.left + box.width / 2, y: box.top + box.height / 2};
+		})()`);
+		if (badge) {
+			await sleep(800);
+			await send('Input.dispatchMouseEvent', {type: 'mouseMoved', x: badge.x, y: badge.y});
+		}
+		if (wanted('languages-results')) await capture('languages-results');
+		await send('Input.dispatchMouseEvent', {type: 'mouseMoved', x: 5, y: 5});
+
+		// 6. The copies, shown on request.
+		await run(`[...document.querySelectorAll('button')].find((button) => /^Show(Hide)?$/.test(button.textContent.trim())).click()`);
+		await sleep(1500);
+		await run(`(() => {
+			const copy = [...window.__section('Covers').querySelectorAll('li')].find((li) => li.textContent.includes('Duplicate'));
+			window.__scrollTo(copy, 230);
+		})()`);
+		if (wanted('duplicates')) await capture('duplicates');
+	}
+
+	// 7. Older art of the store of the link, grouped by date. A new result without other stores, so
+	// only the archived copies of one page are read.
+	if (wanted('older-art')) {
+		await send('Page.navigate', {url: `${APP}?lang=en-US&url=${encodeURIComponent(PAGE)}`});
+		await waitFor(`document.querySelector('main h2') && document.querySelectorAll('main li img').length > 10`, 'results again');
+		await run(HELPERS);
+		await waitFor(`window.__idle()`, 'analysis');
+		await run(`window.__byText('button', 'Search older art').click()`);
+		await waitFor(
+			`/older images? found|No older art found|stopped answering/.test(document.body.textContent) && window.__idle()`,
+			'older art',
+			1_200_000,
+		);
+		// The toolbar select of the groups; React reads the value through the native setter.
+		await run(`(() => {
+			const select = [...document.querySelectorAll('main select')].find((element) => [...element.options].some(({value}) => value === 'language'));
+			Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, 'date');
+			select.dispatchEvent(new Event('change', {bubbles: true}));
+		})()`);
+		await sleep(1500);
+		// The first group of older covers, below the art shown now.
+		await run(`(() => {
+			const headings = [...window.__section('Covers').querySelectorAll('h4')];
+			window.__scrollTo(headings.find((heading) => !heading.textContent.startsWith('Current art')) ?? headings[0], 28);
+		})()`);
+		await capture('older-art');
+	}
 } finally {
 	socket.close();
 	chrome.kill();

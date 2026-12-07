@@ -60,6 +60,11 @@ have.
 
 ![Covers from other stores, each with a badge naming its store](docs/images/languages-results.webp)
 
+**Older art.** Earlier versions of the art come from the archived copies of the store pages, in
+every store shown. Each section can be grouped by date, size, shape or store.
+
+![Older covers grouped by date, each with a badge giving the date of its version](docs/images/older-art.webp)
+
 ## What it does
 
 ### Original files, sorted
@@ -67,7 +72,8 @@ have.
 - Every image is downloaded at the resolution of its original file (for example 3840 × 2160),
   not as the thumbnail the page shows.
 - Images are grouped into covers, screenshots, artwork and logos, and can be sorted by shape,
-  by resolution or in page order.
+  by resolution, by date (newest first) or in page order. Each section can also be split into
+  groups by size, shape, date or store.
 - The add-ons (DLC) of the game get a section each. The game images show first, and the add-ons
   follow while they load.
 - On PlayStation, the background and character layers that the PS5 menu uses are included.
@@ -125,15 +131,17 @@ HELLDIVERS™ 2.zip
   different file once), and the seasonal art of past events; it reads the archived store pages,
   busiest months first, only when a list does not answer. On PlayStation and Nintendo, which give
   each version of a picture its own address, it reads the archived copies of the page, busiest
-  months first, and takes each old image from the store when it still has it. The archive is
+  months first, and takes each old image from the store when it still has it. It searches every
+  store shown: the store of the link and the stores searched in **Art in other languages**; a
+  store that you show later is searched too, and its older images carry its badge. The archive is
   slow, so it can take several minutes: the images appear as they are found, and if the archive
   does not answer, **Search what is missing** reads only the rest later. Each one shows a badge
   with its version (`Past event`, `Jun 2019`…). Steam is read through its public API, and the
   seasonal art that the store shows now is marked too.
 - **Shareable results.** The address of the application repeats the search, for example
   `?url=https://store.playstation.com/…`.
-- **Preferences.** Order, copies, index, DLC selection and `sources.txt` are remembered in your
-  browser. This can be turned off.
+- **Preferences.** Order, groups, copies, index, DLC selection and `sources.txt` are remembered in
+  your browser. This can be turned off.
 - **Languages.** English (UK and US), Spanish, French, German, Portuguese (Brazil), Russian,
   Japanese and Simplified Chinese.
 - **Light and dark theme.** It follows your system until you choose one with the button next to

@@ -61,12 +61,14 @@ A search goes through these stages:
    classifies each one (cover, screenshot, artwork, logo). It sends the images of the game
    first, then the add-ons (DLC) when they are ready.
 3. **Analyse.** In the background, the application reads the real resolution of each original
-   file and a perceptual fingerprint of its preview, finds the copies and sorts the images.
+   file and a perceptual fingerprint of its preview, finds the copies and sorts the images (by
+   shape, resolution, date or page order), optionally in groups inside each section.
 4. **Export.** The user selects images and downloads them one by one or as a ZIP file with one
    folder for each category.
 
 After a result, the user can also search the stores of other regions for art that the page
-does not have (a translated logo, a localised cover).
+does not have (a translated logo, a localised cover), and the older versions of the art that the
+Internet Archive kept, in every store shown ([7.8](#78-steam)).
 
 ### Supported sites
 
@@ -214,12 +216,18 @@ oxlint rejects import cycles (`import/no-cycle`).
 | Pattern                 | Where                                                     | Why                                                          |
 |-------------------------|-----------------------------------------------------------|--------------------------------------------------------------|
 | Ports and adapters      | `src/core/ports` and their implementations                | The domain is testable without a network or a browser.       |
+| Composition root        | `createAppServices`                                       | One place to wire implementations. Services get their dependencies in the constructor, so tests pass the fakes of `src/testing/fakes.ts`. |
 | Strategy                | `ImageProvider`, `FileNamingStrategy`                     | One interchangeable implementation per site or naming rule.  |
 | Registry and chain of responsibility | `ProviderRegistry`                           | The first provider that accepts the URL handles it.          |
 | Template method         | `HtmlPageProvider`                                        | The base class downloads the page; subclasses only parse it. |
-| Decorator               | `ArchivedHttpClient`, `CachingImageInspector`             | Wayback Machine access and caching without touching the wrapped class. |
+| Decorator               | `ArchivedHttpClient`, `CachingImageInspector`, `createHostThrottledFetch` | Wayback Machine access, caching and the pace of the requests to the archive ([7.8](#78-steam)) without touching the wrapped code. |
+| Adapter                 | `proxy/adapters`                                          | One proxy handler, on the standard `Request` and `Response`, runs in Vite, on `node:https` and in a Cloudflare Worker ([10](#10-cors-proxy)). |
+| Factory function        | `createProxyHandler`, `createProxyUrlResolver`, `createHostThrottledFetch`, `createArchive` of `ZipExportService` | Configured objects that the caller can replace. The export gets a new archive writer each time. |
+| Collector               | `ImageCollection`                                         | An image found twice is kept once, with the richer entry ([6.1](#61-images)). |
 | State machine (reducer) | `searchReducer`                                           | All search transitions in one pure function.                 |
-| Composition root        | `createAppServices`                                       | One place to wire implementations.                           |
+| Discriminated unions    | `SearchState`, `ProviderResolution`                       | The compiler checks that every case is handled. Normal outcomes need no `null` and no exception. |
+| Cooperative cancellation | `AbortSignal` through the ports, the services and the throttle | **Stop** ends the requests in flight and the requests that wait for their turn. |
+| Context and hooks       | `useServices`, the preferences, notifications and language providers, `useImageSearch`, `useZipExport`, `useImageAnalysis`… | Components mostly render. The logic of each feature is in its hook ([11.1](#111-structure-and-state)). |
 
 Two rules hold across the code:
 
@@ -282,6 +290,15 @@ The gallery stays usable.
 3. `deduplicate` finds the copies ([8](#8-duplicate-detection)).
 4. `arrange` sorts each section in the order that the user chose and renames the files in that
    order.
+
+**Images added later.** The add-ons, the art of other stores and older art arrive after the
+first result. `useImageAnalysis` keeps one `InspectionQueue` (`ImageAnalysisService.createQueue`)
+for the whole result: it inspects each image once, 6 at a time, so a list that grows only queues
+its new images, and the inspections in flight go on. Copies are found once per list, when its
+last image is inspected. Until then the gallery keeps the copies of the last analysis that ended,
+and the images that it did not see (`held`) stay out of the gallery: they could be copies of
+images already shown. They appear together, without their copies, so the grid moves once. The
+images of the first result show at once.
 
 `CachingImageInspector` answers from `IndexedDbInspectionCache` first. The key contains the
 original URL, the preview URL and `INSPECTION_VERSION`. Change that constant whenever the
@@ -552,6 +569,7 @@ A provider that can find the same game in other stores adds a `LanguageSearch` t
 | `locales`            | Stores that can be searched, `pageLocale` included.              |
 | `expectedImageTypes` | Kinds of art the stores usually publish (for the missing-art notice). |
 | `search(request, context)` | Reads `request.locales`, with or without add-ons.          |
+| `storePage(locale)`  | Optional. Page of the game in a store, whose archived copies hold its older art (see "Every store shown" in [7.8](#78-steam)). |
 
 `ImageExtractionService.searchOtherLanguages` merges the new images: an image already present is
 not added again, but its `locales` grows; new images get locale file names
@@ -731,6 +749,29 @@ snapshot); the archive keys the captures by the first page that the provider rea
    oldest page that shows it: the months are read by number of captures, so when an older page
    shows an image already found, the image is given again with that date, and the merge
    (`uniqueById`) keeps the older date of two archived versions of one image.
+
+**Every store shown** (`StoreArchivesOlderArtSearch`,
+`src/core/services/StoreArchivesOlderArtSearch.ts`). Each store publishes art of its own (a
+translated logo, a localised cover), and so did its older pages, so the older art is searched in
+every store whose images the gallery shows: the store of the link and the stores of other
+languages that were searched and are not hidden (`olderArtStores` in `searchReducer.ts`). The
+result gets a `StoreArchivesOlderArtSearch` (`perStore`), which keeps one
+`ArchivedPagesOlderArtSearch` per store and reads the stores one after the other, the store of the
+link first; the older images of another store carry its locale (badge and file name, like the art
+of the search in other languages). The page of a store comes from `LanguageSearch.storePage`, and
+the registry finds the provider that reads it:
+
+| Site        | Page of a store                                                                         |
+|-------------|-----------------------------------------------------------------------------------------|
+| PlayStation | The concept page of the store (`storeConceptUrl`), known before the store is searched.   |
+| Nintendo    | The page that the search in other regions read: the game page of Europe, or the page that `ec.nintendo.com/apps/…` redirected to, rebuilt from the ids it gives (`storePageAddress`: store page of the Americas, Japanese store, web eShop). Known once the store was searched. |
+
+`OlderArtOutcome.completeLocales` lists the stores read in full. A store shown later (a new search
+in other languages, a store shown again) is searched with the next search; the searches of the
+stores read in full ask nothing again. Once the user searched older art, a store shown later is
+searched without asking, once (`storesToSearchAutomatically`): a store that the archive did not
+finish waits for **Search what is missing**, so a busy archive is not asked again and again.
+Steam needs none of this: its lists of captures hold the files of every language.
 
 The retries, the pace, the sources left for later and the progress (1 step for the sparkline, 1
 per month) are those of the search of Steam. A page that the archive does not give is left for
@@ -916,7 +957,18 @@ During a search the page URL is written to the address (`history.replaceState`, 
 - Images keep their aspect ratio: `--ratio` sets the width so a row has one height, and the
   last row grows up to 1.8 times its natural size.
 - After the analysis, sections are sorted by the chosen order: `aspectRatio` (widest first,
-  ratios compared to two decimals, default), `resolution` or `page`. File names follow.
+  ratios compared to two decimals, default), `resolution`, `date` or `page`. `date` goes from
+  the newest version to the oldest (`artTimeOf`): the art that the store shows now (usual or
+  seasonal), then the art of past events, then the archived versions by the date of their
+  capture, the undated ones last; images of the same date sit by shape. File names follow.
+- Each section can split its images into groups, under a small heading with a count and a
+  select-all checkbox (`grouping.ts`): `resolution` (exact size, largest first), `aspectRatio`
+  (`16:9`, `2:3`… within 1.5 %, else the ratio to two decimals; widest first), `date` (current
+  art, past events, then one group per year) or `language` (the store of the link first, then
+  the other stores in alphabetical order; an image of several stores goes with the first). Images
+  of unknown size or date go last. `createImageGrouper` gives `arrange` the group of each image,
+  so the images are sorted by group and then by the chosen order, and file names and the preview
+  follow the order on screen. `splitIntoGroups` splits each section for display.
 - Default selection: everything except `other`, `mobile` variants and add-ons (a game can have
   48 add-ons; the preference "Select the DLC images" changes this).
 - Shift + click applies the clicked state to the range since the last click, skipping folded
@@ -956,9 +1008,18 @@ It goes away once every store of the panel was searched (`hasStoresToSearch`).
 
 `OlderArtPanel` appears under it when the result has an `OlderArtSearch`, with one button. Its
 state is `older` in `searchReducer` (`olderStarted`, `olderSucceeded`, `olderFailed`); it runs
-alone (never with a search in other regions), and after a complete search the button goes away.
+alone (never with a search in other regions). For a search by store the panel names the stores
+searched, and `older` keeps the stores read in full (`searchedStores`) and the stores asked for
+(`attemptedStores`). The button offers "Search older art in N stores", then "Search what is
+missing" after an incomplete search, or "Search N new stores" when stores were shown since; it
+goes away when every store shown was read in full.
 Seasonal and older images carry a badge with the history icon (`Seasonal`, `Past event` or the
 month of the capture, `versionLabels.ts`), and their full label names it.
+
+The badges of an image (copy, version, stores) share one container along the bottom edge
+(`.badges`, `flex-wrap: wrap-reverse`). They fill the bottom row and a badge that does not fit
+goes on a row above: on a narrow tile the date keeps its whole text and the store badge moves
+up, still on the right.
 
 ### 11.4 Preferences
 
@@ -969,6 +1030,7 @@ default. Turning off "Remember my preferences" deletes the stored value.
 | Preference              | Default       |
 |-------------------------|---------------|
 | Order of the images     | `aspectRatio` |
+| Groups of the images    | `none`        |
 | Fold the DLC sections   | Off           |
 | Select the DLC images   | Off           |
 | Show duplicates         | Off           |
@@ -1079,10 +1141,12 @@ The interface lists the new site and the proxy accepts its hosts without other c
 ### 14.3 Update the README screenshots
 
 Start `npm run dev`, then run `node scripts/capture-readme-screenshots.mjs`. The script drives
-headless Chrome through the DevTools protocol and writes WebP images (1440 × 900, dark theme,
-American English) to `docs/images`. Pass scene names (`home`, `results`, `preview`,
-`languages-picker`, `languages-results`, `duplicates`) to take only some, and set `CHROME` when
-Chrome is not in its usual place.
+headless Chrome through the DevTools protocol and writes WebP images to `docs/images`: the layout
+of a 1440 × 900 window drawn at 1.25 × (1800 × 1125 pixels), in the dark theme and in American
+English. Pass scene names (`home`, `results`, `preview`, `languages-picker`, `languages-results`,
+`duplicates`, `older-art`) to take only some, and set `CHROME` when Chrome is not in its usual
+place. The `older-art` scene searches the older art of the store of the link, so it reads the
+Internet Archive at its slow pace ([7.8](#78-steam)) and can take several minutes.
 
 ### 14.4 Publish on GitHub Pages
 
