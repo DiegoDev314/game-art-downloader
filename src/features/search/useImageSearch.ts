@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useReducer, useRef} from 'react';
+import {useCallback, useEffect, useLayoutEffect, useReducer, useRef} from 'react';
 import {useServices} from '../../app/useServices.ts';
 import {AppError} from '../../core/domain/AppError.ts';
 import type {LanguageSearchRequest} from '../../core/domain/ExtractionResult.ts';
@@ -29,10 +29,11 @@ export interface ImageSearch {
 	 */
 	readonly setLanguagesVisible: (locales: readonly string[], visible: boolean) => void;
 	/**
-	 * Searches older versions of the art of the current result. It does nothing while another
+	 * Searches older versions of the art of the current result: in the store of the page and, for
+	 * a search by store, in the given stores of other languages. It does nothing while another
 	 * search runs.
 	 */
-	readonly searchOlderArt: () => void;
+	readonly searchOlderArt: (locales: readonly string[]) => void;
 	/** Ends the search for older art early, keeping the images found until then. */
 	readonly stopOlderArt: () => void;
 }
@@ -54,7 +55,9 @@ export function useImageSearch(): ImageSearch {
 	const controllerRef = useRef<AbortController | null>(null);
 	const stopRef = useRef<AbortController | null>(null);
 	const stateRef = useRef(state);
-	useEffect(() => {
+	// A layout effect runs before the effects of the components below, so one that starts a
+	// search as soon as the state allows it (the older art of a store shown later) sees this state.
+	useLayoutEffect(() => {
 		stateRef.current = state;
 	}, [state]);
 
@@ -132,7 +135,7 @@ export function useImageSearch(): ImageSearch {
 		[extraction],
 	);
 
-	const searchOlderArt = useCallback(() => {
+	const searchOlderArt = useCallback((locales: readonly string[]) => {
 		const current = stateRef.current;
 		if (current.status !== 'success' || !current.result.isComplete || current.languages.running || current.older.isRunning) return;
 		if (controllerRef.current) return;
@@ -141,11 +144,11 @@ export function useImageSearch(): ImageSearch {
 		controllerRef.current = controller;
 		stopRef.current = stop;
 		const isCurrent = () => controllerRef.current === controller;
-		dispatch({type: 'olderStarted'});
-		stateRef.current = searchReducer(current, {type: 'olderStarted'});
+		dispatch({type: 'olderStarted', locales});
+		stateRef.current = searchReducer(current, {type: 'olderStarted', locales});
 
 		extraction
-			.searchOlderArt(current.result, {
+			.searchOlderArt(current.result, locales, {
 				signal: controller.signal,
 				stopSignal: stop.signal,
 				onRelatedProgress: (progress) => {
@@ -155,8 +158,8 @@ export function useImageSearch(): ImageSearch {
 					if (isCurrent()) dispatch({type: 'olderPartial', result});
 				},
 			})
-			.then(({result, blocked, incomplete}) => {
-				if (isCurrent()) dispatch({type: 'olderSucceeded', result, blocked, incomplete, stopped: stop.signal.aborted});
+			.then(({result, blocked, incomplete, completeLocales}) => {
+				if (isCurrent()) dispatch({type: 'olderSucceeded', result, blocked, incomplete, stopped: stop.signal.aborted, completeLocales});
 			})
 			.catch((error: unknown) => {
 				const appError = AppError.from(error);

@@ -22,7 +22,18 @@ export interface StorePageContent {
 	/** Application id of the product, the same in every region. */
 	readonly applicationId?: string;
 	readonly platform?: NintendoPlatform;
+	/** Kind of page and the id of the product in its address, when the page gives it. */
+	readonly source?: StorePageSource;
 }
+
+/** What gives back the address of a store page (see `NintendoRegionalSearch.storePage`). */
+export type StorePageSource =
+	/** A title page of the web eShop: `ec.nintendo.com/<COUNTRY>/<language>/titles/<nsuid>`. */
+	| { readonly kind: 'eshop'; readonly nsuid: string }
+	/** A store page of the Americas: `www.nintendo.com/<locale>/store/products/<urlKey>/`. */
+	| { readonly kind: 'americas'; readonly urlKey: string }
+	/** A product page of the Japanese store: `store-jp.nintendo.com/item/software/D<nsuid>`. */
+	| { readonly kind: 'japan'; readonly nsuid: string };
 
 /**
  * Reads a product page of the Japanese store and adds the square icon of the search API of
@@ -33,7 +44,12 @@ export interface StorePageContent {
 export async function readJapanStorePage(html: string, context: ExtractionContext, nsuid?: string): Promise<StorePageContent> {
 	const page = parseJapanStorePage(html);
 	const productNsuid = nsuid ?? page.nsuid;
-	const content = {title: page.title, images: page.images, ...(page.applicationId ? {applicationId: page.applicationId} : {})};
+	const content = {
+		title: page.title,
+		images: page.images,
+		...(page.applicationId ? {applicationId: page.applicationId} : {}),
+		...(productNsuid ? {source: {kind: 'japan', nsuid: productNsuid} as const} : {}),
+	};
 	if (context.isArchive || !page.title || !productNsuid) return content;
 
 	const title = page.title;
@@ -60,10 +76,11 @@ export async function readAnyStorePage(html: string, context: ExtractionContext,
 			images: eshopTitleImages(eshop, eshopAddOnUrl),
 			...(eshop.applicationId ? {applicationId: eshop.applicationId} : {}),
 			...(eshop.platform ? {platform: eshop.platform} : {}),
+			...(eshop.nsuid ? {source: {kind: 'eshop', nsuid: eshop.nsuid} as const} : {}),
 		};
 	}
-	const americas = parseAmericasStorePage(html);
-	if (americas.images.length > 0) return americas;
+	const {urlKey, ...americas} = parseAmericasStorePage(html);
+	if (americas.images.length > 0) return {...americas, ...(urlKey ? {source: {kind: 'americas', urlKey} as const} : {})};
 	const japan = await readJapanStorePage(html, context);
 	if (japan.images.length > 0) return japan;
 	const title = stripTitleSuffix(findMetaContent(html, 'og:title') ?? findDocumentTitle(html));

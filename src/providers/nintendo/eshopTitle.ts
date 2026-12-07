@@ -30,6 +30,8 @@ export interface EshopAddOn {
 /** What an eShop title page shows. */
 export interface EshopTitle {
 	readonly name?: string;
+	/** eShop id of the title in its region (`nsUid`), when the page gives it. */
+	readonly nsuid?: string;
 	/** Application id of the title (`applications[0].id`), the same in every region. */
 	readonly applicationId?: string;
 	/** Platform of the title (`labelPlatform`). */
@@ -70,11 +72,13 @@ export function parseEshopTitlePage(html: string): EshopTitle | null {
 	for (const upgrade of asArray(item.upgradeInfo)) addAddOn(asRecord(upgrade)?.upgradeDlcItem);
 
 	const name = asText(item.formalName);
+	const nsuid = asIdentifier(item.nsUid);
 	const heroBannerUrl = asText(item.heroBannerUrl);
 	const applicationId = asText(asRecord(asArray(item.applications)[0])?.id);
 	const platform = readNintendoPlatform(item.labelPlatform);
 	return {
 		...(name ? {name} : {}),
+		...(nsuid ? {nsuid} : {}),
 		...(applicationId ? {applicationId} : {}),
 		...(platform ? {platform} : {}),
 		...(heroBannerUrl ? {heroBannerUrl} : {}),

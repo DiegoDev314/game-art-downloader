@@ -18,7 +18,14 @@ import {
 } from './__fixtures__/pages.ts';
 import {europeSearchUrl, parseEuropeSearch} from './europeSearch.ts';
 import {japanSearchUrl} from './japanStore.ts';
-import {eshopApplicationUrl, NINTENDO_STORE_LOCALES, nintendoLanguageSearch, NintendoRegionalSearch, nintendoStoreLocale} from './regionalImages.ts';
+import {
+	eshopApplicationUrl,
+	NINTENDO_STORE_LOCALES,
+	nintendoLanguageSearch,
+	NintendoRegionalSearch,
+	nintendoStoreLocale,
+	storePageAddress,
+} from './regionalImages.ts';
 
 const APP = '010074f013262000';
 const GERMAN_PAGE = '/de-de/Spiele/Nintendo-Switch-Spiele/Xenoblade-Chronicles-3-2168340.html';
@@ -82,6 +89,27 @@ describe('Nintendo stores of other regions', () => {
 		expect(images.some(({addOn}) => addOn)).toBe(false);
 		expect(progress.at(0)).toEqual({stage: 'languages', done: 0, total: 4});
 		expect(progress.at(-1)).toEqual({stage: 'languages', done: 4, total: 4});
+	});
+
+	it('knows the page of the game in each store read, for its older art', async () => {
+		const search = new NintendoRegionalSearch({applicationId: APP, platform: 'HAC'}, 'en-gb');
+		expect(search.storePage('de-de')).toBeNull();
+		await search.search(request(['en-us', 'ja-jp', 'zh-hant-hk', 'de-de']), {http: new FakeHttpClient(responses())});
+		// The web eShop (Hong Kong, Australia): its title page, from the id of the title.
+		expect(search.storePage('zh-hant-hk')).toBe('https://ec.nintendo.com/HK/zh/titles/70010000053339');
+		// Europe: the game page that the search API names.
+		expect(search.storePage('de-de')).toBe(`https://www.nintendo.com${GERMAN_PAGE}`);
+		// The Americas and Japan: the page that the eShop address redirected to, from the ids it gives.
+		expect(search.storePage('en-us')).toMatch(/^https:\/\/www\.nintendo\.com\/us\/store\/products\/[^/]+\/$/);
+		expect(search.storePage('ja-jp')).toMatch(/^https:\/\/store-jp\.nintendo\.com\/item\/software\/D\d{14}$/);
+		expect(search.storePage('fr-fr')).toBeNull();
+	});
+
+	it('builds the address of a store page from the ids that the page gives', () => {
+		expect(storePageAddress({kind: 'americas', urlKey: 'game-switch'}, 'US', 'en')).toBe('https://www.nintendo.com/us/store/products/game-switch/');
+		expect(storePageAddress({kind: 'americas', urlKey: 'game-switch'}, 'MX', 'es')).toBe('https://www.nintendo.com/es-mx/store/products/game-switch/');
+		expect(storePageAddress({kind: 'japan', nsuid: '70010000053336'}, 'JP', 'ja')).toBe('https://store-jp.nintendo.com/item/software/D70010000053336');
+		expect(storePageAddress({kind: 'eshop', nsuid: '70010000053336'}, 'HK', 'zh')).toBe('https://ec.nintendo.com/HK/zh/titles/70010000053336');
 	});
 
 	it('includes the add-ons on request', async () => {

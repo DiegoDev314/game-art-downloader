@@ -1,5 +1,5 @@
 import {isAbortError} from '../domain/AppError.ts';
-import type {LanguageSearchContext, LanguageSearchOutcome, OlderArtSearch} from '../domain/ExtractionResult.ts';
+import type {LanguageSearchContext, OlderArtOutcome, OlderArtRequest, OlderArtSearch} from '../domain/ExtractionResult.ts';
 import type {ArtVersion, DiscoveredImage} from '../domain/ImageAsset.ts';
 import type {HttpClient, HttpProbe, HttpRequestOptions} from '../ports/HttpClient.ts';
 import type {ImageExtractor} from '../ports/ImageProvider.ts';
@@ -35,6 +35,11 @@ export interface ArchivedPagesTarget {
 	readonly pageUrl: string;
 	/** Ids of the images that the result already has: they are not checked again. */
 	readonly knownIds: Iterable<string>;
+	/**
+	 * Store of the page, when it is the page of the game in the store of another language: the
+	 * images found carry it, like the images of the search in other languages.
+	 */
+	readonly locale?: string;
 }
 
 /** Implementation of the search; see the description of this module. */
@@ -55,8 +60,11 @@ export class ArchivedPagesOlderArtSearch implements OlderArtSearch {
 		this.#known = new Set(target.knownIds);
 	}
 
-	async search(context: LanguageSearchContext): Promise<LanguageSearchOutcome> {
+	async search(context: LanguageSearchContext, request?: OlderArtRequest): Promise<OlderArtOutcome> {
 		const {http, signal, stopSignal, onImages} = context;
+		// Images added to the result since (other stores, other searches) are not checked again. The
+		// images that this search found stay out: an older page can still date them earlier.
+		for (const id of request?.knownIds ?? []) if (!this.#found.has(id)) this.#known.add(id);
 		const {extractor, url, pageUrl} = this.#target;
 		const images: DiscoveredImage[] = [];
 		const run = this.#sources.start(context, 1 + (this.#months?.length ?? 0));
@@ -111,6 +119,8 @@ export class ArchivedPagesOlderArtSearch implements OlderArtSearch {
 	async #resolve({http, signal, stopSignal}: LanguageSearchContext, images: readonly DiscoveredImage[], timestamp: string): Promise<DiscoveredImage[]> {
 		const date = snapshotDate(timestamp);
 		const version: ArtVersion = {kind: 'archived', ...(date ? {date} : {})};
+		const {locale} = this.#target;
+		const tagged = (image: DiscoveredImage): DiscoveredImage => (locale ? {...image, locales: [locale]} : image);
 		const found: DiscoveredImage[] = [];
 		for (const image of images) {
 			signal?.throwIfAborted();
@@ -127,11 +137,11 @@ export class ArchivedPagesOlderArtSearch implements OlderArtSearch {
 				continue;
 			}
 			let resolved: DiscoveredImage | null = null;
-			if (await http.exists(image.downloadUrl, {signal})) resolved = {...image, version};
+			if (await http.exists(image.downloadUrl, {signal})) resolved = tagged({...image, version});
 			else {
 				const archived = rawSnapshotUrl(timestamp, image.downloadUrl);
 				if (await http.exists(archived, {signal})) {
-					resolved = {...image, previewUrl: archived, largePreviewUrl: archived, downloadUrl: archived, version};
+					resolved = tagged({...image, previewUrl: archived, largePreviewUrl: archived, downloadUrl: archived, version});
 				}
 			}
 			if (!resolved || this.#found.has(image.id)) continue;

@@ -13,7 +13,15 @@ import {ExportBar} from '../export/ExportBar.tsx';
 import {useNotifications} from '../notifications/useNotifications.ts';
 import {usePreferences} from '../preferences/preferencesContext.ts';
 import {buildShareUrl} from '../search/shareLink.ts';
-import {initialLanguagesState, initialOlderArtState, type LanguagesState, type OlderArtState} from '../search/searchReducer.ts';
+import {
+	initialLanguagesState,
+	initialOlderArtState,
+	type LanguagesState,
+	type OlderArtState,
+	olderArtStores,
+	storesToSearchAutomatically,
+	storesWithoutOlderArt,
+} from '../search/searchReducer.ts';
 import {useAssetLabels} from './assetLabels.ts';
 import {CategorySection} from './CategorySection.tsx';
 import {useDuplicateTexts} from './duplicateTexts.ts';
@@ -57,8 +65,8 @@ export interface ResultsViewProps {
 	readonly onSetLanguagesVisible?: (locales: readonly string[], visible: boolean) => void;
 	/** State of the search for older art. */
 	readonly older?: OlderArtState;
-	/** Searches older versions of the art. */
-	readonly onSearchOlderArt?: () => void;
+	/** Searches older versions of the art, in the store of the page and in the given other stores. */
+	readonly onSearchOlderArt?: (locales: readonly string[]) => void;
 	/** Ends the search for older art early, keeping what it found. */
 	readonly onStopOlderArt?: () => void;
 }
@@ -260,6 +268,15 @@ export function ResultsView({
 	const hasUnsearchedStores = hasStoresToSearch(result.languageSearch, languages.searched);
 	const showMissingTypes = Boolean(result.languageSearch && onSearchLanguages) && result.isComplete && !languages.running && !older.isRunning
 		&& hasUnsearchedStores && missingTypes.length > 0;
+	// Older art is searched in every store shown: the store of the link and the stores of other
+	// languages searched and not hidden. A store shown after a search of older art gets its older
+	// art too, without asking again (once: a store that the archive did not finish waits for the user).
+	const isOlderArtByStore = Boolean(result.olderArtSearch?.perStore);
+	const olderStores = useMemo(() => (isOlderArtByStore ? olderArtStores(languages, pageLocale) : []), [isOlderArtByStore, languages, pageLocale]);
+	const automaticOlderStores = useMemo(() => storesToSearchAutomatically(olderStores, older), [older, olderStores]);
+	useEffect(() => {
+		if (automaticOlderStores.length > 0 && result.isComplete && !languages.running) onSearchOlderArt?.(automaticOlderStores);
+	}, [automaticOlderStores, languages.running, onSearchOlderArt, result.isComplete]);
 	const languagePanelId = useId();
 	const [isLanguagePanelOpen, setIsLanguagePanelOpen] = useState(false);
 	const openLanguagePanel = () => {
@@ -380,7 +397,9 @@ export function ResultsView({
 						state={older}
 						progress={older.isRunning ? related : null}
 						canSearch={result.isComplete && !languages.running}
-						onSearch={onSearchOlderArt}
+						stores={isOlderArtByStore ? [...(pageLocale ? [pageLocale] : []), ...olderStores] : null}
+						pendingStores={isOlderArtByStore ? storesWithoutOlderArt(olderStores, older).length : 0}
+						onSearch={() => onSearchOlderArt(olderStores)}
 						onStop={onStopOlderArt ?? (() => undefined)}
 					/>
 				)}

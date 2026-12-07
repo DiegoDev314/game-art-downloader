@@ -572,7 +572,9 @@ the analysis downloads each archived image once, so the address is not blocked. 
 was already blocked stays so for about an hour.
 
 **Impact.** Only when the user asks for older art (Steam, PlayStation and Nintendo). With an archive that
-stays down, the search can take long and end incomplete.
+stays down, the search can take long and end incomplete. On PlayStation and Nintendo every store
+shown adds the archived copies of its page (one list of captures and one page per month), so a
+search over many stores can take several times longer; the stores are read one after the other.
 
 **Workaround.** Wait, or select **Stop and keep what was found** and search again later: only
 what is missing is read.

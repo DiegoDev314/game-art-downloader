@@ -167,6 +167,14 @@ export class RegionalLanguageSearch implements LanguageSearch {
 		return {images: [...gameImages, ...addOnImages.flat()], blocked: guard.blocked};
 	}
 
+	/**
+	 * The concept page of the game in a store: the page that the search reads, whose archived
+	 * copies hold the older art of that store.
+	 */
+	storePage(locale: string): string | null {
+		return this.locales.includes(locale) ? storeConceptUrl(locale, this.#conceptId) : null;
+	}
+
 	/** The regional add-ons whose square cover has not been seen yet, one per cover. */
 	#addOnsToRead(found: readonly {readonly addOn: StoreAddOn; readonly locale: string}[]): AddOnToRead[] {
 		const planned = new Set<string>();

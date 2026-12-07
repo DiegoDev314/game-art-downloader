@@ -6,6 +6,7 @@ import type {HttpRequestOptions} from '../ports/HttpClient.ts';
 import {CategoryFolderNamingStrategy} from '../naming/CategoryFolderNamingStrategy.ts';
 import {rawSnapshotUrl, sparklineUrl} from '../utils/archive.ts';
 import {ArchivedPagesOlderArtSearch} from './ArchivedPagesOlderArtSearch.ts';
+import {StoreArchivesOlderArtSearch} from './StoreArchivesOlderArtSearch.ts';
 import {ImageExtractionService} from './ImageExtractionService.ts';
 import {ProviderRegistry} from './ProviderRegistry.ts';
 
@@ -126,9 +127,9 @@ describe('ArchivedPagesOlderArtSearch', () => {
 			naming: new CategoryFolderNamingStrategy(),
 		});
 		const result = await service.extract(PAGE);
-		expect(result.olderArtSearch).toBeInstanceOf(ArchivedPagesOlderArtSearch);
+		expect(result.olderArtSearch).toBeInstanceOf(StoreArchivesOlderArtSearch);
 
-		const older = await service.searchOlderArt(result);
+		const older = await service.searchOlderArt(result, []);
 		const ids = older.result.assets.map(({id}) => id);
 		expect(ids.toSorted()).toEqual([`${CDN}/current.png`, `${CDN}/gone.png`, `${CDN}/key-art-2021.png`, `${CDN}/key-art-2022.png`]);
 		// The image given again keeps one place in the result, with the older date.

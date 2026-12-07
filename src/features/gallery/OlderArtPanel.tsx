@@ -7,6 +7,7 @@ import {classNames} from '../../shared/ui/classNames.ts';
 import {IconHistory} from '../../shared/ui/icons.tsx';
 import {Spinner} from '../../shared/ui/Spinner.tsx';
 import type {OlderArtState} from '../search/searchReducer.ts';
+import {localeBadgeText} from './localeLabels.ts';
 // Same look as the panel of other regions, right above it.
 import styles from './LanguageSearchPanel.module.css';
 
@@ -17,6 +18,13 @@ export interface OlderArtPanelProps {
 	readonly progress: RelatedProgress | null;
 	/** `false` while the result is still loading or another search runs. */
 	readonly canSearch: boolean;
+	/**
+	 * For a search by store: the stores whose older art is searched (the store of the link and the
+	 * other stores shown). `null` when one search covers every language.
+	 */
+	readonly stores: readonly string[] | null;
+	/** Stores shown whose older art is not read in full yet (see `storesWithoutOlderArt`). */
+	readonly pendingStores: number;
 	readonly onSearch: () => void;
 	/** Ends the running search early, keeping what it found. */
 	readonly onStop: () => void;
@@ -29,9 +37,16 @@ export interface OlderArtPanelProps {
  * images appear in the gallery as they are found, labelled with their version. When the archive
  * does not answer for part of the art, the panel says so and offers to search what is missing.
  */
-export function OlderArtPanel({state, progress, canSearch, onSearch, onStop}: OlderArtPanelProps) {
-	const {t, translate} = useTranslation();
+export function OlderArtPanel({state, progress, canSearch, stores, pendingStores, onSearch, onStop}: OlderArtPanelProps) {
+	const {t, translate, intl} = useTranslation();
 	const panelId = useId();
+	// Offered until every store shown was read in full: a store shown later is searched next.
+	const canStart = !state.isRunning && (!state.searched || pendingStores > 0);
+	const storeCount = stores?.length ?? 0;
+	const searchLabel =
+		state.added === null
+			? storeCount > 1 ? t('older.searchStores', {count: storeCount}) : t('older.search')
+			: !state.searched ? t('older.resume') : t('older.searchNewStores', {count: pendingStores});
 	const showStatus = state.isRunning || state.blocked || state.error || state.added !== null;
 	const warning = state.blocked || state.incomplete;
 	const retryIn = state.isRunning ? progress?.retryInSeconds : undefined;
@@ -43,10 +58,13 @@ export function OlderArtPanel({state, progress, canSearch, onSearch, onStop}: Ol
 				<div className={styles.summaryText}>
 					<h3 id={`${panelId}-title`} className={styles.title}>{t('older.title')}</h3>
 					<p className={styles.lead}>{t('older.lead')}</p>
+					{storeCount > 1 && stores && (
+						<p className={styles.lead}>{t('older.stores', {stores: intl.formatList(stores.map(localeBadgeText), {type: 'conjunction'})})}</p>
+					)}
 				</div>
-				{!state.searched && !state.isRunning && (
+				{canStart && (
 					<Button size="sm" variant="secondary" disabled={!canSearch} onClick={onSearch}>
-						{state.added === null ? t('older.search') : t('older.resume')}
+						{searchLabel}
 					</Button>
 				)}
 			</div>

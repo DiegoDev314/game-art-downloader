@@ -3,6 +3,7 @@ import type {
 	ExtractionResult,
 	LanguageSearchOutcome,
 	LanguageSearchRequest,
+	OlderArtOutcome,
 	ProviderResult,
 	RelatedProgress,
 } from '../domain/ExtractionResult.ts';
@@ -12,7 +13,7 @@ import type {HttpClient, HttpProbe, HttpRequestOptions} from '../ports/HttpClien
 import {parseArchivedUrl, snapshotDate} from '../utils/archive.ts';
 import {parseUserUrl} from '../utils/url.ts';
 import {ArchivedHttpClient} from './ArchivedHttpClient.ts';
-import {ArchivedPagesOlderArtSearch} from './ArchivedPagesOlderArtSearch.ts';
+import {StoreArchivesOlderArtSearch, type StorePageTarget} from './StoreArchivesOlderArtSearch.ts';
 import type {ProviderRegistry} from './ProviderRegistry.ts';
 
 /** Collaborators of {@link ImageExtractionService}. */
@@ -53,6 +54,12 @@ export interface LanguageSearchResult {
 	readonly blocked: boolean;
 	/** `true` when some sources could not be read: a new search reads only those. */
 	readonly incomplete?: boolean;
+}
+
+/** Outcome of {@link ImageExtractionService.searchOlderArt}. */
+export interface OlderArtSearchResult extends LanguageSearchResult {
+	/** For a search by store: the stores of other languages whose older art is read in full. */
+	readonly completeLocales?: readonly string[];
 }
 
 /**
@@ -135,15 +142,32 @@ export class ImageExtractionService {
 		if (extraction.assets.length === 0) {
 			throw new AppError('noImages', `No images found at ${url.href}`, {host: url.hostname});
 		}
-		// Without a search of its own, the older art of a game is in the archived copies of its page.
+		// Without a search of its own, the older art of a game is in the archived copies of its page,
+		// and of its page in the other stores that the user searches.
 		if (extraction.olderArtSearch || snapshot || http.firstPage === null) return extraction;
-		const olderArtSearch = new ArchivedPagesOlderArtSearch({
-			extractor: provider,
-			url,
-			pageUrl: http.firstPage,
+		const {languageSearch} = extraction;
+		const olderArtSearch = new StoreArchivesOlderArtSearch({
+			page: {extractor: provider, url, pageUrl: http.firstPage},
 			knownIds: extraction.assets.map(({id}) => id),
+			storePage: (locale) => this.#storePageTarget(languageSearch?.storePage?.(locale) ?? null),
 		});
 		return {...extraction, olderArtSearch};
+	}
+
+	/** The page of a store as the provider that reads it sees it, or `null` when none reads it. */
+	#storePageTarget(address: string | null): StorePageTarget | null {
+		if (!address) return null;
+		let url: URL;
+		try {
+			url = new URL(address);
+		} catch {
+			return null;
+		}
+		const resolution = this.#registry.resolve(url);
+		if (resolution.kind !== 'supported') return null;
+		const pageUrl = new URL(url);
+		pageUrl.hash = '';
+		return {extractor: resolution.provider, url, pageUrl: pageUrl.href};
 	}
 
 	/**
@@ -188,20 +212,27 @@ export class ImageExtractionService {
 	 * carry their `version`; images already in the result are not repeated, and the file names of
 	 * the images already in the result do not change.
 	 * @param result - A result whose `olderArtSearch` is set.
+	 * @param locales - Stores of other languages whose older art is searched too, besides the store
+	 *   of the page (for a search by store, see `OlderArtSearch.perStore`).
 	 * @param options - Cancellation, early stop and progress.
-	 * @returns The result with the new images, and whether a source stopped the search.
+	 * @returns The result with the new images, whether a source stopped the search, and the stores
+	 *   whose older art is read in full.
 	 * @throws {AppError} `unsupportedPage` when the result has no older art to search, or
 	 *   `aborted` when the signal is aborted.
 	 */
 	async searchOlderArt(
 		result: ExtractionResult,
+		locales: readonly string[],
 		{signal, stopSignal, onRelatedProgress, onPartialResult}: LanguageSearchOptions = {},
-	): Promise<LanguageSearchResult> {
+	): Promise<OlderArtSearchResult> {
 		const {olderArtSearch} = result;
 		// Images found so far, shown while the search goes on.
 		let partial = result;
 		if (!olderArtSearch) throw new AppError('unsupportedPage', `No search of older art for ${result.sourceUrl}`);
-		let outcome: LanguageSearchOutcome;
+		// The store of the page is always read: it is not one of the other stores.
+		const pageLocale = result.languageSearch?.pageLocale ?? null;
+		const request = {locales: locales.filter((locale) => locale !== pageLocale), knownIds: result.assets.map(({id}) => id)};
+		let outcome: OlderArtOutcome;
 		try {
 			outcome = await olderArtSearch.search({
 				http: this.#http,
@@ -215,7 +246,7 @@ export class ImageExtractionService {
 					partial = this.#withImages(partial, images);
 					onPartialResult?.(partial);
 				},
-			});
+			}, request);
 			signal?.throwIfAborted();
 		} catch (error) {
 			throw AppError.from(error);
@@ -224,6 +255,7 @@ export class ImageExtractionService {
 			result: this.#withImages(result, outcome.images),
 			blocked: outcome.blocked,
 			...(outcome.incomplete ? {incomplete: true} : {}),
+			...(outcome.completeLocales ? {completeLocales: outcome.completeLocales} : {}),
 		};
 	}
 

@@ -220,7 +220,7 @@ describe('ImageExtractionService search for older art', () => {
 		expect(result.olderArtSearch).toBe(olderArtSearch);
 		expect(result.assets.map(({fileStem}) => fileStem)).toEqual(['cover-wide-01', 'cover-wide-seasonal-01']);
 
-		const {result: merged, blocked} = await service.searchOlderArt(result);
+		const {result: merged, blocked} = await service.searchOlderArt(result, []);
 		expect(blocked).toBe(false);
 		expect(merged.assets.map(({fileStem}) => fileStem)).toEqual([
 			'cover-wide-01',
@@ -231,6 +231,6 @@ describe('ImageExtractionService search for older art', () => {
 
 		const archived = await service.extract('https://web.archive.org/web/2023/https://games.example.com/game/1');
 		expect(archived.olderArtSearch).toBeUndefined();
-		await expect(service.searchOlderArt(archived)).rejects.toMatchObject({code: 'unsupportedPage'});
+		await expect(service.searchOlderArt(archived, [])).rejects.toMatchObject({code: 'unsupportedPage'});
 	});
 });
