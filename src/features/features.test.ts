@@ -11,7 +11,16 @@ import {DEFAULT_PREFERENCES, parsePreferences, PREFERENCES_VERSION} from './pref
 import {buildShareUrl, readSharedPageUrl} from './search/shareLink.ts';
 import {sortImagesByGroup} from '../core/domain/ImageAsset.ts';
 import {EXPECTED_IMAGE_TYPES, hasStoresToSearch, missingImageTypes} from './gallery/imageTypes.ts';
-import {initialLanguagesState, initialOlderArtState, initialSearchState, searchReducer, type SearchState} from './search/searchReducer.ts';
+import {
+	initialLanguagesState,
+	initialOlderArtState,
+	initialSearchState,
+	olderArtStores,
+	searchReducer,
+	type SearchState,
+	storesToSearchAutomatically,
+	storesWithoutOlderArt,
+} from './search/searchReducer.ts';
 import {
 	badgeLocalesOf,
 	groupStoresByRegion,
@@ -343,11 +352,11 @@ describe('search for older art', () => {
 	const withOlder = {...result, assets: [...result.assets, makeAsset({id: 'old', category: 'cover', version: {kind: 'archived', date: '2021-01-20T00:00:00.000Z'}})]};
 
 	it('runs alone, tracks its progress, adds what it found and is not offered again', () => {
-		const running = searchReducer(shown, {type: 'olderStarted'});
+		const running = searchReducer(shown, {type: 'olderStarted', locales: []});
 		expect(running).toMatchObject({older: {isRunning: true}});
 		// Neither search starts while the other one runs.
 		expect(searchReducer(running, {type: 'languagesStarted', locales: ['ja-jp']})).toBe(running);
-		expect(searchReducer(searchReducer(shown, {type: 'languagesStarted', locales: ['ja-jp']}), {type: 'olderStarted'})).toMatchObject({older: {isRunning: false}});
+		expect(searchReducer(searchReducer(shown, {type: 'languagesStarted', locales: ['ja-jp']}), {type: 'olderStarted', locales: []})).toMatchObject({older: {isRunning: false}});
 		expect(searchReducer(running, {type: 'progress', progress: {stage: 'olderArt', done: 1, total: 5}})).toMatchObject({related: {done: 1}});
 
 		const done = searchReducer(running, {type: 'olderSucceeded', result: withOlder, blocked: false, stopped: false});
@@ -355,7 +364,7 @@ describe('search for older art', () => {
 	});
 
 	it('can run again after a refusal or a stop, and a cancellation keeps the result', () => {
-		const running = searchReducer(shown, {type: 'olderStarted'});
+		const running = searchReducer(shown, {type: 'olderStarted', locales: []});
 		expect(searchReducer(running, {type: 'olderSucceeded', result: withOlder, blocked: true, stopped: false})).toMatchObject({
 			older: {searched: false, blocked: true, added: 1},
 		});
@@ -366,7 +375,7 @@ describe('search for older art', () => {
 	});
 
 	it('shows the images as they are found, and counts every search when one was incomplete', () => {
-		const running = searchReducer(shown, {type: 'olderStarted'});
+		const running = searchReducer(shown, {type: 'olderStarted', locales: []});
 		const partial = searchReducer(running, {type: 'olderPartial', result: withOlder});
 		expect(partial).toMatchObject({result: withOlder, older: {isRunning: true}});
 		// Not after the search ended.
@@ -376,15 +385,47 @@ describe('search for older art', () => {
 		expect(incomplete).toMatchObject({older: {searched: false, incomplete: true, added: 1}});
 
 		// The second search reads what was missing and finds one more image.
-		const again = searchReducer(incomplete, {type: 'olderStarted'});
+		const again = searchReducer(incomplete, {type: 'olderStarted', locales: []});
 		expect(again).toMatchObject({older: {isRunning: true, incomplete: false, added: 1}});
 		const withMore = {...withOlder, assets: [...withOlder.assets, makeAsset({id: 'older', category: 'logo'})]};
 		expect(searchReducer(again, {type: 'olderSucceeded', result: withMore, blocked: false, stopped: false})).toMatchObject({
 			older: {searched: true, incomplete: false, added: 2},
 		});
 	});
+
+	it('remembers the stores asked for and the stores read in full', () => {
+		const running = searchReducer(shown, {type: 'olderStarted', locales: ['ja-jp', 'de-de']});
+		expect(running).toMatchObject({older: {attemptedStores: ['ja-jp', 'de-de']}});
+		const done = searchReducer(running, {type: 'olderSucceeded', result: withOlder, blocked: false, incomplete: true, stopped: false, completeLocales: ['ja-jp']});
+		expect(done).toMatchObject({older: {searchedStores: ['ja-jp'], attemptedStores: ['ja-jp', 'de-de'], incomplete: true}});
+	});
 });
 
+describe('stores of the older art', () => {
+	const languages = {...initialLanguagesState, searched: ['ja-jp', 'de-de', 'fr-fr'], hidden: ['fr-fr']};
+	const searchedOnce = {...initialOlderArtState, added: 2, searched: true, searchedStores: ['ja-jp'], attemptedStores: ['ja-jp']};
+
+	it('are the stores searched in other languages and shown, apart from the store of the link', () => {
+		expect(olderArtStores(languages, 'es-es')).toEqual(['ja-jp', 'de-de']);
+		expect(olderArtStores({...languages, searched: ['es-es', 'ja-jp']}, 'es-es')).toEqual(['ja-jp']);
+	});
+
+	it('lists the stores whose older art is not read in full', () => {
+		expect(storesWithoutOlderArt(['ja-jp', 'de-de'], searchedOnce)).toEqual(['de-de']);
+	});
+
+	it('searches a store shown after a search of older art once, without asking', () => {
+		// Before any search of older art, nothing starts alone.
+		expect(storesToSearchAutomatically(['ja-jp', 'de-de'], initialOlderArtState)).toEqual([]);
+		// A store shown later: every store shown is read (the ones read in full cost nothing).
+		expect(storesToSearchAutomatically(['ja-jp', 'de-de'], searchedOnce)).toEqual(['ja-jp', 'de-de']);
+		// Once asked for, a store that the archive did not finish waits for the user.
+		expect(storesToSearchAutomatically(['ja-jp', 'de-de'], {...searchedOnce, attemptedStores: ['ja-jp', 'de-de']})).toEqual([]);
+		// Not while a search runs, nor after a refusal.
+		expect(storesToSearchAutomatically(['ja-jp', 'de-de'], {...searchedOnce, isRunning: true})).toEqual([]);
+		expect(storesToSearchAutomatically(['ja-jp', 'de-de'], {...searchedOnce, blocked: true})).toEqual([]);
+	});
+});
 
 describe('hidden stores', () => {
 	const result = {

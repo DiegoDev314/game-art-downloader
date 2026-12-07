@@ -235,6 +235,11 @@ describe('RegionalLanguageSearch', () => {
 		expect(http.requests).toEqual([]);
 	});
 
+	it('gives the concept page of each store, for its older art', () => {
+		expect(createSearch().storePage('de-de')).toBe(storeConceptUrl('de-de', CONCEPT_ID));
+		expect(createSearch().storePage('xx-yy')).toBeNull();
+	});
+
 	it('reads only the stores the user picked, and tags each image with its store', async () => {
 		const http = new FakeHttpClient(storePages());
 		const outcome = await createSearch().search({locales: ['en-us', 'ja-jp', 'xx-yy', 'en-us'], includeAddOns: false}, {http});

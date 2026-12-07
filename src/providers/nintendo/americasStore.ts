@@ -32,6 +32,8 @@ export interface AmericasStorePage {
 	/** Application id of the product, the same in every region. */
 	readonly applicationId?: string;
 	readonly platform?: NintendoPlatform;
+	/** Slug of the product in the address of its page (`urlKey`). */
+	readonly urlKey?: string;
 }
 
 /**
@@ -54,11 +56,13 @@ export function parseAmericasStorePage(html: string, url?: URL): AmericasStorePa
 	}
 	const applicationId = asText(product.applicationId);
 	const platform = readNintendoPlatform(readPath(product, 'platform', 'code'));
+	const urlKey = asText(product.urlKey);
 	return {
 		title: asText(product.name) ?? fallbackTitle,
 		images: images.toArray(),
 		...(applicationId ? {applicationId} : {}),
 		...(platform ? {platform} : {}),
+		...(urlKey ? {urlKey} : {}),
 	};
 }
 

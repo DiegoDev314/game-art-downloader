@@ -8,7 +8,7 @@ import {orNull, resolvedEuropeMediaImages} from './europeProduct.ts';
 import {europeSearchUrl, parseEuropeSearch} from './europeSearch.ts';
 import {NINTENDO_HOSTS} from './hosts.ts';
 import type {NintendoPlatform} from './platform.ts';
-import {readAnyStorePage} from './storePages.ts';
+import {readAnyStorePage, type StorePageSource} from './storePages.ts';
 
 /**
  * Search of the art of a Nintendo game in the stores of other regions.
@@ -108,6 +108,8 @@ export class NintendoRegionalSearch implements LanguageSearch {
 		{category: 'screenshot'},
 	];
 	readonly #game: NintendoGame;
+	/** Page of the game in each store read, by store locale. */
+	readonly #pages = new Map<string, string>();
 
 	constructor(game: NintendoGame, pageLocale: string | null) {
 		this.#game = game;
@@ -132,7 +134,10 @@ export class NintendoRegionalSearch implements LanguageSearch {
 				if (stopSignal?.aborted) return [];
 				try {
 					const route = STORE_ROUTES[locale];
-					return route ? await readStore(route, this.#game, context) : [];
+					if (!route) return [];
+					const {images, page} = await readStore(route, this.#game, context);
+					if (page) this.#pages.set(locale, page);
+					return images;
 				} finally {
 					done += 1;
 					onProgress?.({stage: 'languages', done, total: stores.length});
@@ -153,21 +158,59 @@ export class NintendoRegionalSearch implements LanguageSearch {
 		});
 		return {images: [...found.values()], blocked: false};
 	}
+
+	/**
+	 * The page of the game in a store, once a search read it: its archived copies hold the older
+	 * art of that store. Each region has its own kind of page and its own id for the game, so the
+	 * address is known only after the store was read.
+	 */
+	storePage(locale: string): string | null {
+		return this.#pages.get(locale) ?? null;
+	}
+}
+
+/** The art of the game in one store, and the address of its page there when it is known. */
+interface StoreArt {
+	readonly images: readonly DiscoveredImage[];
+	readonly page: string | null;
 }
 
 /** The art of the game in one store. */
-async function readStore(route: StoreRoute, game: NintendoGame, context: ExtractionContext): Promise<readonly DiscoveredImage[]> {
+async function readStore(route: StoreRoute, game: NintendoGame, context: ExtractionContext): Promise<StoreArt> {
 	const {http, signal} = context;
 	if (route.kind === 'application') {
 		const {country, language} = route;
 		const html = await http.getText(eshopApplicationUrl(game.applicationId, country), {signal});
 		const page = await readAnyStorePage(html, context, (nsuid) => eshopTitleUrl(country, language, nsuid));
 		// A redirect to a page of another game (a list, a home page) gives no images of this one.
-		return page.applicationId && page.applicationId !== game.applicationId.toLowerCase() ? [] : page.images;
+		if (page.applicationId && page.applicationId !== game.applicationId.toLowerCase()) return {images: [], page: null};
+		return {images: page.images, page: page.source ? storePageAddress(page.source, country, language) : null};
 	}
 	const record = parseEuropeSearch(await http.getText(europeSearchUrl(route.language, {application_id_s: game.applicationId}), {signal}), game.platform);
-	if (!record) return [];
+	if (!record) return {images: [], page: null};
 	const pagePath = record.pagePath;
-	const html = pagePath ? await orNull(() => http.getText(`https://${NINTENDO_HOSTS.website}${pagePath}`, {signal}), signal) : null;
-	return resolvedEuropeMediaImages(scanEuropeMedia(...record.imageUrls, html ?? ''), context);
+	const address = pagePath ? `https://${NINTENDO_HOSTS.website}${pagePath}` : null;
+	const html = address ? await orNull(() => http.getText(address, {signal}), signal) : null;
+	return {images: await resolvedEuropeMediaImages(scanEuropeMedia(...record.imageUrls, html ?? ''), context), page: address};
+}
+
+/**
+ * Address of the page that the eShop address of an application redirected to, which the providers
+ * of Nintendo read (the proxy follows the redirect without telling where it ended).
+ * @param source - Kind of page and id of the product, as the page gives them.
+ * @param country - Country of the store, e.g. `US`.
+ * @param language - Language of the store, e.g. `es`.
+ */
+export function storePageAddress(source: StorePageSource, country: string, language: string): string {
+	switch (source.kind) {
+		case 'eshop':
+			return eshopTitleUrl(country, language, source.nsuid);
+		case 'americas': {
+			// The store of the United States has no language in its address: `/us/…`.
+			const segment = country.toUpperCase() === 'US' ? 'us' : `${language.toLowerCase()}-${country.toLowerCase()}`;
+			return `https://${NINTENDO_HOSTS.website}/${segment}/store/products/${source.urlKey}/`;
+		}
+		case 'japan':
+			return `https://${NINTENDO_HOSTS.japanStore}/item/software/D${source.nsuid}`;
+	}
 }

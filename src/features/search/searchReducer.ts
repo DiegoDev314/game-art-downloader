@@ -40,6 +40,17 @@ export interface OlderArtState {
 	readonly incomplete: boolean;
 	/** Number of images of the result when the running search started. */
 	readonly assetsBefore: number;
+	/**
+	 * For a search by store: the stores of other languages whose older art is read in full. A store
+	 * shown later is not in it, and is searched next.
+	 */
+	readonly searchedStores: readonly string[];
+	/**
+	 * Stores of other languages that a search was asked to read, in full or not. A store shown
+	 * after a search is searched on its own once (see `storesToSearchAutomatically`); a store that
+	 * a search could not finish waits for the user.
+	 */
+	readonly attemptedStores: readonly string[];
 	/** Unexpected failure of the last search, if any. */
 	readonly error: AppError | null;
 }
@@ -52,6 +63,8 @@ export const initialOlderArtState: OlderArtState = {
 	added: null,
 	incomplete: false,
 	assetsBefore: 0,
+	searchedStores: [],
+	attemptedStores: [],
 	error: null,
 };
 
@@ -95,7 +108,11 @@ export type SearchAction =
 }
 	| { readonly type: 'languagesFailed'; readonly error: AppError }
 	| { readonly type: 'languagesVisibility'; readonly locales: readonly string[]; readonly visible: boolean }
-	| { readonly type: 'olderStarted' }
+	| {
+	readonly type: 'olderStarted';
+	/** Stores of other languages to read too, for a search by store. */
+	readonly locales: readonly string[];
+}
 	| { readonly type: 'olderPartial'; readonly result: ExtractionResult }
 	| {
 	readonly type: 'olderSucceeded';
@@ -105,6 +122,8 @@ export type SearchAction =
 	readonly incomplete?: boolean;
 	/** `true` when the user stopped the search early, keeping what it found. */
 	readonly stopped: boolean;
+	/** For a search by store: the stores of other languages whose older art is read in full. */
+	readonly completeLocales?: readonly string[];
 }
 	| { readonly type: 'olderFailed'; readonly error: AppError };
 
@@ -180,7 +199,15 @@ export function searchReducer(state: SearchState, action: SearchAction): SearchS
 			return {
 				...state,
 				related: null,
-				older: {...state.older, isRunning: true, blocked: false, incomplete: false, assetsBefore: state.result.assets.length, error: null},
+				older: {
+					...state.older,
+					isRunning: true,
+					blocked: false,
+					incomplete: false,
+					assetsBefore: state.result.assets.length,
+					attemptedStores: [...new Set([...state.older.attemptedStores, ...action.locales])],
+					error: null,
+				},
 			};
 		case 'olderPartial':
 			// The images found so far, while the search goes on.
@@ -200,6 +227,8 @@ export function searchReducer(state: SearchState, action: SearchAction): SearchS
 					added: (state.older.added ?? 0) + action.result.assets.length - state.older.assetsBefore,
 					incomplete: Boolean(action.incomplete),
 					assetsBefore: state.older.assetsBefore,
+					searchedStores: action.completeLocales ? [...new Set([...state.older.searchedStores, ...action.completeLocales])] : state.older.searchedStores,
+					attemptedStores: state.older.attemptedStores,
 					error: null,
 				},
 			};
@@ -207,4 +236,36 @@ export function searchReducer(state: SearchState, action: SearchAction): SearchS
 			if (state.status !== 'success' || !state.older.isRunning) return state;
 			return {...state, related: null, older: {...state.older, isRunning: false, error: action.error}};
 	}
+}
+
+/**
+ * Stores of other languages whose older art belongs to the result: the stores searched in other
+ * languages whose images are shown. The store of the page is always searched, apart from them.
+ * @param languages - State of the search in other languages.
+ * @param pageLocale - Store of the page, if known.
+ */
+export function olderArtStores(languages: LanguagesState, pageLocale: string | null): string[] {
+	return languages.searched.filter((locale) => locale !== pageLocale && !languages.hidden.includes(locale));
+}
+
+/**
+ * Stores whose older art is not read in full yet: the stores shown after the last search, and
+ * those whose archive did not answer in full.
+ * @param stores - Result of {@link olderArtStores}.
+ */
+export function storesWithoutOlderArt(stores: readonly string[], older: OlderArtState): string[] {
+	return stores.filter((locale) => !older.searchedStores.includes(locale));
+}
+
+/**
+ * Stores to search for older art without asking, after the user already searched it: once the
+ * user shows another store (a search in other languages, a store shown again), its older art is
+ * searched too, like the art of the other stores. Each store is searched this way once: a store
+ * whose search stopped or failed waits for the user, so a busy archive is not asked again and again.
+ * @param stores - Result of {@link olderArtStores}.
+ * @returns Every store to read (the ones read in full cost no request), or none.
+ */
+export function storesToSearchAutomatically(stores: readonly string[], older: OlderArtState): string[] {
+	if (older.added === null || older.isRunning || older.blocked || older.error) return [];
+	return stores.some((locale) => !older.attemptedStores.includes(locale)) ? [...stores] : [];
 }

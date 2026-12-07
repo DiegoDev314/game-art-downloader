@@ -153,6 +153,35 @@ export interface LanguageSearch {
 	 * @throws When the signal is aborted.
 	 */
 	search(request: LanguageSearchRequest, context: LanguageSearchContext): Promise<LanguageSearchOutcome>;
+	/**
+	 * Address of the page of the game in a store, as a provider of the application reads it: its
+	 * archived copies hold the older art of that store. Some sites know it only once the store
+	 * was searched.
+	 * @param locale - A store of {@link locales}.
+	 * @returns The address, or `null` when it is not known.
+	 */
+	storePage?(locale: string): string | null;
+}
+
+/** What the user asked for when searching older art. */
+export interface OlderArtRequest {
+	/**
+	 * Stores of other languages whose older art is searched too, besides the store of the page.
+	 * A search that reads every language at once ignores it (see {@link OlderArtSearch.perStore}).
+	 */
+	readonly locales: readonly string[];
+	/** Ids of the images that the result already has: they are not checked again. */
+	readonly knownIds: readonly string[];
+}
+
+/** What a search for older art found. */
+export interface OlderArtOutcome extends LanguageSearchOutcome {
+	/**
+	 * Stores of other languages whose older art is read in full, by this search or an earlier one
+	 * (only for a search {@link OlderArtSearch.perStore}). A store that is missing is searched
+	 * again by a later search, which reads only what is missing.
+	 */
+	readonly completeLocales?: readonly string[];
 }
 
 /**
@@ -163,9 +192,16 @@ export interface LanguageSearch {
  */
 export interface OlderArtSearch {
 	/**
+	 * `true` when the older art is read store by store (the archived copies of the page of each
+	 * store): a store whose art the user adds later needs a search of its own. Without it, one
+	 * search covers every language (Steam).
+	 */
+	readonly perStore?: boolean;
+	/**
 	 * Looks for the older art. A source that cannot be read only makes the result smaller; a
 	 * refusal of a source stops the search (see {@link LanguageSearchOutcome.blocked}).
+	 * @param request - The stores to read, for a search {@link perStore}.
 	 * @throws When the signal is aborted.
 	 */
-	search(context: LanguageSearchContext): Promise<LanguageSearchOutcome>;
+	search(context: LanguageSearchContext, request?: OlderArtRequest): Promise<OlderArtOutcome>;
 }
