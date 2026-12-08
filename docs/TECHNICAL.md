@@ -875,7 +875,11 @@ handler runs in Node.js and in Cloudflare Workers.
 PlayStation servers, and a server closing a connection with a cancelled stream (after a `Range`
 request) raises an unhandled `UND_ERR_SOCKET` that kills the development server. The HTTP/1.1
 client routes every failure to its own request, follows no redirects and asks for
-`accept-encoding: identity`.
+`accept-encoding: identity`. The Wayback Machine ignores that for its raw captures (`id_`) and
+sends them gzipped, as it recorded them; the client then decodes the body (gzip, deflate, Brotli)
+and drops the encoding and the length, which the proxy does not relay. Left encoded, every
+archived page read through the development server reached the browser as unreadable bytes, so
+the search for older art of PlayStation and Nintendo found nothing there.
 
 **Security rules.** They exist so that the proxy cannot be used to reach arbitrary hosts or to
 run another site's content on the application origin.

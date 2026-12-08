@@ -70,7 +70,8 @@ const SINGLE_BYTE_RANGE = /^bytes=\d+-\d*$/;
 
 /**
  * Response headers worth relaying. Encoding and length are dropped: the body is never encoded
- * here (`fetch` decodes it; the Node client of `adapters/nodeFetch.ts` asks for no encoding).
+ * here (`fetch` decodes it; the Node client of `adapters/nodeFetch.ts` asks for no encoding,
+ * and decodes what a server compresses anyway).
  */
 const RELAYED_HEADERS: readonly string[] = ['cache-control', 'etag', 'last-modified', 'expires', 'accept-ranges', 'content-range'];
 
