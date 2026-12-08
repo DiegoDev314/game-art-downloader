@@ -1,6 +1,7 @@
 import type {IncomingMessage} from 'node:http';
 import {Agent, request as httpsRequest} from 'node:https';
-import {Readable} from 'node:stream';
+import {Readable, type Transform} from 'node:stream';
+import {createBrotliDecompress, createGunzip, createInflate} from 'node:zlib';
 import type {UpstreamFetch, UpstreamRequestInit} from '../core/createProxyHandler.ts';
 
 /**
@@ -12,8 +13,9 @@ import type {UpstreamFetch, UpstreamRequestInit} from '../core/createProxyHandle
  * dev server. This client speaks HTTP/1.1 only, where every failure reaches the request or the
  * response stream of its own request, and so the caller.
  *
- * It covers what the proxy needs: GET and HEAD over HTTPS, without following redirects and
- * without decoding the body (no `accept-encoding` is sent, so servers send it as it is).
+ * It covers what the proxy needs: GET and HEAD over HTTPS, without following redirects. It asks
+ * for no encoding (`accept-encoding: identity`), and decodes a body that a server compressed
+ * anyway (the Wayback Machine does), as `fetch` would.
  */
 
 /** Statuses whose response never has a body. */
@@ -80,6 +82,31 @@ function toResponse(message: IncomingMessage, method: string): Response {
 	}
 	// A failure in the middle of the body (the server closes the connection) errors this stream,
 	// which the proxy relays to the browser: it never escapes as an unhandled event.
-	const body = Readable.toWeb(message) as ReadableStream<Uint8Array>;
+	const body = Readable.toWeb(decoded(message, headers)) as ReadableStream<Uint8Array>;
 	return new Response(body, {status, statusText: message.statusMessage, headers});
+}
+
+/** Decoders of the encodings that a server may send although it was asked for none. */
+const DECODERS: Readonly<Record<string, () => Transform>> = {
+	'gzip': () => createGunzip(),
+	'x-gzip': () => createGunzip(),
+	'deflate': () => createInflate(),
+	'br': () => createBrotliDecompress(),
+};
+
+/**
+ * The body of a response, decoded when the server compressed it anyway: the Wayback Machine sends
+ * its raw captures (`id_`) as it recorded them, gzip included, whatever the request asks. The
+ * proxy drops the encoding header, so a body left encoded would reach the browser as bytes that
+ * it cannot read. The headers then lose the encoding and the length, which no longer apply.
+ */
+function decoded(message: IncomingMessage, headers: Headers): Readable {
+	const encoding = headers.get('content-encoding')?.trim().toLowerCase();
+	const decoder = encoding ? DECODERS[encoding]?.() : undefined;
+	if (!decoder) return message;
+	headers.delete('content-encoding');
+	headers.delete('content-length');
+	// A failure of the server reaches the decoded stream, and so the caller.
+	message.on('error', (error) => decoder.destroy(error));
+	return message.pipe(decoder);
 }

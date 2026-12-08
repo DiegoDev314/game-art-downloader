@@ -2,6 +2,7 @@ import {EventEmitter} from 'node:events';
 import type {IncomingMessage} from 'node:http';
 import {Agent, type request as httpsRequest, type RequestOptions} from 'node:https';
 import {PassThrough} from 'node:stream';
+import {gzipSync} from 'node:zlib';
 import {describe, expect, it} from 'vitest';
 import {createProxyHandler, type UpstreamRequestInit} from '../core/createProxyHandler.ts';
 import {createNodeFetch} from './nodeFetch.ts';
@@ -86,6 +87,27 @@ describe('createNodeFetch', () => {
 		const notModified = await fetch(URL_A, init());
 		expect(notModified.status).toBe(304);
 		expect(notModified.headers.get('etag')).toBe('x');
+	});
+
+	it('decodes a body that the server compressed although it was asked for none (the Wayback Machine)', async () => {
+		const html = '<html>archived page</html>';
+		const {fetch} = setup((request) => {
+			const response = message(200, {'content-type': 'text/html', 'content-encoding': 'gzip', 'content-length': '40'});
+			request.emit('response', response);
+			response.end(gzipSync(html));
+		});
+		const response = await fetch(URL_A, init());
+		expect(response.headers.get('content-encoding')).toBeNull();
+		expect(response.headers.get('content-length')).toBeNull();
+		expect(await response.text()).toBe(html);
+
+		// A broken compressed body is an error of that body.
+		const broken = setup((request) => {
+			const corrupt = message(200, {'content-encoding': 'gzip'});
+			request.emit('response', corrupt);
+			corrupt.end('not gzip');
+		});
+		await expect((await broken.fetch(URL_A, init())).text()).rejects.toThrow();
 	});
 
 	it('does not follow redirects: the proxy checks each hop', async () => {
