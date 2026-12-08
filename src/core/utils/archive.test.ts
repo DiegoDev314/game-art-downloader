@@ -4,7 +4,17 @@ import {CategoryFolderNamingStrategy} from '../naming/CategoryFolderNamingStrate
 import {ArchivedHttpClient} from '../services/ArchivedHttpClient.ts';
 import {ImageExtractionService} from '../services/ImageExtractionService.ts';
 import {ProviderRegistry} from '../services/ProviderRegistry.ts';
-import {archiveQueriedHost, cdxQueryUrl, monthsByCaptures, parseArchivedUrl, parseSparkline, rawSnapshotUrl, snapshotDate, sparklineUrl} from './archive.ts';
+import {
+	archiveQueriedHost,
+	cdxQueryUrl,
+	monthsByCaptures,
+	monthsByRecency,
+	parseArchivedUrl,
+	parseSparkline,
+	rawSnapshotUrl,
+	snapshotDate,
+	sparklineUrl,
+} from './archive.ts';
 
 const STORE_PAGE = 'https://store.playstation.com/es-es/concept/228748';
 
@@ -69,6 +79,11 @@ describe('snapshot helpers', () => {
 	it('reads the busiest months first, older ones first among equals', () => {
 		const months = [{month: '202001', count: 2}, {month: '202011', count: 14}, {month: '202102', count: 2}];
 		expect(monthsByCaptures(months).map(({month}) => month)).toEqual(['202011', '202001', '202102']);
+	});
+
+	it('reads the most recent months first', () => {
+		const months = [{month: '202001', count: 2}, {month: '202011', count: 14}, {month: '202102', count: 1}];
+		expect(monthsByRecency(months).map(({month}) => month)).toEqual(['202102', '202011', '202001']);
 	});
 
 	it('reads pages from the archive and binary files from their own URLs', async () => {

@@ -740,13 +740,16 @@ snapshot); the archive keys the captures by the first page that the provider rea
 (`FirstPageRecorder`).
 
 1. The sparkline of that page gives its captures per month.
-2. The page of each month, busiest first, is read by the provider itself, as it reads a snapshot
+2. The page of each month (`web/<YYYYMM>15id_/…`, the capture nearest to the 15th), the most
+   recent month first (`monthsByRecency`), is read by the provider itself, as it reads a snapshot
    that the user gives (`ArchivedHttpClient`, `isArchive`), and without other pages
    (`ExtractionContext.pageOnly`: `HtmlPageProvider` then skips the add-ons). The Nintendo
-   providers already read nothing else in archive mode.
+   providers already read nothing else in archive mode. The art that the store replaced last is
+   the one that the user misses first; ordered by number of captures, as Steam does, the only
+   capture of the last month of HELLDIVERS 2 (the art before the current one) came 19th of 19.
 3. Each image that the result does not have yet is checked on the store (`HEAD`, a request to
    the store CDN) and else taken raw from the archive at the time of the page. It is dated by the
-   oldest page that shows it: the months are read by number of captures, so when an older page
+   oldest page that shows it: the pages are read from the most recent, so when an older page
    shows an image already found, the image is given again with that date, and the merge
    (`uniqueById`) keeps the older date of two archived versions of one image.
 

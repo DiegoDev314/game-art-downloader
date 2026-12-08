@@ -3,7 +3,7 @@ import type {LanguageSearchContext, OlderArtOutcome, OlderArtRequest, OlderArtSe
 import type {ArtVersion, DiscoveredImage} from '../domain/ImageAsset.ts';
 import type {HttpClient, HttpProbe, HttpRequestOptions} from '../ports/HttpClient.ts';
 import type {ImageExtractor} from '../ports/ImageProvider.ts';
-import {type MonthlyCaptures, monthsByCaptures, parseSparkline, rawSnapshotUrl, snapshotDate, sparklineUrl} from '../utils/archive.ts';
+import {type MonthlyCaptures, monthsByRecency, parseSparkline, rawSnapshotUrl, snapshotDate, sparklineUrl} from '../utils/archive.ts';
 import {ArchivedHttpClient} from './ArchivedHttpClient.ts';
 import {type ArchiveRetryOptions, ArchiveSources, isJson, readArchiveText} from './archiveRequests.ts';
 
@@ -13,10 +13,11 @@ import {type ArchiveRetryOptions, ArchiveSources, isJson, readArchiveText} from 
  * old page names the old art, and the store usually still has it.
  *
  * 1. The counts of captures of the page per month (the "sparkline" of the Wayback Machine) tell
- *    where the archive has the most.
- * 2. The page of each month is read by the provider of the page itself, as it reads a snapshot
- *    that the user gives (`isArchive`), without other pages (`pageOnly`): from the month with
- *    the most captures down to the one with the fewest.
+ *    which months the archive has.
+ * 2. The page of each month (the capture nearest to the 15th) is read by the provider of the page
+ *    itself, as it reads a snapshot that the user gives (`isArchive`), without other pages
+ *    (`pageOnly`): the most recent month first, because the art that the store replaced last is
+ *    the one that the user misses first.
  * 3. Each image that the result does not have yet is checked on the store, and else taken from
  *    the archive, at the time of the page. It is dated by the oldest page that shows it: when an
  *    older page is read later, the image is given again with that date.
@@ -82,7 +83,9 @@ export class ArchivedPagesOlderArtSearch implements OlderArtSearch {
 				this.#months = parseSparkline(await read(sparklineUrl(pageUrl)));
 			},
 		}]);
-		const months = monthsByCaptures(this.#months ?? []);
+		// The most recent month first: the art that the store replaced last is the one that the user
+		// misses first.
+		const months = monthsByRecency(this.#months ?? []);
 		run.setTotal(1 + months.length);
 		await run.runAll(months.map(({month}) => ({
 			key: `page:${month}`,

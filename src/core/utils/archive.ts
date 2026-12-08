@@ -138,6 +138,11 @@ export function monthsByCaptures(months: readonly MonthlyCaptures[]): MonthlyCap
 	return months.toSorted((a, b) => b.count - a.count || a.month.localeCompare(b.month));
 }
 
+/** The months of captures from the most recent to the oldest. */
+export function monthsByRecency(months: readonly MonthlyCaptures[]): MonthlyCaptures[] {
+	return months.toSorted((a, b) => b.month.localeCompare(a.month));
+}
+
 /**
  * Host whose captures a query of the archive lists: a CDX query (see {@link cdxQueryUrl}) or the
  * counts of a sparkline (see {@link sparklineUrl}).

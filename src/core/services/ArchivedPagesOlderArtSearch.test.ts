@@ -69,7 +69,7 @@ const search = (contexts?: ExtractionContext[]) => new ArchivedPagesOlderArtSear
 }, INSTANT);
 
 describe('ArchivedPagesOlderArtSearch', () => {
-	it('reads the archived pages from the busiest month down and keeps the images that the result does not have', async () => {
+	it('reads the archived pages from the most recent month down and keeps the images that the result does not have', async () => {
 		const http = new FakeHttpClient(responses());
 		const contexts: ExtractionContext[] = [];
 		const batches: string[][] = [];
@@ -95,6 +95,17 @@ describe('ArchivedPagesOlderArtSearch', () => {
 		// The current image and an image already found are not checked again.
 		expect(http.requests.filter((url) => url.startsWith('HEAD ') && url.endsWith('key-art-2022.png'))).toHaveLength(1);
 		expect(http.requests.some((url) => url.endsWith('current.png'))).toBe(false);
+	});
+
+	it('reads the most recent month first, even when older months have more captures', async () => {
+		const http = new FakeHttpClient({
+			...responses(),
+			// The art replaced last is in the only capture of the last month.
+			[sparklineUrl(PAGE)]: JSON.stringify({years: {2021: [0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0], 2022: [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]}}),
+		});
+		await search().search({http});
+		const pages = http.requests.filter((url) => url.endsWith(PAGE) && url.includes('/web/'));
+		expect(pages).toEqual([rawSnapshotUrl('20220615', PAGE), rawSnapshotUrl('20210315', PAGE)]);
 	});
 
 	it('leaves a page that the archive does not give for a later search, which reads only that page', async () => {
