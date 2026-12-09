@@ -4,7 +4,7 @@ import {AppError} from '../domain/AppError.ts';
 import type {ExtractionContext} from '../ports/ImageProvider.ts';
 import type {HttpRequestOptions} from '../ports/HttpClient.ts';
 import {CategoryFolderNamingStrategy} from '../naming/CategoryFolderNamingStrategy.ts';
-import {rawSnapshotUrl, sparklineUrl} from '../utils/archive.ts';
+import {cdxQueryUrl, rawSnapshotUrl, sparklineUrl} from '../utils/archive.ts';
 import {ArchivedPagesOlderArtSearch} from './ArchivedPagesOlderArtSearch.ts';
 import {StoreArchivesOlderArtSearch} from './StoreArchivesOlderArtSearch.ts';
 import {ImageExtractionService} from './ImageExtractionService.ts';
@@ -69,7 +69,7 @@ const search = (contexts?: ExtractionContext[]) => new ArchivedPagesOlderArtSear
 }, INSTANT);
 
 describe('ArchivedPagesOlderArtSearch', () => {
-	it('reads the archived pages from the busiest month down and keeps the images that the result does not have', async () => {
+	it('reads the archived pages from the most recent month down and keeps the images that the result does not have', async () => {
 		const http = new FakeHttpClient(responses());
 		const contexts: ExtractionContext[] = [];
 		const batches: string[][] = [];
@@ -95,6 +95,64 @@ describe('ArchivedPagesOlderArtSearch', () => {
 		// The current image and an image already found are not checked again.
 		expect(http.requests.filter((url) => url.startsWith('HEAD ') && url.endsWith('key-art-2022.png'))).toHaveLength(1);
 		expect(http.requests.some((url) => url.endsWith('current.png'))).toBe(false);
+	});
+
+	it('reads the most recent month first, even when older months have more captures', async () => {
+		const http = new FakeHttpClient({
+			...responses(),
+			// The art replaced last is in the only capture of the last month.
+			[sparklineUrl(PAGE)]: JSON.stringify({years: {2021: [0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0], 2022: [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]}}),
+		});
+		await search().search({http});
+		const pages = http.requests.filter((url) => url.endsWith(PAGE) && url.includes('/web/'));
+		expect(pages).toEqual([rawSnapshotUrl('20220615', PAGE), rawSnapshotUrl('20210315', PAGE)]);
+	});
+
+	describe('in a range of days', () => {
+		const range = {from: '2022-06-01', to: '2022-06-30'};
+		const list = cdxQueryUrl({url: PAGE, fields: ['timestamp'], filters: ['statuscode:200'], collapse: 'timestamp:8', from: '20220601', to: '20220630'});
+		/** Two captures in June 2022: the art changed between them. */
+		const rangeResponses = (): Record<string, FakeResponse> => ({
+			[list]: JSON.stringify([['timestamp'], ['20220602080000'], ['20220620093000']]),
+			[rawSnapshotUrl('20220620093000', PAGE)]: page('current.png', 'key-art-2022.png'),
+			[rawSnapshotUrl('20220602080000', PAGE)]: page('spring-sale.png', 'key-art-2022.png'),
+			[`${CDN}/key-art-2022.png`]: 'png',
+			[`${CDN}/spring-sale.png`]: 'png',
+		});
+
+		it('reads the first capture of every day that the archive lists, the most recent first, dated by its time', async () => {
+			const http = new FakeHttpClient(rangeResponses());
+			const outcome = await search().search({http}, {locales: [], knownIds: [], range});
+			expect(outcome).toMatchObject({blocked: false, incomplete: false});
+			expect(http.requests.filter((url) => !url.startsWith('HEAD '))).toEqual([
+				list,
+				rawSnapshotUrl('20220620093000', PAGE),
+				rawSnapshotUrl('20220602080000', PAGE),
+			]);
+			const sale = outcome.images.find(({id}) => id.endsWith('spring-sale.png'));
+			expect(sale?.version).toEqual({kind: 'archived', date: '2022-06-02T08:00:00.000Z'});
+			// key-art-2022.png is given first with the later page, then again with the older one.
+			expect(outcome.images.filter(({id}) => id.endsWith('key-art-2022.png')).map(({version}) => version?.date)).toEqual([
+				'2022-06-20T09:30:00.000Z',
+				'2022-06-02T08:00:00.000Z',
+			]);
+		});
+
+		it('leaves a list that the archive does not give for a later search, and never reads the months for it', async () => {
+			const target = search();
+			const first = await target.search({http: new FlakyHttpClient(rangeResponses(), {[list]: [BUSY, BUSY, BUSY]})}, {locales: [], knownIds: [], range});
+			expect(first).toMatchObject({incomplete: true, images: []});
+
+			const http = new FakeHttpClient(rangeResponses());
+			const second = await target.search({http}, {locales: [], knownIds: [], range});
+			expect(second.incomplete).toBe(false);
+			expect(http.requests).not.toContain(sparklineUrl(PAGE));
+			expect(http.requests[0]).toBe(list);
+			// Read again, the same range asks nothing more.
+			const again = new FakeHttpClient(rangeResponses());
+			await target.search({http: again}, {locales: [], knownIds: [], range});
+			expect(again.requests).toEqual([]);
+		});
 	});
 
 	it('leaves a page that the archive does not give for a later search, which reads only that page', async () => {

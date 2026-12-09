@@ -130,8 +130,10 @@ HELLDIVERS™ 2.zip
   Internet Archive kept them. On Steam, it reads the lists of captures of the old Steam CDNs (each
   different file once), and the seasonal art of past events; it reads the archived store pages,
   busiest months first, only when a list does not answer. On PlayStation and Nintendo, which give
-  each version of a picture its own address, it reads the archived copies of the page, busiest
-  months first, and takes each old image from the store when it still has it. It searches every
+  each version of a picture its own address, it reads one archived copy of the page per month,
+  the most recent month first, and takes each old image from the store when it still has it.
+  **Between two dates** reads instead the copy of every day that the archive kept in a range, for
+  art that lasted less than a month (it asks the archive for more pages). It searches every
   store shown: the store of the link and the stores searched in **Art in other languages**; a
   store that you show later is searched too, and its older images carry its badge. The archive is
   slow, so it can take several minutes: the images appear as they are found, and if the archive

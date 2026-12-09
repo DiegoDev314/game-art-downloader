@@ -69,18 +69,29 @@ export interface CdxQuery {
 	readonly filters?: readonly string[];
 	/** Most rows to return. */
 	readonly limit?: number;
+	/**
+	 * Rows that follow each other and share this are collapsed into the first one: `digest` (the
+	 * same content, the default) or `timestamp:8` (the same day).
+	 */
+	readonly collapse?: string;
+	/** First capture time to list, inclusive, e.g. `YYYYMMDD`. */
+	readonly from?: string;
+	/** Last capture time to list, inclusive: `YYYYMMDD` covers the whole day. */
+	readonly to?: string;
 }
 
 /**
  * Address of a query to the CDX server of the Wayback Machine, which lists the captures of a URL
  * as JSON rows (the first row names the fields). Rows of the same content are collapsed when they
- * follow each other (`collapse=digest`).
+ * follow each other (`collapse=digest`), unless the query collapses them by something else.
  */
-export function cdxQueryUrl({url, matchType = 'exact', fields, filters = [], limit}: CdxQuery): string {
+export function cdxQueryUrl({url, matchType = 'exact', fields, filters = [], limit, collapse = 'digest', from, to}: CdxQuery): string {
 	const params = new URLSearchParams({url, output: 'json', fl: fields.join(',')});
 	if (matchType !== 'exact') params.set('matchType', matchType);
 	for (const filter of filters) params.append('filter', filter);
-	params.set('collapse', 'digest');
+	params.set('collapse', collapse);
+	if (from !== undefined) params.set('from', from);
+	if (to !== undefined) params.set('to', to);
 	if (limit !== undefined) params.set('limit', String(limit));
 	return `https://${WAYBACK_HOST}${CDX_PATH}?${params.toString()}`;
 }
@@ -136,6 +147,25 @@ export function parseSparkline(json: string): MonthlyCaptures[] {
  */
 export function monthsByCaptures(months: readonly MonthlyCaptures[]): MonthlyCaptures[] {
 	return months.toSorted((a, b) => b.count - a.count || a.month.localeCompare(b.month));
+}
+
+/** The months of captures from the most recent to the oldest. */
+export function monthsByRecency(months: readonly MonthlyCaptures[]): MonthlyCaptures[] {
+	return months.toSorted((a, b) => b.month.localeCompare(a.month));
+}
+
+/**
+ * Reads the capture times of a CDX answer whose first field is `timestamp` (rows after a header row).
+ * @returns The valid times (`YYYYMMDDhhmmss`), in the order of the answer.
+ * @throws {SyntaxError} When the answer is not JSON (a cut or HTML answer).
+ */
+export function parseCaptureTimes(json: string): string[] {
+	const rows = JSON.parse(json) as unknown;
+	if (!Array.isArray(rows)) return [];
+	return rows.slice(1).flatMap((row) => {
+		const timestamp: unknown = Array.isArray(row) ? row[0] : undefined;
+		return typeof timestamp === 'string' && /^\d{14}$/.test(timestamp) ? [timestamp] : [];
+	});
 }
 
 /**
