@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {FakeHttpClient, type FakeResponse, FakeProvider, makeImage} from '../../testing/fakes.ts';
 import type {RelatedProgress} from '../domain/ExtractionResult.ts';
-import {rawSnapshotUrl, sparklineUrl} from '../utils/archive.ts';
+import {cdxQueryUrl, rawSnapshotUrl, sparklineUrl} from '../utils/archive.ts';
 import {StoreArchivesOlderArtSearch} from './StoreArchivesOlderArtSearch.ts';
 
 const PAGE = 'https://games.example.com/es-es/game/1';
@@ -30,6 +30,9 @@ const responses = (): Record<string, FakeResponse> => ({
 	[`${CDN}/old-es.png`]: 'png',
 	[`${CDN}/old-ja.png`]: 'png',
 });
+
+/** List of the captures of a page in March 2021, one per day. */
+const listOf = (pageUrl: string) => cdxQueryUrl({url: pageUrl, fields: ['timestamp'], filters: ['statuscode:200'], collapse: 'timestamp:8', from: '20210301', to: '20210331'});
 
 function setup() {
 	const pages: Record<string, string> = {'ja-jp': JAPAN};
@@ -91,5 +94,20 @@ describe('StoreArchivesOlderArtSearch', () => {
 		stop.abort();
 		const outcome = await setup().search({http: new FakeHttpClient(responses()), stopSignal: stop.signal}, {locales: ['ja-jp'], knownIds: []});
 		expect(outcome.completeLocales).toEqual([]);
+	});
+
+	it('reads a range of days in every store, without counting a store as read in full', async () => {
+		const http = new FakeHttpClient({
+			[listOf(PAGE)]: JSON.stringify([['timestamp']]),
+			[listOf(JAPAN)]: JSON.stringify([['timestamp'], ['20210310120000']]),
+			[rawSnapshotUrl('20210310120000', JAPAN)]: page('old-ja.png'),
+			[`${CDN}/old-ja.png`]: 'png',
+		});
+		const search = setup();
+		expect(search.byDate).toBe(true);
+		const outcome = await search.search({http}, {locales: ['ja-jp'], knownIds: [], range: {from: '2021-03-01', to: '2021-03-31'}});
+		expect(outcome.images.map(({id, locales}) => [id, locales])).toEqual([[`${CDN}/old-ja.png`, ['ja-jp']]]);
+		expect(outcome.completeLocales).toEqual([]);
+		expect(http.requests.some((url) => url.includes('sparkline'))).toBe(false);
 	});
 });

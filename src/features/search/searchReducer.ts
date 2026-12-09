@@ -1,5 +1,5 @@
 import type {AppError} from '../../core/domain/AppError.ts';
-import type {ExtractionResult, RelatedProgress} from '../../core/domain/ExtractionResult.ts';
+import type {ExtractionResult, OlderArtDateRange, RelatedProgress} from '../../core/domain/ExtractionResult.ts';
 
 /**
  * State of the search for the art in other languages, which the user starts after the result
@@ -30,8 +30,15 @@ export const initialLanguagesState: LanguagesState = {searched: [], running: nul
 export interface OlderArtState {
 	/** `true` while the search runs. */
 	readonly isRunning: boolean;
-	/** `true` once a search ran to its end: it is not offered again. */
+	/**
+	 * `true` once a search of every month ran to its end: it is not offered again. A search of a
+	 * range of days does not count.
+	 */
 	readonly searched: boolean;
+	/** `true` once the user started a search of every month (not only of a range of days). */
+	readonly fullSearchStarted: boolean;
+	/** Days that the running or last search read, or `null` when it read every month. */
+	readonly range: OlderArtDateRange | null;
 	/** `true` when a source refused the requests during the last search, which then stopped. */
 	readonly blocked: boolean;
 	/** Images that the searches added to the result, or `null` before the first search ends. */
@@ -59,6 +66,8 @@ export interface OlderArtState {
 export const initialOlderArtState: OlderArtState = {
 	isRunning: false,
 	searched: false,
+	fullSearchStarted: false,
+	range: null,
 	blocked: false,
 	added: null,
 	incomplete: false,
@@ -112,6 +121,8 @@ export type SearchAction =
 	readonly type: 'olderStarted';
 	/** Stores of other languages to read too, for a search by store. */
 	readonly locales: readonly string[];
+	/** Days to read, instead of every month. */
+	readonly range?: OlderArtDateRange;
 }
 	| { readonly type: 'olderPartial'; readonly result: ExtractionResult }
 	| {
@@ -202,6 +213,8 @@ export function searchReducer(state: SearchState, action: SearchAction): SearchS
 				older: {
 					...state.older,
 					isRunning: true,
+					fullSearchStarted: state.older.fullSearchStarted || !action.range,
+					range: action.range ?? null,
 					blocked: false,
 					incomplete: false,
 					assetsBefore: state.result.assets.length,
@@ -220,8 +233,11 @@ export function searchReducer(state: SearchState, action: SearchAction): SearchS
 				related: null,
 				older: {
 					isRunning: false,
-					// After a refusal, a stop or sources left unread, the search can run again.
-					searched: state.older.searched || (!action.blocked && !action.stopped && !action.incomplete),
+					// After a refusal, a stop or sources left unread, the search can run again. A range
+					// of days is not every month.
+					searched: state.older.searched || (state.older.range === null && !action.blocked && !action.stopped && !action.incomplete),
+					fullSearchStarted: state.older.fullSearchStarted,
+					range: state.older.range,
 					blocked: action.blocked,
 					// A new search after an incomplete one adds to the images found before.
 					added: (state.older.added ?? 0) + action.result.assets.length - state.older.assetsBefore,
@@ -266,6 +282,7 @@ export function storesWithoutOlderArt(stores: readonly string[], older: OlderArt
  * @returns Every store to read (the ones read in full cost no request), or none.
  */
 export function storesToSearchAutomatically(stores: readonly string[], older: OlderArtState): string[] {
-	if (older.added === null || older.isRunning || older.blocked || older.error) return [];
+	// After a search of a range of days alone, the user did not ask for every month of a store.
+	if (!older.fullSearchStarted || older.added === null || older.isRunning || older.blocked || older.error) return [];
 	return stores.some((locale) => !older.attemptedStores.includes(locale)) ? [...stores] : [];
 }

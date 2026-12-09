@@ -32,12 +32,15 @@ const PAGE_STORE = '';
  *
  * Each store has its own {@link ArchivedPagesOlderArtSearch}, kept between searches: a store whose
  * archive did not answer in full is read again later, only for what is missing, and a store that
- * the user adds later is read by the next search. The stores are read one after the other, the
- * store of the link first, because the archive limits its clients (and every request to it
- * already waits for its turn). The older images of another store carry its locale.
+ * the user adds later is read by the next search. A search of a range of days reads that range in
+ * every store, and leaves the monthly search of each store as it was. The stores are read one
+ * after the other, the store of the link first, because the archive limits its clients (and
+ * every request to it already waits for its turn). The older images of another store carry its
+ * locale.
  */
 export class StoreArchivesOlderArtSearch implements OlderArtSearch {
 	readonly perStore = true;
+	readonly byDate = true;
 	readonly #options: StoreArchivesOptions;
 	/** Searches by store; the store of the page has the key {@link PAGE_STORE}. */
 	readonly #searches = new Map<string, ArchivedPagesOlderArtSearch>();
@@ -56,6 +59,7 @@ export class StoreArchivesOlderArtSearch implements OlderArtSearch {
 		});
 		const images: DiscoveredImage[] = [];
 		const knownIds = [...(request?.knownIds ?? [])];
+		const range = request?.range;
 		let incomplete = false;
 		let blocked = false;
 		// Steps of the stores already read; a store not read yet counts as one step (its list of captures).
@@ -74,13 +78,14 @@ export class StoreArchivesOlderArtSearch implements OlderArtSearch {
 						onProgress?.({...progress, done: doneBefore + progress.done, total: doneBefore + progress.total + remaining});
 					},
 				},
-				{locales: [], knownIds: [...knownIds, ...images.map(({id}) => id)]},
+				{locales: [], knownIds: [...knownIds, ...images.map(({id}) => id)], ...(range ? {range} : {})},
 			);
 			doneBefore += last.total;
 			images.push(...outcome.images);
 			incomplete ||= Boolean(outcome.incomplete);
-			// A store left by a stop is not read in full, although none of its sources failed.
-			if (locale !== PAGE_STORE && !outcome.incomplete && !outcome.blocked && !stopSignal?.aborted) this.#complete.add(locale);
+			// A store left by a stop is not read in full, although none of its sources failed; a range
+			// of days is not all of its older art.
+			if (locale !== PAGE_STORE && !range && !outcome.incomplete && !outcome.blocked && !stopSignal?.aborted) this.#complete.add(locale);
 			if (outcome.blocked) {
 				blocked = true;
 				break;

@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {FakeHttpClient, FakeProvider, makeImage} from '../../testing/fakes.ts';
 import {AppError} from '../domain/AppError.ts';
-import type {LanguageSearch, LanguageSearchContext, LanguageSearchRequest} from '../domain/ExtractionResult.ts';
+import type {LanguageSearch, LanguageSearchContext, LanguageSearchRequest, OlderArtRequest} from '../domain/ExtractionResult.ts';
 import type {DiscoveredImage} from '../domain/ImageAsset.ts';
 import {CategoryFolderNamingStrategy} from '../naming/CategoryFolderNamingStrategy.ts';
 import {ImageExtractionService} from './ImageExtractionService.ts';
@@ -232,5 +232,19 @@ describe('ImageExtractionService search for older art', () => {
 		const archived = await service.extract('https://web.archive.org/web/2023/https://games.example.com/game/1');
 		expect(archived.olderArtSearch).toBeUndefined();
 		await expect(service.searchOlderArt(archived, [])).rejects.toMatchObject({code: 'unsupportedPage'});
+	});
+
+	it('passes a range of days only to a search that reads days', async () => {
+		const requests: (OlderArtRequest | undefined)[] = [];
+		const record = async (_context: LanguageSearchContext, request?: OlderArtRequest) => {
+			requests.push(request);
+			return {images: [], blocked: false};
+		};
+		const range = {from: '2026-11-01', to: '2026-12-08'};
+		for (const olderArtSearch of [{byDate: true, search: record}, {search: record}]) {
+			const service = createService(new FakeProvider({extract: async () => ({title: 'Game', images: [own], olderArtSearch})}));
+			await service.searchOlderArt(await service.extract('https://games.example.com/game/1'), [], {range});
+		}
+		expect(requests.map((request) => request?.range)).toEqual([range, undefined]);
 	});
 });

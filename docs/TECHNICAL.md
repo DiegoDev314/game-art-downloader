@@ -753,6 +753,19 @@ snapshot); the archive keys the captures by the first page that the provider rea
    shows an image already found, the image is given again with that date, and the merge
    (`uniqueById`) keeps the older date of two archived versions of one image.
 
+**A range of days** (`OlderArtRequest.range`, offered when `OlderArtSearch.byDate`). One page per
+month misses art that lasted less than a month between two of those pages. **Between two dates**
+reads instead every day of a range that the archive has: one CDX query of the page
+(`cdxQueryUrl` with `from`, `to`, `statuscode:200` and `collapse=timestamp:8`, the first capture
+of each day; `parseCaptureTimes`) lists them, and each capture is read at its exact time, the most
+recent first, and dates its images to the second. The months are not read. The list is a source
+like the others: when the CDX server does not answer, it is left for later, and searching the same
+range again reads only what is missing. A range is not all the older art of a store: it does not
+count a store as read in full (`completeLocales`), does not mark the search done (`searched`), and
+a store shown after a range alone is not searched without asking (`fullSearchStarted`). It costs 1
+request for the list and 1 per day captured (HELLDIVERS 2 has 19 days in 2025), plus the checks of
+the new images on the store.
+
 **Every store shown** (`StoreArchivesOlderArtSearch`,
 `src/core/services/StoreArchivesOlderArtSearch.ts`). Each store publishes art of its own (a
 translated logo, a localised cover), and so did its older pages, so the older art is searched in
@@ -777,7 +790,7 @@ finish waits for **Search what is missing**, so a busy archive is not asked agai
 Steam needs none of this: its lists of captures hold the files of every language.
 
 The retries, the pace, the sources left for later and the progress (1 step for the sparkline, 1
-per month) are those of the search of Steam. A page that the archive does not give is left for
+per month; or 1 for the list of a range, 1 per day) are those of the search of Steam. A page that the archive does not give is left for
 later; a page that the provider cannot read (another layout) counts as read.
 
 ---
@@ -1019,7 +1032,11 @@ alone (never with a search in other regions). For a search by store the panel na
 searched, and `older` keeps the stores read in full (`searchedStores`) and the stores asked for
 (`attemptedStores`). The button offers "Search older art in N stores", then "Search what is
 missing" after an incomplete search, or "Search N new stores" when stores were shown since; it
-goes away when every store shown was read in full.
+goes away when every store shown was read in full. When the search reads archived pages
+(`byDate`), **Between two dates** unfolds a form with two date inputs (the last three months by
+default, up to today) whose button searches that range (`olderStarted` with `range`); it stays
+available after the search of every month. `older.range` keeps the days of the running or last
+search, which the status names.
 Seasonal and older images carry a badge with the history icon (`Seasonal`, `Past event` or the
 month of the capture, `versionLabels.ts`), and their full label names it.
 

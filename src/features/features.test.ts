@@ -399,11 +399,28 @@ describe('search for older art', () => {
 		const done = searchReducer(running, {type: 'olderSucceeded', result: withOlder, blocked: false, incomplete: true, stopped: false, completeLocales: ['ja-jp']});
 		expect(done).toMatchObject({older: {searchedStores: ['ja-jp'], attemptedStores: ['ja-jp', 'de-de'], incomplete: true}});
 	});
+
+	it('remembers the days of a search of a range, which does not stand for the search of every month', () => {
+		const range = {from: '2026-11-01', to: '2026-12-08'};
+		const running = searchReducer(shown, {type: 'olderStarted', locales: [], range});
+		expect(running).toMatchObject({older: {isRunning: true, range, fullSearchStarted: false}});
+		const done = searchReducer(running, {type: 'olderSucceeded', result: withOlder, blocked: false, stopped: false});
+		// The search of every month is still offered.
+		expect(done).toMatchObject({older: {isRunning: false, searched: false, fullSearchStarted: false, range, added: 1}});
+
+		const full = searchReducer(done, {type: 'olderStarted', locales: []});
+		expect(full).toMatchObject({older: {range: null, fullSearchStarted: true}});
+		const fullDone = searchReducer(full, {type: 'olderSucceeded', result: withOlder, blocked: false, stopped: false});
+		expect(fullDone).toMatchObject({older: {searched: true}});
+		// A range searched later keeps the search of every month done.
+		const later = searchReducer(searchReducer(fullDone, {type: 'olderStarted', locales: [], range}), {type: 'olderSucceeded', result: withOlder, blocked: false, incomplete: true, stopped: false});
+		expect(later).toMatchObject({older: {searched: true, fullSearchStarted: true, range, incomplete: true}});
+	});
 });
 
 describe('stores of the older art', () => {
 	const languages = {...initialLanguagesState, searched: ['ja-jp', 'de-de', 'fr-fr'], hidden: ['fr-fr']};
-	const searchedOnce = {...initialOlderArtState, added: 2, searched: true, searchedStores: ['ja-jp'], attemptedStores: ['ja-jp']};
+	const searchedOnce = {...initialOlderArtState, added: 2, searched: true, fullSearchStarted: true, searchedStores: ['ja-jp'], attemptedStores: ['ja-jp']};
 
 	it('are the stores searched in other languages and shown, apart from the store of the link', () => {
 		expect(olderArtStores(languages, 'es-es')).toEqual(['ja-jp', 'de-de']);
@@ -424,6 +441,9 @@ describe('stores of the older art', () => {
 		// Not while a search runs, nor after a refusal.
 		expect(storesToSearchAutomatically(['ja-jp', 'de-de'], {...searchedOnce, isRunning: true})).toEqual([]);
 		expect(storesToSearchAutomatically(['ja-jp', 'de-de'], {...searchedOnce, blocked: true})).toEqual([]);
+		// After a search of a range of days alone, a store shown later waits for the user.
+		const rangeOnly = {...searchedOnce, searched: false, fullSearchStarted: false, range: {from: '2026-11-01', to: '2026-12-08'}};
+		expect(storesToSearchAutomatically(['ja-jp', 'de-de'], rangeOnly)).toEqual([]);
 	});
 });
 

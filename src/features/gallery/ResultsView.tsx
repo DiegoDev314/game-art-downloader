@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useId, useMemo, useRef, useState} from 'react';
 import {useServices} from '../../app/useServices.ts';
-import type {ExtractionResult, LanguageSearchRequest, PageSnapshot, RelatedProgress} from '../../core/domain/ExtractionResult.ts';
+import type {ExtractionResult, LanguageSearchRequest, OlderArtDateRange, PageSnapshot, RelatedProgress} from '../../core/domain/ExtractionResult.ts';
 import type {ImageAsset} from '../../core/domain/ImageAsset.ts';
 import type {DuplicateInfo} from '../../core/services/ImageAnalysisService.ts';
 import {useTranslation} from '../../i18n/useTranslation.ts';
@@ -65,8 +65,11 @@ export interface ResultsViewProps {
 	readonly onSetLanguagesVisible?: (locales: readonly string[], visible: boolean) => void;
 	/** State of the search for older art. */
 	readonly older?: OlderArtState;
-	/** Searches older versions of the art, in the store of the page and in the given other stores. */
-	readonly onSearchOlderArt?: (locales: readonly string[]) => void;
+	/**
+	 * Searches older versions of the art, in the store of the page and in the given other stores:
+	 * every month, or every day of a range.
+	 */
+	readonly onSearchOlderArt?: (locales: readonly string[], range?: OlderArtDateRange) => void;
 	/** Ends the search for older art early, keeping what it found. */
 	readonly onStopOlderArt?: () => void;
 }
@@ -400,6 +403,7 @@ export function ResultsView({
 						stores={isOlderArtByStore ? [...(pageLocale ? [pageLocale] : []), ...olderStores] : null}
 						pendingStores={isOlderArtByStore ? storesWithoutOlderArt(olderStores, older).length : 0}
 						onSearch={() => onSearchOlderArt(olderStores)}
+						{...(result.olderArtSearch.byDate ? {onSearchRange: (range: OlderArtDateRange) => onSearchOlderArt(olderStores, range)} : {})}
 						onStop={onStopOlderArt ?? (() => undefined)}
 					/>
 				)}

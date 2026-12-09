@@ -3,7 +3,7 @@ import type {LanguageSearchContext, OlderArtOutcome, OlderArtRequest, OlderArtSe
 import type {ArtVersion, DiscoveredImage} from '../domain/ImageAsset.ts';
 import type {HttpClient, HttpProbe, HttpRequestOptions} from '../ports/HttpClient.ts';
 import type {ImageExtractor} from '../ports/ImageProvider.ts';
-import {type MonthlyCaptures, monthsByRecency, parseSparkline, rawSnapshotUrl, snapshotDate, sparklineUrl} from '../utils/archive.ts';
+import {cdxQueryUrl, type MonthlyCaptures, monthsByRecency, parseCaptureTimes, parseSparkline, rawSnapshotUrl, snapshotDate, sparklineUrl} from '../utils/archive.ts';
 import {ArchivedHttpClient} from './ArchivedHttpClient.ts';
 import {type ArchiveRetryOptions, ArchiveSources, isJson, readArchiveText} from './archiveRequests.ts';
 
@@ -13,11 +13,12 @@ import {type ArchiveRetryOptions, ArchiveSources, isJson, readArchiveText} from 
  * old page names the old art, and the store usually still has it.
  *
  * 1. The counts of captures of the page per month (the "sparkline" of the Wayback Machine) tell
- *    which months the archive has.
- * 2. The page of each month (the capture nearest to the 15th) is read by the provider of the page
- *    itself, as it reads a snapshot that the user gives (`isArchive`), without other pages
- *    (`pageOnly`): the most recent month first, because the art that the store replaced last is
- *    the one that the user misses first.
+ *    which months the archive has. For a range of days (`OlderArtRequest.range`), the CDX server
+ *    lists instead the first capture of each day of the range.
+ * 2. The page of each month (the capture nearest to the 15th), or of each day of the range, is
+ *    read by the provider of the page itself, as it reads a snapshot that the user gives
+ *    (`isArchive`), without other pages (`pageOnly`): the most recent first, because the art that
+ *    the store replaced last is the one that the user misses first.
  * 3. Each image that the result does not have yet is checked on the store, and else taken from
  *    the archive, at the time of the page. It is dated by the oldest page that shows it: when an
  *    older page is read later, the image is given again with that date.
@@ -43,8 +44,17 @@ export interface ArchivedPagesTarget {
 	readonly locale?: string;
 }
 
+/** One capture per day: art rarely changes twice in a day, and a busy page is captured many times. */
+const CAPTURES_PER_DAY = 'timestamp:8';
+
+/** A day of a range (`YYYY-MM-DD`) as the CDX server reads it (`YYYYMMDD`, the whole day). */
+function archiveDay(day: string): string {
+	return day.replaceAll('-', '');
+}
+
 /** Implementation of the search; see the description of this module. */
 export class ArchivedPagesOlderArtSearch implements OlderArtSearch {
+	readonly byDate = true;
 	readonly #target: ArchivedPagesTarget;
 	readonly #retry: ArchiveRetryOptions;
 	readonly #sources = new ArchiveSources();
@@ -54,6 +64,8 @@ export class ArchivedPagesOlderArtSearch implements OlderArtSearch {
 	readonly #found = new Map<string, DiscoveredImage>();
 	/** Months of captures of the page, once known. */
 	#months: readonly MonthlyCaptures[] | null = null;
+	/** Captures of each range of days listed (key `captures:<from>/<to>`), the most recent first. */
+	readonly #rangeCaptures = new Map<string, readonly string[]>();
 
 	constructor(target: ArchivedPagesTarget, retry: ArchiveRetryOptions = {}) {
 		this.#target = target;
@@ -68,7 +80,10 @@ export class ArchivedPagesOlderArtSearch implements OlderArtSearch {
 		for (const id of request?.knownIds ?? []) if (!this.#found.has(id)) this.#known.add(id);
 		const {extractor, url, pageUrl} = this.#target;
 		const images: DiscoveredImage[] = [];
-		const run = this.#sources.start(context, 1 + (this.#months?.length ?? 0));
+		const range = request?.range;
+		const rangeKey = range ? `captures:${range.from}/${range.to}` : null;
+		const pagesBefore = rangeKey ? this.#rangeCaptures.get(rangeKey) : this.#months;
+		const run = this.#sources.start(context, 1 + (pagesBefore?.length ?? 0));
 		const read = (address: string) => readArchiveText(http, address, {
 			...this.#retry,
 			signal,
@@ -77,20 +92,38 @@ export class ArchivedPagesOlderArtSearch implements OlderArtSearch {
 			onRetry: (seconds) => run.report(seconds),
 		});
 
-		await run.runAll([{
-			key: 'sparkline',
+		let timestamps: readonly string[];
+		if (range && rangeKey) {
+			await run.runAll([{
+				key: rangeKey,
+				run: async () => {
+					const listed = parseCaptureTimes(await read(cdxQueryUrl({
+						url: pageUrl,
+						fields: ['timestamp'],
+						filters: ['statuscode:200'],
+						collapse: CAPTURES_PER_DAY,
+						from: archiveDay(range.from),
+						to: archiveDay(range.to),
+					})));
+					this.#rangeCaptures.set(rangeKey, listed.toSorted().toReversed());
+				},
+			}]);
+			timestamps = this.#rangeCaptures.get(rangeKey) ?? [];
+		} else {
+			await run.runAll([{
+				key: 'sparkline',
+				run: async () => {
+					this.#months = parseSparkline(await read(sparklineUrl(pageUrl)));
+				},
+			}]);
+			// The capture nearest to the middle of each month, the most recent month first: the art
+			// that the store replaced last is the one that the user misses first.
+			timestamps = monthsByRecency(this.#months ?? []).map(({month}) => `${month}15`);
+		}
+		run.setTotal(1 + timestamps.length);
+		await run.runAll(timestamps.map((timestamp) => ({
+			key: `page:${timestamp}`,
 			run: async () => {
-				this.#months = parseSparkline(await read(sparklineUrl(pageUrl)));
-			},
-		}]);
-		// The most recent month first: the art that the store replaced last is the one that the user
-		// misses first.
-		const months = monthsByRecency(this.#months ?? []);
-		run.setTotal(1 + months.length);
-		await run.runAll(months.map(({month}) => ({
-			key: `page:${month}`,
-			run: async () => {
-				const timestamp = `${month}15`;
 				const archive = new PatientPages(http, read);
 				let found: readonly DiscoveredImage[] = [];
 				try {

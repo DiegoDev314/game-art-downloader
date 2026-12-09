@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useLayoutEffect, useReducer, useRef} from 'react';
 import {useServices} from '../../app/useServices.ts';
 import {AppError} from '../../core/domain/AppError.ts';
-import type {LanguageSearchRequest} from '../../core/domain/ExtractionResult.ts';
+import type {LanguageSearchRequest, OlderArtDateRange} from '../../core/domain/ExtractionResult.ts';
 import {parseUserUrl} from '../../core/utils/url.ts';
 import {initialSearchState, searchReducer, type SearchState} from './searchReducer.ts';
 import {writeSharedPageUrl} from './shareLink.ts';
@@ -31,9 +31,10 @@ export interface ImageSearch {
 	/**
 	 * Searches older versions of the art of the current result: in the store of the page and, for
 	 * a search by store, in the given stores of other languages. It does nothing while another
-	 * search runs.
+	 * search runs. With a range, only the archived pages of those days are read (every day,
+	 * instead of one page per month).
 	 */
-	readonly searchOlderArt: (locales: readonly string[]) => void;
+	readonly searchOlderArt: (locales: readonly string[], range?: OlderArtDateRange) => void;
 	/** Ends the search for older art early, keeping the images found until then. */
 	readonly stopOlderArt: () => void;
 }
@@ -135,7 +136,7 @@ export function useImageSearch(): ImageSearch {
 		[extraction],
 	);
 
-	const searchOlderArt = useCallback((locales: readonly string[]) => {
+	const searchOlderArt = useCallback((locales: readonly string[], range?: OlderArtDateRange) => {
 		const current = stateRef.current;
 		if (current.status !== 'success' || !current.result.isComplete || current.languages.running || current.older.isRunning) return;
 		if (controllerRef.current) return;
@@ -144,11 +145,13 @@ export function useImageSearch(): ImageSearch {
 		controllerRef.current = controller;
 		stopRef.current = stop;
 		const isCurrent = () => controllerRef.current === controller;
-		dispatch({type: 'olderStarted', locales});
-		stateRef.current = searchReducer(current, {type: 'olderStarted', locales});
+		const started = {type: 'olderStarted', locales, ...(range ? {range} : {})} as const;
+		dispatch(started);
+		stateRef.current = searchReducer(current, started);
 
 		extraction
 			.searchOlderArt(current.result, locales, {
+				...(range ? {range} : {}),
 				signal: controller.signal,
 				stopSignal: stop.signal,
 				onRelatedProgress: (progress) => {

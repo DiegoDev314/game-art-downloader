@@ -3,6 +3,7 @@ import type {
 	ExtractionResult,
 	LanguageSearchOutcome,
 	LanguageSearchRequest,
+	OlderArtDateRange,
 	OlderArtOutcome,
 	ProviderResult,
 	RelatedProgress,
@@ -44,6 +45,12 @@ export interface LanguageSearchOptions {
 	 * The final result holds them too.
 	 */
 	readonly onPartialResult?: (result: ExtractionResult) => void;
+}
+
+/** Options of {@link ImageExtractionService.searchOlderArt}. */
+export interface OlderArtSearchOptions extends LanguageSearchOptions {
+	/** Days whose archived pages are all read, for a search that offers it (`OlderArtSearch.byDate`). */
+	readonly range?: OlderArtDateRange;
 }
 
 /** Outcome of {@link ImageExtractionService.searchOtherLanguages}. */
@@ -214,7 +221,7 @@ export class ImageExtractionService {
 	 * @param result - A result whose `olderArtSearch` is set.
 	 * @param locales - Stores of other languages whose older art is searched too, besides the store
 	 *   of the page (for a search by store, see `OlderArtSearch.perStore`).
-	 * @param options - Cancellation, early stop and progress.
+	 * @param options - Cancellation, early stop, progress and the range of days to read.
 	 * @returns The result with the new images, whether a source stopped the search, and the stores
 	 *   whose older art is read in full.
 	 * @throws {AppError} `unsupportedPage` when the result has no older art to search, or
@@ -223,7 +230,7 @@ export class ImageExtractionService {
 	async searchOlderArt(
 		result: ExtractionResult,
 		locales: readonly string[],
-		{signal, stopSignal, onRelatedProgress, onPartialResult}: LanguageSearchOptions = {},
+		{signal, stopSignal, onRelatedProgress, onPartialResult, range}: OlderArtSearchOptions = {},
 	): Promise<OlderArtSearchResult> {
 		const {olderArtSearch} = result;
 		// Images found so far, shown while the search goes on.
@@ -231,7 +238,11 @@ export class ImageExtractionService {
 		if (!olderArtSearch) throw new AppError('unsupportedPage', `No search of older art for ${result.sourceUrl}`);
 		// The store of the page is always read: it is not one of the other stores.
 		const pageLocale = result.languageSearch?.pageLocale ?? null;
-		const request = {locales: locales.filter((locale) => locale !== pageLocale), knownIds: result.assets.map(({id}) => id)};
+		const request = {
+			locales: locales.filter((locale) => locale !== pageLocale),
+			knownIds: result.assets.map(({id}) => id),
+			...(range && olderArtSearch.byDate ? {range} : {}),
+		};
 		let outcome: OlderArtOutcome;
 		try {
 			outcome = await olderArtSearch.search({

@@ -10,6 +10,7 @@ import {
 	monthsByCaptures,
 	monthsByRecency,
 	parseArchivedUrl,
+	parseCaptureTimes,
 	parseSparkline,
 	rawSnapshotUrl,
 	snapshotDate,
@@ -84,6 +85,17 @@ describe('snapshot helpers', () => {
 	it('reads the most recent months first', () => {
 		const months = [{month: '202001', count: 2}, {month: '202011', count: 14}, {month: '202102', count: 1}];
 		expect(monthsByRecency(months).map(({month}) => month)).toEqual(['202102', '202011', '202001']);
+	});
+
+	it('lists the first capture of each day of a range, and reads its times', () => {
+		const query = cdxQueryUrl({url: 'store.example.com/game/1', fields: ['timestamp'], filters: ['statuscode:200'], collapse: 'timestamp:8', from: '20261101', to: '20261208'});
+		expect(query).toBe(
+			'https://web.archive.org/cdx/search/cdx?url=store.example.com%2Fgame%2F1&output=json&fl=timestamp&filter=statuscode%3A200&collapse=timestamp%3A8&from=20261101&to=20261208',
+		);
+		expect(archiveQueriedHost(new URL(query))).toBe('store.example.com');
+		expect(parseCaptureTimes('[["timestamp"],["20261126082337"],["2026"],[7],"x"]')).toEqual(['20261126082337']);
+		expect(parseCaptureTimes('[]')).toEqual([]);
+		expect(() => parseCaptureTimes('<html>')).toThrow(SyntaxError);
 	});
 
 	it('reads pages from the archive and binary files from their own URLs', async () => {

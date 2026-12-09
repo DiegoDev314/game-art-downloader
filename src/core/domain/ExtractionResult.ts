@@ -172,6 +172,17 @@ export interface OlderArtRequest {
 	readonly locales: readonly string[];
 	/** Ids of the images that the result already has: they are not checked again. */
 	readonly knownIds: readonly string[];
+	/**
+	 * Days whose archived pages are all read, instead of one page per month (only for a search
+	 * {@link OlderArtSearch.byDate}).
+	 */
+	readonly range?: OlderArtDateRange;
+}
+
+/** Days of a search for older art, both included, as `YYYY-MM-DD` (the archive dates in UTC). */
+export interface OlderArtDateRange {
+	readonly from: string;
+	readonly to: string;
 }
 
 /** What a search for older art found. */
@@ -198,9 +209,16 @@ export interface OlderArtSearch {
 	 */
 	readonly perStore?: boolean;
 	/**
+	 * `true` when the search reads archived pages and can read every day of a range (see
+	 * {@link OlderArtRequest.range}): art that lasted less than a month between two pages that
+	 * the monthly search reads. Without it, one search already finds every version (Steam).
+	 */
+	readonly byDate?: boolean;
+	/**
 	 * Looks for the older art. A source that cannot be read only makes the result smaller; a
 	 * refusal of a source stops the search (see {@link LanguageSearchOutcome.blocked}).
-	 * @param request - The stores to read, for a search {@link perStore}.
+	 * @param request - The stores to read, for a search {@link perStore}, and the days to read, for
+	 *   a search {@link byDate}.
 	 * @throws When the signal is aborted.
 	 */
 	search(context: LanguageSearchContext, request?: OlderArtRequest): Promise<OlderArtOutcome>;
