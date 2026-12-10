@@ -1,4 +1,4 @@
-import {afterEach, describe, expect, it, vi} from 'vitest';
+import {describe, expect, it, vi} from 'vitest';
 import worker, {EDGE_TTL_IMAGE_SECONDS, EDGE_TTL_TEXT_SECONDS, edgeCacheControl, parseAllowedOrigins} from './cloudflareWorker.ts';
 
 const PAGE = 'https://store.playstation.com/es-es/concept/228748';
@@ -32,8 +32,6 @@ describe('parseAllowedOrigins', () => {
 });
 
 describe('Worker', () => {
-	afterEach(() => vi.unstubAllGlobals());
-
 	it('refuses every request when no origin is configured', async () => {
 		const fetchImpl = vi.fn<typeof fetch>();
 		vi.stubGlobal('fetch', fetchImpl);

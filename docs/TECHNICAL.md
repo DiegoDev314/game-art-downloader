@@ -1123,7 +1123,19 @@ exact match first, then the same language in another region (`es-MX` gives `es-E
 ## 13. Tests
 
 `npm test` runs Vitest without network access. Tests sit next to the code they cover
-(`*.test.ts`).
+(`*.test.ts`). `vitest.config.ts` makes each layer a Vitest project, so one layer can run on its
+own: `npm test -- --project providers`.
+
+| Project          | Files                                          |
+|------------------|------------------------------------------------|
+| `core`           | `src/core`                                     |
+| `providers`      | `src/providers`                                |
+| `infrastructure` | `src/infrastructure`                           |
+| `ui`             | `src/features`, `src/shared`, `src/i18n`       |
+| `proxy`          | `proxy`                                        |
+
+Every test starts clean: Vitest restores the mocks and removes the stubbed globals and
+environment variables after each one.
 
 - **Providers** are tested with fixtures of real pages: `src/providers/playstation/__fixtures__`
   and `src/providers/nintendo/__fixtures__/pages.ts`.

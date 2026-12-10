@@ -1,0 +1,25 @@
+import {defineConfig} from 'vitest/config';
+
+/**
+ * Unit tests. Each layer of the architecture (docs/TECHNICAL.md §3) is a Vitest project, so one
+ * layer can be run on its own: `npm test -- --project providers`.
+ */
+export default defineConfig({
+	test: {
+		environment: 'node',
+		// Each test starts clean, without the stubs and mocks of the previous one.
+		unstubGlobals: true,
+		unstubEnvs: true,
+		restoreMocks: true,
+		projects: [
+			{extends: true, test: {name: 'core', include: ['src/core/**/*.test.ts']}},
+			{extends: true, test: {name: 'providers', include: ['src/providers/**/*.test.ts']}},
+			{extends: true, test: {name: 'infrastructure', include: ['src/infrastructure/**/*.test.ts']}},
+			{
+				extends: true,
+				test: {name: 'ui', include: ['src/features/**/*.test.ts', 'src/shared/**/*.test.ts', 'src/i18n/**/*.test.ts']},
+			},
+			{extends: true, test: {name: 'proxy', include: ['proxy/**/*.test.ts']}},
+		],
+	},
+});
