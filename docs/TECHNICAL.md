@@ -121,15 +121,16 @@ npm install
 npm run dev        # http://localhost:5173, with the proxy
 ```
 
-| Script               | Function                                     |
-|----------------------|----------------------------------------------|
-| `npm run dev`        | Development server, with the proxy.          |
-| `npm run build`      | Type check and production build in `dist/`.  |
-| `npm run preview`    | Serves `dist/` at port 4173, with the proxy. |
-| `npm test`           | Unit tests, once.                            |
-| `npm run test:watch` | Unit tests in watch mode.                    |
-| `npm run lint`       | oxlint.                                      |
-| `npm run typecheck`  | `tsc -b` only.                               |
+| Script                  | Function                                     |
+|-------------------------|----------------------------------------------|
+| `npm run dev`           | Development server, with the proxy.          |
+| `npm run build`         | Type check and production build in `dist/`.  |
+| `npm run preview`       | Serves `dist/` at port 4173, with the proxy. |
+| `npm test`              | Unit tests, once.                            |
+| `npm run test:watch`    | Unit tests in watch mode.                    |
+| `npm run test:coverage` | Unit tests with a coverage report.           |
+| `npm run lint`          | oxlint.                                      |
+| `npm run typecheck`     | `tsc -b` only.                               |
 
 ### Configuration
 
@@ -1135,7 +1136,9 @@ own: `npm test -- --project providers`.
 | `proxy`          | `proxy`                                        |
 
 Every test starts clean: Vitest restores the mocks and removes the stubbed globals and
-environment variables after each one.
+environment variables after each one. `npm run test:coverage` writes a report to `coverage/`
+(open `coverage/index.html`) and fails below 80 % of the statements and lines, or 75 % of the
+branches and functions. It measures the TypeScript modules only, not the React components.
 
 - **Providers** are tested with fixtures of real pages: `src/providers/playstation/__fixtures__`
   and `src/providers/nintendo/__fixtures__/pages.ts`.

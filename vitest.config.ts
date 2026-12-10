@@ -21,5 +21,15 @@ export default defineConfig({
 			},
 			{extends: true, test: {name: 'proxy', include: ['proxy/**/*.test.ts']}},
 		],
+		coverage: {
+			provider: 'v8',
+			// The TypeScript modules; the React components (*.tsx) have no unit tests.
+			include: ['src/**/*.ts', 'proxy/**/*.ts'],
+			exclude: ['**/*.test.ts', '**/__fixtures__/**', 'src/testing/**', '**/*.d.ts'],
+			reporter: ['text-summary', 'html'],
+			reportsDirectory: 'coverage',
+			// A little under the coverage of December 2026 (81 % of statements): a change may not lower it much.
+			thresholds: {statements: 80, branches: 75, functions: 75, lines: 80},
+		},
 	},
 });
