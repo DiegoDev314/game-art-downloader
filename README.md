@@ -176,14 +176,15 @@ and how to [add a site](docs/TECHNICAL.md#141-add-a-provider) or
 [a language](docs/TECHNICAL.md#142-add-a-language). [Known issues](docs/KNOWN_ISSUES.md) lists the
 current problems of each site.
 
-| Script              | Function                                      |
-|---------------------|-----------------------------------------------|
-| `npm run dev`       | Development server, with the proxy.           |
-| `npm run build`     | Type check and production build.             |
-| `npm run preview`   | Serves the production build, with the proxy.  |
-| `npm test`          | Unit tests (Vitest).                          |
-| `npm run lint`      | Linter (oxlint).                              |
-| `npm run typecheck` | Type check only.                              |
+| Script                  | Function                                     |
+|-------------------------|----------------------------------------------|
+| `npm run dev`           | Development server, with the proxy.          |
+| `npm run build`         | Type check and production build.             |
+| `npm run preview`       | Serves the production build, with the proxy. |
+| `npm test`              | Unit tests (Vitest).                         |
+| `npm run test:coverage` | Unit tests with a coverage report.           |
+| `npm run lint`          | Linter (oxlint).                             |
+| `npm run typecheck`     | Type check only.                             |
 
 ## License
 

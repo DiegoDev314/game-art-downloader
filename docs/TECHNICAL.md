@@ -121,15 +121,16 @@ npm install
 npm run dev        # http://localhost:5173, with the proxy
 ```
 
-| Script               | Function                                     |
-|----------------------|----------------------------------------------|
-| `npm run dev`        | Development server, with the proxy.          |
-| `npm run build`      | Type check and production build in `dist/`.  |
-| `npm run preview`    | Serves `dist/` at port 4173, with the proxy. |
-| `npm test`           | Unit tests, once.                            |
-| `npm run test:watch` | Unit tests in watch mode.                    |
-| `npm run lint`       | oxlint.                                      |
-| `npm run typecheck`  | `tsc -b` only.                               |
+| Script                  | Function                                     |
+|-------------------------|----------------------------------------------|
+| `npm run dev`           | Development server, with the proxy.          |
+| `npm run build`         | Type check and production build in `dist/`.  |
+| `npm run preview`       | Serves `dist/` at port 4173, with the proxy. |
+| `npm test`              | Unit tests, once.                            |
+| `npm run test:watch`    | Unit tests in watch mode.                    |
+| `npm run test:coverage` | Unit tests with a coverage report.           |
+| `npm run lint`          | oxlint.                                      |
+| `npm run typecheck`     | `tsc -b` only.                               |
 
 ### Configuration
 
@@ -1123,7 +1124,21 @@ exact match first, then the same language in another region (`es-MX` gives `es-E
 ## 13. Tests
 
 `npm test` runs Vitest without network access. Tests sit next to the code they cover
-(`*.test.ts`).
+(`*.test.ts`). `vitest.config.ts` makes each layer a Vitest project, so one layer can run on its
+own: `npm test -- --project providers`.
+
+| Project          | Files                                          |
+|------------------|------------------------------------------------|
+| `core`           | `src/core`                                     |
+| `providers`      | `src/providers`                                |
+| `infrastructure` | `src/infrastructure`                           |
+| `ui`             | `src/features`, `src/shared`, `src/i18n`       |
+| `proxy`          | `proxy`                                        |
+
+Every test starts clean: Vitest restores the mocks and removes the stubbed globals and
+environment variables after each one. `npm run test:coverage` writes a report to `coverage/`
+(open `coverage/index.html`) and fails below 80 % of the statements and lines, or 75 % of the
+branches and functions. It measures the TypeScript modules only, not the React components.
 
 - **Providers** are tested with fixtures of real pages: `src/providers/playstation/__fixtures__`
   and `src/providers/nintendo/__fixtures__/pages.ts`.

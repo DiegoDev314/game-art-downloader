@@ -1,6 +1,5 @@
 import react from '@vitejs/plugin-react';
-import {loadEnv} from 'vite';
-import {defineConfig} from 'vitest/config';
+import {defineConfig, loadEnv} from 'vite';
 import {corsProxyPlugin} from './proxy/adapters/vitePlugin.ts';
 import {LOCAL_PROXY_PATH} from './src/config/proxyPath.ts';
 import {collectProxyHosts, imageProviders} from './src/providers/index.ts';
@@ -17,9 +16,5 @@ export default defineConfig(({mode}) => {
 			// Local CORS proxy, restricted to the hosts declared by the registered providers.
 			corsProxyPlugin({path: LOCAL_PROXY_PATH, allowedHosts: collectProxyHosts(imageProviders)}),
 		],
-		test: {
-			include: ['src/**/*.test.ts', 'proxy/**/*.test.ts'],
-			environment: 'node',
-		},
 	};
 });

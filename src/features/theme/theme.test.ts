@@ -1,4 +1,4 @@
-import {afterEach, describe, expect, it, vi} from 'vitest';
+import {describe, expect, it, vi} from 'vitest';
 import {applyTheme, isTheme, THEME_STORAGE_KEY, themePreference} from './theme.ts';
 
 /** A minimal `localStorage`. */
@@ -6,8 +6,6 @@ function fakeStorage(initial: Record<string, string> = {}) {
 	const values = new Map(Object.entries(initial));
 	return {getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => void values.set(key, value)};
 }
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('theme', () => {
 	it('recognises the themes', () => {
