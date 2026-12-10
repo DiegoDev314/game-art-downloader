@@ -1,0 +1,35 @@
+name: New site
+description: Ask for the support of another store or site.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A new site makes its hosts reachable through the proxy, so the request needs example links.
+        See [Add a provider](../blob/main/docs/TECHNICAL.md#141-add-a-provider) if you want to write it.
+  - type: input
+    id: site
+    attributes:
+      label: Site
+      placeholder: Epic Games Store
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: Example links
+      description: Two or three links of game pages, ideally from different countries.
+    validations:
+      required: true
+  - type: textarea
+    id: art
+    attributes:
+      label: Art that the site has
+      description: Covers, screenshots, logos… and where they appear on the page.
+  - type: dropdown
+    id: help
+    attributes:
+      label: Can you help to write it?
+      options:
+        - "No"
+        - Yes, I can open a pull request
