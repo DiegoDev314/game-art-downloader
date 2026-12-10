@@ -1,0 +1,21 @@
+name: Feature request
+description: Propose an idea or a change of the application.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you need
+      description: The problem or the task, not only the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: How the application could do it.
+  - type: textarea
+    id: cost
+    attributes:
+      label: Requests to the stores
+      description: Does the idea need more requests to the stores or to the proxy? How many, roughly?

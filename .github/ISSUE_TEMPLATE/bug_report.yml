@@ -1,0 +1,40 @@
+name: Bug report
+description: Art that is missing or wrong, an error, or something that does not work.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the [known issues](../blob/main/docs/KNOWN_ISSUES.md) first: the problem may be documented already.
+        Do not paste cookies, tokens or personal data.
+  - type: input
+    id: link
+    attributes:
+      label: Link of the game page
+      description: The link that you pasted in the application.
+      placeholder: https://store.playstation.com/…
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens
+      description: What you see, and the message of the error if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: For missing art, give the URL of an image that the application should find.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and where you run it
+      placeholder: Firefox 140, local with npm run dev
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or other details

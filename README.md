@@ -167,6 +167,9 @@ For an optimised build, run `npm run build` and then `npm run preview`
 
 ## For developers
 
+Contributions are welcome. Read the [contributing guide](CONTRIBUTING.md) to learn how to
+propose a change: one branch per change, the checks to run and the pull request steps.
+
 The [technical documentation](docs/TECHNICAL.md) explains the architecture, how each site is
 read, the duplicate detection, the [proxy and its security rules](docs/TECHNICAL.md#10-cors-proxy),
 and how to [add a site](docs/TECHNICAL.md#141-add-a-provider) or
