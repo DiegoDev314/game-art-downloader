@@ -29,3 +29,6 @@ dist-ssr
 !.env.example
 .wrangler
 coverage
+
+# Local configuration of Claude Code (paths and settings of each machine)
+.claude/
