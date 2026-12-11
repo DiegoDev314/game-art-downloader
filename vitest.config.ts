@@ -2,7 +2,8 @@ import {defineConfig} from 'vitest/config';
 
 /**
  * Unit tests. Each layer of the architecture (docs/TECHNICAL.md §3) is a Vitest project, so one
- * layer can be run on its own: `npm test -- --project providers`.
+ * layer can be run on its own: `npm test -- --project providers`. The end-to-end tests of the
+ * interface are run by Playwright instead (`playwright.config.ts`, folder `e2e/`).
  */
 export default defineConfig({
 	test: {
@@ -23,7 +24,7 @@ export default defineConfig({
 		],
 		coverage: {
 			provider: 'v8',
-			// The TypeScript modules; the React components (*.tsx) have no unit tests.
+			// The TypeScript modules; the end-to-end tests cover the React components (*.tsx).
 			include: ['src/**/*.ts', 'proxy/**/*.ts'],
 			exclude: ['**/*.test.ts', '**/__fixtures__/**', 'src/testing/**', '**/*.d.ts'],
 			reporter: ['text-summary', 'html'],

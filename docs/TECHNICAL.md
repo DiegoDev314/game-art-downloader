@@ -111,7 +111,7 @@ Internet Archive kept, in every store shown ([7.8](#78-steam)).
 | Build          | Vite 8                          |
 | Translations   | react-intl (ICU MessageFormat)  |
 | ZIP files      | fflate                          |
-| Tests          | Vitest                          |
+| Tests          | Vitest, Playwright              |
 | Linter         | oxlint                          |
 
 ### Commands
@@ -121,16 +121,18 @@ npm install
 npm run dev        # http://localhost:5173, with the proxy
 ```
 
-| Script                  | Function                                     |
-|-------------------------|----------------------------------------------|
-| `npm run dev`           | Development server, with the proxy.          |
-| `npm run build`         | Type check and production build in `dist/`.  |
-| `npm run preview`       | Serves `dist/` at port 4173, with the proxy. |
-| `npm test`              | Unit tests, once.                            |
-| `npm run test:watch`    | Unit tests in watch mode.                    |
-| `npm run test:coverage` | Unit tests with a coverage report.           |
-| `npm run lint`          | oxlint.                                      |
-| `npm run typecheck`     | `tsc -b` only.                               |
+| Script                  | Function                                        |
+|-------------------------|-------------------------------------------------|
+| `npm run dev`           | Development server, with the proxy.             |
+| `npm run build`         | Type check and production build in `dist/`.     |
+| `npm run preview`       | Serves `dist/` at port 4173, with the proxy.    |
+| `npm test`              | Unit tests, once.                               |
+| `npm run test:watch`    | Unit tests in watch mode.                       |
+| `npm run test:coverage` | Unit tests with a coverage report.              |
+| `npm run test:e2e`      | End-to-end tests of the interface (Playwright). |
+| `npm run test:e2e:ui`   | End-to-end tests in the Playwright window.      |
+| `npm run lint`          | oxlint.                                         |
+| `npm run typecheck`     | `tsc -b` only.                                  |
 
 ### Configuration
 
@@ -1138,7 +1140,8 @@ own: `npm test -- --project providers`.
 Every test starts clean: Vitest restores the mocks and removes the stubbed globals and
 environment variables after each one. `npm run test:coverage` writes a report to `coverage/`
 (open `coverage/index.html`) and fails below 80 % of the statements and lines, or 75 % of the
-branches and functions. It measures the TypeScript modules only, not the React components.
+branches and functions. It measures the TypeScript modules only: the end-to-end tests cover the
+React components.
 
 - **Providers** are tested with fixtures of real pages: `src/providers/playstation/__fixtures__`
   and `src/providers/nintendo/__fixtures__/pages.ts`.
@@ -1148,7 +1151,39 @@ branches and functions. It measures the TypeScript modules only, not the React c
 - **The proxy** is tested through its handler (`createProxyHandler.test.ts`) and its Node client
   (`nodeFetch.test.ts`).
 
-Before a commit, `npm run typecheck`, `npm test` and `npm run lint` must pass. The CI workflow
+### End-to-end tests
+
+`npm run test:e2e` runs the Playwright tests of `e2e/` in Chromium. Install the browser once
+with `npx playwright install chromium`, or set `PW_CHANNEL=chrome` to use the installed Chrome.
+Playwright starts its own development server on port 5174, so it can run next to `npm run dev`.
+
+The tests never reach a store. The application of the tests uses a proxy that does not exist
+(`http://store-fake.invalid/proxy`, set with `VITE_PROXY_URL`), and the `store` fixture of
+`e2e/support/fixtures.ts`, which every test gets, answers its requests:
+
+- **Store data** comes from the fixtures of the unit tests (`e2e/support/steamStore.ts` reuses
+  the Steam API answers of Cyberpunk 2077).
+- **Pictures** are PNG files drawn on demand (`e2e/support/png.ts`), with the size that the file
+  name implies. The sizes of the same art are the same picture, so the duplicate detection works
+  as with the real store.
+- **Unknown URLs** get 404 and are listed in `store.unknown`; any other request out of the
+  application is aborted. `store.answer(url, …)` changes an answer, for example to test an error.
+
+| File               | Covers                                                           |
+|--------------------|------------------------------------------------------------------|
+| `home.spec.ts`     | Empty state, example link, invalid and unsupported links.        |
+| `search.spec.ts`   | Result sections, shared links, the address bar, store errors.    |
+| `gallery.spec.ts`  | Selection, duplicates, sorting, index, sections and the preview. |
+| `export.spec.ts`   | The ZIP file (opened and checked), `sources.txt`, single files.  |
+| `settings.spec.ts` | Theme, interface language and preferences.                       |
+
+Each search analyses 37 pictures, so the tests run on 4 workers. A failed test keeps its trace
+in `test-results/`: open it with `npx playwright show-trace <file>`.
+
+### Before a commit
+
+Before a commit, `npm run typecheck`, `npm test` and `npm run lint` must pass, and
+`npm run test:e2e` when the interface changes. The CI workflow
 (`.github/workflows/ci.yml`) runs them, with the build, on every push to `main` and every pull
 request; the GitHub Pages workflow runs them again before it publishes. Dependabot
 (`.github/dependabot.yml`) proposes the updates of the npm packages and the actions every week.
