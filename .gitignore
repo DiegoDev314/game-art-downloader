@@ -30,5 +30,10 @@ dist-ssr
 .wrangler
 coverage
 
+# Playwright
+test-results
+playwright-report
+blob-report
+
 # Local configuration of Claude Code (paths and settings of each machine)
 .claude/
