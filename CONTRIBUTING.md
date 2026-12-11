@@ -98,8 +98,16 @@ npm test
 npm run build
 ```
 
-The tests do not use the network. Test a provider with a fixture of a real page (see
-[Tests](docs/TECHNICAL.md#13-tests)).
+When you change the interface, run the end-to-end tests too. The CI does not run them yet. The
+first time, install their browser with `npx playwright install chromium`:
+
+```bash
+npm run test:e2e
+```
+
+The tests do not use the network: the unit tests read fixtures, and the end-to-end tests answer
+the requests of the application with a fake of the stores. Test a provider with a fixture of a
+real page (see [Tests](docs/TECHNICAL.md#13-tests)).
 
 ## 6. Pull requests
 
