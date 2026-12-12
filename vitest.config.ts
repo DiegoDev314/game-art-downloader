@@ -1,7 +1,7 @@
 import {defineConfig} from 'vitest/config';
 
 /**
- * Unit tests. Each layer of the architecture (docs/TECHNICAL.md §3) is a Vitest project, so one
+ * Unit tests. Each layer of the architecture (docs/architecture.md §2) is a Vitest project, so one
  * layer can be run on its own: `npm test -- --project providers`. The end-to-end tests of the
  * interface are run by Playwright instead (`playwright.config.ts`, folder `e2e/`).
  */

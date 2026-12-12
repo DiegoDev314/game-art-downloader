@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         A new site makes its hosts reachable through the proxy, so the request needs example links.
-        See [Add a provider](../blob/main/docs/TECHNICAL.md#141-add-a-provider) if you want to write it.
+        See [Add a provider](../blob/main/docs/providers.md#8-add-a-provider) if you want to write it.
   - type: input
     id: site
     attributes:
