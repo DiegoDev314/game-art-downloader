@@ -1,4 +1,5 @@
-# Checks every push and pull request: types, lint, tests and the production build.
+# Checks every push and pull request: types, lint, unit tests with their coverage thresholds, the
+# production build and the end-to-end tests of the interface.
 name: CI
 
 on:
@@ -15,6 +16,7 @@ concurrency:
 
 jobs:
   check:
+    name: Types, lint, unit tests and build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -25,5 +27,25 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
-      - run: npm test
+      - run: npm run test:coverage
       - run: npm run build
+
+  e2e:
+    name: End-to-end tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # The tests answer the requests of the application with a fake of the stores: no store is reached.
+      - run: npm run test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
