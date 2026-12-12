@@ -4,6 +4,7 @@ import './styles/global.css';
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import {App} from './app/App.tsx';
+import {FatalErrorBoundary} from './app/FatalErrorBoundary.tsx';
 import {createAppServices} from './app/compositionRoot.ts';
 import {ServicesContext} from './app/servicesContext.ts';
 import {NotificationsProvider} from './features/notifications/NotificationsProvider.tsx';
@@ -17,14 +18,16 @@ const services = createAppServices();
 
 createRoot(container).render(
 	<StrictMode>
-		<ServicesContext value={services}>
-			<I18nProvider>
-				<PreferencesProvider>
-					<NotificationsProvider>
-						<App/>
-					</NotificationsProvider>
-				</PreferencesProvider>
-			</I18nProvider>
-		</ServicesContext>
+		<FatalErrorBoundary>
+			<ServicesContext value={services}>
+				<I18nProvider>
+					<PreferencesProvider>
+						<NotificationsProvider>
+							<App/>
+						</NotificationsProvider>
+					</PreferencesProvider>
+				</I18nProvider>
+			</ServicesContext>
+		</FatalErrorBoundary>
 	</StrictMode>,
 );

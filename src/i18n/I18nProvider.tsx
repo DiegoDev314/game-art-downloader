@@ -1,4 +1,4 @@
-import {type ReactNode, useCallback, useEffect, useMemo, useState} from 'react';
+import {type ReactNode, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {type IntlConfig, IntlProvider} from 'react-intl';
 import {LocaleContext, type LocaleContextValue} from './localeContext.ts';
 import {DEFAULT_LOCALE, getLocaleDefinition, type LocaleCode, SUPPORTED_LOCALES} from './locales.ts';
@@ -25,22 +25,42 @@ interface LoadedCatalogue {
  *
  * Catalogues are loaded lazily. When the language changes, the current catalogue stays
  * on screen until the new one is ready, so the interface never flashes untranslated keys.
+ *
+ * A catalogue that cannot be loaded is replaced by the default one. When a language switch fails
+ * altogether, the language on screen stays. When not even the first catalogue can be loaded, the
+ * provider throws the error while it renders, so the error boundary around it shows its page
+ * instead of a blank one.
  */
 export function I18nProvider({children, initialLocale, fallback = null}: I18nProviderProps) {
 	const [locale, setLocaleState] = useState<LocaleCode>(() => initialLocale ?? detectInitialLocale());
 	const [catalogue, setCatalogue] = useState<LoadedCatalogue | null>(null);
+	const [failure, setFailure] = useState<{readonly error: unknown} | null>(null);
+	// Language of the catalogue on screen, read when a switch fails.
+	const shownLocale = useRef<LocaleCode | null>(null);
 
 	useEffect(() => {
 		let isCurrent = true;
-		loadCatalogue(locale).then((loaded) => {
-			if (isCurrent) setCatalogue(loaded);
-		});
+		loadCatalogue(locale).then(
+			(loaded) => {
+				if (isCurrent) setCatalogue(loaded);
+			},
+			(error: unknown) => {
+				if (!isCurrent) return;
+				if (shownLocale.current) {
+					console.error(`Could not switch to "${locale}".`, error);
+					setLocaleState(shownLocale.current);
+				} else {
+					setFailure({error});
+				}
+			},
+		);
 		return () => {
 			isCurrent = false;
 		};
 	}, [locale]);
 
 	useEffect(() => {
+		shownLocale.current = catalogue?.locale ?? null;
 		if (catalogue) document.documentElement.lang = catalogue.locale;
 	}, [catalogue]);
 
@@ -59,7 +79,10 @@ export function I18nProvider({children, initialLocale, fallback = null}: I18nPro
 		[catalogue, locale, setLocale],
 	);
 
-	if (!catalogue) return fallback;
+	if (!catalogue) {
+		if (failure) throw failure.error;
+		return fallback;
+	}
 
 	return (
 		<LocaleContext value={contextValue}>
