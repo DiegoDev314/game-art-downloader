@@ -98,7 +98,7 @@ npm test
 npm run build
 ```
 
-When you change the interface, run the end-to-end tests too. The CI does not run them yet. The
+When you change the interface, run the end-to-end tests too (the CI runs them as well). The
 first time, install their browser with `npx playwright install chromium`:
 
 ```bash
