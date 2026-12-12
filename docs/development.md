@@ -123,6 +123,10 @@ application calls a proxy address that does not exist; `e2e/support/fixtures.ts`
 requests with a fake Steam store (`steamStore.ts`) and generated PNG files (`png.ts`). The tests
 never reach a real store.
 
+The tests drive the search through a page object, `e2e/support/SearchPage.ts`: it finds the
+search box, starts a search, waits for the analysis and clicks the checkboxes of the gallery. Every
+test gets one as the `searchPage` fixture, so a change of the interface is fixed in one place.
+
 | File               | Covers                                                                |
 |--------------------|-----------------------------------------------------------------------|
 | `home.spec.ts`     | Start page, "Try an example", invalid and unsupported links (without any request). |
@@ -131,6 +135,7 @@ never reach a real store.
 | `export.spec.ts`   | ZIP file with and without `sources.txt`, single download, nothing selected. |
 | `settings.spec.ts` | Preferences, theme and interface language.                            |
 | `errors.spec.ts`   | The error page when the interface cannot start (the catalogues are blocked), and its reload. |
+| `proxy.api.spec.ts` | API tests of the local proxy with the `request` fixture, without a browser: missing address, sites outside the allow-list, other methods and origins. Nothing is sent to a site. |
 
 Only the Steam provider is driven end to end; the other providers are covered by unit tests.
 

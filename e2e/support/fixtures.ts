@@ -1,5 +1,6 @@
 import {test as base, type Route} from '@playwright/test';
 import {wavesPng} from './png.ts';
+import {SearchPage} from './SearchPage.ts';
 import {FAKE_PROXY_URL} from './proxyEndpoint.ts';
 import {STEAM_API_ANSWERS, STEAM_LOGOS} from './steamStore.ts';
 
@@ -60,9 +61,9 @@ export interface MockStore {
  * Tests of the interface. Nothing leaves the browser: the application uses a proxy that does not
  * exist ({@link FAKE_PROXY_URL}), a fake of the stores answers its requests, and any other request
  * out of the application is aborted. The fake is automatic: every test has it, also the tests that
- * do not read it.
+ * do not read it. `searchPage` is the page object of the search (`SearchPage.ts`).
  */
-export const test = base.extend<{store: MockStore}>({
+export const test = base.extend<{store: MockStore; searchPage: SearchPage}>({
 	store: [async ({context, baseURL}, use) => {
 		const answers = new Map<string, string | {status: number}>(Object.entries(STEAM_API_ANSWERS));
 		const requests: string[] = [];
@@ -103,6 +104,10 @@ export const test = base.extend<{store: MockStore}>({
 
 		await use({requests, unknown, answer: (url, answer) => void answers.set(url, answer)});
 	}, {auto: true}],
+	// `provide`, not `use`: the React rules of the linter take a call of `use` for the React hook.
+	searchPage: async ({page}, provide) => {
+		await provide(new SearchPage(page));
+	},
 });
 
 export {expect} from '@playwright/test';

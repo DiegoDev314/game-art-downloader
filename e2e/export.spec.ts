@@ -1,13 +1,12 @@
 import {readFile} from 'node:fs/promises';
 import {unzipSync} from 'fflate';
 import {expect, test} from './support/fixtures.ts';
-import {searchSteamGame, toggle} from './support/search.ts';
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47];
 
 test.describe('download', () => {
-	test.beforeEach(async ({page}) => {
-		await searchSteamGame(page);
+	test.beforeEach(async ({searchPage}) => {
+		await searchPage.searchSteamGame();
 	});
 
 	test('puts the selected images and the list of links in one ZIP file', async ({page}) => {
@@ -41,9 +40,9 @@ test.describe('download', () => {
 		expect([...(await readFile(await file.path())).subarray(0, 4)]).toEqual(PNG_SIGNATURE);
 	});
 
-	test('cannot download when nothing is selected', async ({page}) => {
-		await toggle(page.getByRole('checkbox', {name: 'Game 14/14'}));
-		await expect(page.getByRole('checkbox', {name: 'Game 0/14'})).not.toBeChecked();
+	test('cannot download when nothing is selected', async ({page, searchPage}) => {
+		await searchPage.toggle('Game 14/14');
+		await expect(searchPage.checkbox('Game 0/14')).not.toBeChecked();
 		await expect(page.getByText('No images selected')).toBeVisible();
 		await expect(page.getByRole('button', {name: 'Download ZIP'})).toBeDisabled();
 	});

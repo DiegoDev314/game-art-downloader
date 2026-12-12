@@ -1,5 +1,4 @@
 import {expect, test} from './support/fixtures.ts';
-import {searchSteamGame} from './support/search.ts';
 
 test.describe('theme', () => {
 	test('switches to the dark theme and remembers it', async ({page}) => {
@@ -29,7 +28,7 @@ test.describe('language', () => {
 });
 
 test.describe('preferences', () => {
-	test('shows the duplicates when the user prefers it, and remembers it', async ({page}) => {
+	test('shows the duplicates when the user prefers it, and remembers it', async ({page, searchPage}) => {
 		await page.goto('/');
 		await page.getByRole('button', {name: 'Preferences'}).click();
 		const dialog = page.getByRole('dialog', {name: 'Preferences'});
@@ -37,7 +36,7 @@ test.describe('preferences', () => {
 		await dialog.getByRole('button', {name: 'Done'}).click();
 		await expect(dialog).toBeHidden();
 
-		await searchSteamGame(page, '14 of 37 selected');
+		await searchPage.searchSteamGame('14 of 37 selected');
 		await expect(page.getByText('14 duplicates shown')).toBeVisible();
 	});
 
