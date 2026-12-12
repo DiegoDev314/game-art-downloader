@@ -1,5 +1,10 @@
 # Game Art Downloader
 
+[![CI](https://github.com/DiegoDev314/game-art-downloader/actions/workflows/ci.yml/badge.svg)](https://github.com/DiegoDev314/game-art-downloader/actions/workflows/ci.yml)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
+[![Node.js >= 20.19](https://img.shields.io/badge/node-%3E%3D20.19-339933?logo=nodedotjs&logoColor=white)](#run-it-on-your-computer)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](tsconfig.app.json)
+
 Get the official art of a PlayStation, Nintendo or Steam game (covers, screenshots, artwork and
 logos) at its original resolution, without duplicates, in one ZIP file.
 
