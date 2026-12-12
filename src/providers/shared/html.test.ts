@@ -64,6 +64,14 @@ describe('html helpers', () => {
 
 	it('strips the site suffix from titles', () => {
 		expect(stripTitleSuffix('God of War Ragnarök - PS5 Games | PlayStation (UK)')).toBe('God of War Ragnarök');
+		expect(stripTitleSuffix('Xenoblade Chronicles 3 - Nintendo Store')).toBe('Xenoblade Chronicles 3');
+		expect(stripTitleSuffix('Persona 3 Reload - Nintendo Official Site')).toBe('Persona 3 Reload');
 		expect(stripTitleSuffix(null)).toBeNull();
+	});
+
+	it('keeps a dash that is part of the name of the game', () => {
+		expect(stripTitleSuffix('Batman - The Telltale Series - PS4 Games | PlayStation (US)')).toBe('Batman - The Telltale Series');
+		expect(stripTitleSuffix('Cars 3 - Driven to Win')).toBe('Cars 3 - Driven to Win');
+		expect(stripTitleSuffix('Persona 5 - Dancing in Starlight - Juegos de PS4 | PlayStation (España)')).toBe('Persona 5 - Dancing in Starlight');
 	});
 });
