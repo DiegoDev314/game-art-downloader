@@ -124,7 +124,7 @@ const jaJP: Messages = {
 	'notify.dismiss': '通知を閉じる',
 
 	'footer.disclaimer':
-		'非公式ツールであり、Sony Interactive Entertainmentとは関係ありません。画像の権利は各権利者に帰属します。',
+		'非公式ツールであり、Sony Interactive Entertainment、任天堂、Valveとは関係ありません。画像の権利は各権利者に帰属します。',
 
 	'section.selectedCount': '{total}件中{selected}件を選択',
 	'section.selectedFraction': '{selected}/{total}',

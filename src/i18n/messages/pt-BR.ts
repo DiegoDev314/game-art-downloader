@@ -126,7 +126,7 @@ const ptBR: Messages = {
 	'notify.dismiss': 'Fechar aviso',
 
 	'footer.disclaimer':
-		'Ferramenta não oficial, sem vínculo com a Sony Interactive Entertainment. As imagens pertencem aos seus respectivos proprietários.',
+		'Ferramenta não oficial, sem vínculo com a Sony Interactive Entertainment, a Nintendo ou a Valve. As imagens pertencem aos seus respectivos proprietários.',
 
 	'section.selectedCount': '{selected} de {total} selecionadas',
 	'section.selectedFraction': '{selected}/{total}',

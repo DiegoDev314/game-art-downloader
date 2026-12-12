@@ -132,7 +132,7 @@ const ruRU: Messages = {
 	'notify.dismiss': 'Закрыть уведомление',
 
 	'footer.disclaimer':
-		'Неофициальный инструмент, не связан с Sony Interactive Entertainment. Изображения принадлежат их правообладателям.',
+		'Неофициальный инструмент, не связан с Sony Interactive Entertainment, Nintendo или Valve. Изображения принадлежат их правообладателям.',
 
 	'section.selectedCount': 'Выбрано {selected} из {total}',
 	'section.selectedFraction': '{selected}/{total}',

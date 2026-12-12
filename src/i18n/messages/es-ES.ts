@@ -128,7 +128,7 @@ const esES: Messages = {
 	'notify.dismiss': 'Cerrar aviso',
 
 	'footer.disclaimer':
-		'Herramienta no oficial, sin relación con Sony Interactive Entertainment. Las imágenes pertenecen a sus respectivos propietarios.',
+		'Herramienta no oficial, sin relación con Sony Interactive Entertainment, Nintendo ni Valve. Las imágenes pertenecen a sus respectivos propietarios.',
 
 	'section.selectedCount': '{selected} de {total} seleccionadas',
 	'section.selectedFraction': '{selected}/{total}',
