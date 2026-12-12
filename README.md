@@ -142,6 +142,33 @@ language and the results of the image analysis are kept in your browser. Pages, 
 go through the proxy, which forwards no cookies to the stores; the gallery loads its previews
 straight from the image servers of the stores, without sending the address of the application.
 
+## How it works
+
+What happens behind each search, and why you can trust the result:
+
+- **It reads the data of the store, not the thumbnails of the page.** Store pages embed the
+  description of their art (the page data of PlayStation, the product data of Nintendo, the public
+  API of Steam). The application reads it, knows what each picture is (cover, screenshot, logo,
+  DLC art…) and asks each image server for the original file instead of the resized copy.
+- **It measures each file without downloading it whole.** The first 128 KiB of a file give its
+  real resolution and an identity; a small preview gives a fingerprint of the picture. The results
+  stay in your browser for 30 days, so opening the same game again is instant.
+- **It tells copies apart by looking at the pictures.** Two images are the same when they are the
+  same file, when their fingerprints match and no area differs (a translated logo is a difference),
+  or when they are the same cover zoomed or moved for another layout. The largest version is kept.
+- **It is gentle with the stores.** Nothing beyond the page you paste is read until you ask. Large
+  searches in other regions slow down, and stop at the first refusal of a store, keeping what was
+  found. Requests to the Internet Archive keep one pace for the whole application.
+- **The ZIP file is built in your browser.** Files are downloaded four at a time and written in
+  the order shown on screen, without compressing them again; the proxy never sees the archive.
+- **The proxy only does what it must.** It forwards `GET` and `HEAD` requests over HTTPS to the
+  hosts of the supported sites, sends no cookies, and returns pages as plain text, so no store page
+  can run code in the application.
+
+It is a React 19 and TypeScript application built with Vite, translated into 9 languages, and
+checked by about 2,400 unit tests and end-to-end tests with Playwright on every change. The
+[documentation](docs/README.md) explains each part in detail.
+
 ## Run it on your computer
 
 You need [Node.js](https://nodejs.org) 20.19 or later.
