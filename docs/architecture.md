@@ -92,7 +92,7 @@ nor the browser, nor any store.
 | `src/testing`        | Tests        | Fakes of the ports and synthetic pictures.                                  |
 | `proxy`              | Server       | The proxy handler, its host policy and its adapters.                        |
 | `e2e`                | Tests        | End-to-end tests (Playwright) and their fake stores.                        |
-| `scripts`            | Tooling      | `capture-readme-screenshots.mjs`.                                           |
+| `scripts`            | Tooling      | Screenshots and demo of the README (`capture-readme-screenshots.mjs`, `record-readme-demo.mjs`, `frames-to-webp.py`). |
 
 ### Dependency rule
 
