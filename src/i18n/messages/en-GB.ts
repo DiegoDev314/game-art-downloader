@@ -129,7 +129,7 @@ const enGB = {
 	'notify.dismiss': 'Dismiss',
 
 	'footer.disclaimer':
-		'Unofficial tool, not affiliated with Sony Interactive Entertainment. Images are the property of their respective owners.',
+		'Unofficial tool, not affiliated with Sony Interactive Entertainment, Nintendo or Valve. Images are the property of their respective owners.',
 
 	'section.selectedCount': '{selected} of {total} selected',
 	'section.selectedFraction': '{selected}/{total}',

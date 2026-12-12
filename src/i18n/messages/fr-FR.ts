@@ -128,7 +128,7 @@ const frFR: Messages = {
 	'notify.dismiss': 'Fermer la notification',
 
 	'footer.disclaimer':
-		'Outil non officiel, sans lien avec Sony Interactive Entertainment. Les images appartiennent à leurs propriétaires respectifs.',
+		'Outil non officiel, sans lien avec Sony Interactive Entertainment, Nintendo ou Valve. Les images appartiennent à leurs propriétaires respectifs.',
 
 	'section.selectedCount': '{selected} sur {total} sélectionnées',
 	'section.selectedFraction': '{selected}/{total}',

@@ -125,7 +125,7 @@ const deDE: Messages = {
 	'notify.dismiss': 'Schließen',
 
 	'footer.disclaimer':
-		'Inoffizielles Tool, nicht mit Sony Interactive Entertainment verbunden. Die Bilder sind Eigentum ihrer jeweiligen Inhaber.',
+		'Inoffizielles Tool, nicht mit Sony Interactive Entertainment, Nintendo oder Valve verbunden. Die Bilder sind Eigentum ihrer jeweiligen Inhaber.',
 
 	'section.selectedCount': '{selected} von {total} ausgewählt',
 	'section.selectedFraction': '{selected}/{total}',

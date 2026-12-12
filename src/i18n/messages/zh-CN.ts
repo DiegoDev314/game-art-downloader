@@ -121,7 +121,7 @@ const zhCN: Messages = {
 	'notify.copyFailed': '无法复制链接。',
 	'notify.dismiss': '关闭',
 
-	'footer.disclaimer': '非官方工具，与 Sony Interactive Entertainment 无关联。图片归其各自所有者所有。',
+	'footer.disclaimer': '非官方工具，与 Sony Interactive Entertainment、任天堂或 Valve 无关联。图片归其各自所有者所有。',
 
 	'section.selectedCount': '已选择 {selected}/{total}',
 	'section.selectedFraction': '{selected}/{total}',
