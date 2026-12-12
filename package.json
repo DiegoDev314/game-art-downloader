@@ -2,7 +2,7 @@
   "name": "game-art-downloader",
   "private": true,
   "version": "1.0.0",
-  "description": "Find, preview and download the official art of a PlayStation or Nintendo game at its original resolution, without duplicates.",
+  "description": "Find, preview and download the official art of a PlayStation, Nintendo or Steam game at its original resolution, without duplicates.",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "engines": {
