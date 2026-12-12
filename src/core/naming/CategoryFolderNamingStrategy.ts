@@ -7,7 +7,7 @@ import {
 	imageGroupOf,
 	type ImageVariant
 } from '../domain/ImageAsset.ts';
-import type {FileNamingStrategy} from '../ports/FileNamingStrategy.ts';
+import type {ArchiveLayout, FileNamingStrategy} from '../ports/FileNamingStrategy.ts';
 import {sanitizeFileName} from '../utils/fileNames.ts';
 
 /** Folder used for each category inside the ZIP archive. */
@@ -44,7 +44,9 @@ const ADD_ON_FOLDER = 'dlc';
  * Numbers are assigned over the whole extraction, so an image keeps the same name
  * whichever subset of images is downloaded.
  *
- * Images of an add-on (DLC) go to `dlc/<add-on name>/`, numbered from 01 inside that folder.
+ * Images of an add-on (DLC) go to `dlc/<add-on name>/`, numbered from 01 inside that folder. Two
+ * add-ons whose names give the same folder (the same name, or names that differ only in case or in
+ * characters that file names cannot hold) get `<add-on name> (2)`, `(3)`… in display order.
  */
 export class CategoryFolderNamingStrategy implements FileNamingStrategy {
 	assignStems(images: readonly DiscoveredImage[]): ImageAsset[] {
@@ -63,9 +65,13 @@ export class CategoryFolderNamingStrategy implements FileNamingStrategy {
 		});
 	}
 
-	archivePath(asset: ImageAsset, extension: string): string {
-		if (asset.addOn) return `${ADD_ON_FOLDER}/${addOnFolderName(asset.addOn)}/${asset.fileStem}.${extension}`;
-		return `${CATEGORY_FOLDERS[asset.category]}/${asset.fileStem}.${extension}`;
+	archiveLayout(assets: readonly ImageAsset[]): ArchiveLayout {
+		const folders = addOnFolders(assets);
+		return (asset, extension) => {
+			if (!asset.addOn) return `${CATEGORY_FOLDERS[asset.category]}/${asset.fileStem}.${extension}`;
+			const folder = folders.get(asset.addOn.id) ?? addOnFolderName(asset.addOn);
+			return `${ADD_ON_FOLDER}/${folder}/${asset.fileStem}.${extension}`;
+		};
 	}
 
 	standaloneFileName(asset: ImageAsset, extension: string, title: string | null): string {
@@ -87,6 +93,24 @@ function versionSlug({kind, date}: ArtVersion): string {
 	if (kind === 'pastSeasonal') return 'seasonal-past';
 	const year = date?.slice(0, 4);
 	return year && /^\d{4}$/.test(year) ? `archived-${year}` : 'archived';
+}
+
+/**
+ * Sub-folder of each add-on of a list, by add-on id. A folder already taken, compared without case
+ * (Windows and macOS do not tell `Pack` from `PACK`), gets the next free number.
+ */
+function addOnFolders(assets: readonly ImageAsset[]): Map<string, string> {
+	const folders = new Map<string, string>();
+	const taken = new Set<string>();
+	for (const {addOn} of assets) {
+		if (!addOn || folders.has(addOn.id)) continue;
+		const name = addOnFolderName(addOn);
+		let folder = name;
+		for (let number = 2; taken.has(folder.toLowerCase()); number += 1) folder = `${name} (${number})`;
+		taken.add(folder.toLowerCase());
+		folders.set(addOn.id, folder);
+	}
+	return folders;
 }
 
 /** Sub-folder of an add-on: its name, or its id when the name has no usable characters. */
