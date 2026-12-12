@@ -4,6 +4,14 @@
   "version": "1.0.0",
   "description": "Find, preview and download the official art of a PlayStation, Nintendo or Steam game at its original resolution, without duplicates.",
   "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/DiegoDev314/game-art-downloader#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DiegoDev314/game-art-downloader.git"
+  },
+  "bugs": {
+    "url": "https://github.com/DiegoDev314/game-art-downloader/issues"
+  },
   "type": "module",
   "engines": {
     "node": ">=20.19"
