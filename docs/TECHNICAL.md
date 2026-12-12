@@ -100,7 +100,7 @@ Internet Archive kept, in every store shown ([7.8](#78-steam)).
 - A current browser. The application uses `light-dark()`, `<dialog>`, `@starting-style`, the
   View Transitions API, IndexedDB and `OffscreenCanvas` or canvas. Missing animation features
   degrade to instant changes.
-- For the README screenshots only: Chrome or Chromium.
+- For the README screenshots only: Chrome, or another browser of Playwright (`PW_CHANNEL`).
 
 ### Technologies
 
@@ -1214,13 +1214,15 @@ The interface lists the new site and the proxy accepts its hosts without other c
 
 ### 14.3 Update the README screenshots
 
-Start `npm run dev`, then run `node scripts/capture-readme-screenshots.mjs`. The script drives
-headless Chrome through the DevTools protocol and writes WebP images to `docs/images`: the layout
-of a 1440 × 900 window drawn at 1.25 × (1800 × 1125 pixels), in the dark theme and in American
+Start `npm run dev`, then run `node scripts/capture-readme-screenshots.mjs`. The script drives the
+installed Chrome with Playwright and writes WebP images to `docs/images`: the layout of a
+1440 × 900 window drawn at 1.25 × (1800 × 1125 pixels), in the dark theme and in American
 English. Pass scene names (`home`, `results`, `preview`, `languages-picker`, `languages-results`,
-`duplicates`, `older-art`) to take only some, and set `CHROME` when Chrome is not in its usual
-place. The `older-art` scene searches the older art of the store of the link, so it reads the
-Internet Archive at its slow pace ([7.8](#78-steam)) and can take several minutes.
+`duplicates`, `older-art`) to take only some. Set `PW_CHANNEL` to use another browser
+(`chromium` for the one of Playwright) and `APP_URL` when the app is not at
+<http://localhost:5173/>. Unlike the end-to-end tests, the scenes read the real stores through
+the proxy of `npm run dev`. The `older-art` scene searches the older art of the store of the link,
+so it reads the Internet Archive at its slow pace ([7.8](#78-steam)) and can take several minutes.
 
 ### 14.4 Publish on GitHub Pages
 
