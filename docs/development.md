@@ -1,0 +1,191 @@
+# Development
+
+## Contents
+
+1. [Requirements and setup](#1-requirements-and-setup)
+2. [Scripts](#2-scripts)
+3. [Configuration](#3-configuration)
+4. [Checks](#4-checks)
+5. [Tests](#5-tests)
+6. [Build and deployment](#6-build-and-deployment)
+7. [Screenshots of the README](#7-screenshots-of-the-readme)
+8. [Troubleshooting](#8-troubleshooting)
+
+---
+
+## 1. Requirements and setup
+
+- Node.js 20.19 or later (CI uses Node.js 22).
+- npm.
+- For the end-to-end tests: the Chromium of Playwright (`npx playwright install chromium`), or an
+  installed Chrome with `PW_CHANNEL=chrome`.
+
+```bash
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`. The development server includes the proxy; nothing else is needed.
+
+**Stack.** React 19, TypeScript 7 (`strict`, `erasableSyntaxOnly`: no enums, namespaces or
+parameter properties), Vite 8, CSS Modules, react-intl 12, fflate 0.8 (pinned version), Vitest 5,
+Playwright, oxlint.
+
+## 2. Scripts
+
+| Script                  | Function                                                             |
+|-------------------------|----------------------------------------------------------------------|
+| `npm run dev`           | Development server with hot reload and the local proxy.              |
+| `npm run build`         | Type check (`tsc -b`) and production build into `dist/`.             |
+| `npm run preview`       | Serves `dist/` with the local proxy.                                 |
+| `npm run typecheck`     | `tsc -b` for the application, the Node.js files and the e2e tests.   |
+| `npm run lint`          | oxlint.                                                              |
+| `npm test`              | Unit tests (Vitest).                                                 |
+| `npm run test:watch`    | Unit tests in watch mode.                                            |
+| `npm run test:coverage` | Unit tests with a coverage report in `coverage/`, and minimum thresholds. |
+| `npm run test:e2e`      | End-to-end tests (Playwright).                                       |
+| `npm run test:e2e:ui`   | End-to-end tests in the Playwright interface.                        |
+
+## 3. Configuration
+
+No variable is needed to run the application locally. Copy `.env.example` to `.env.local` to set
+them.
+
+| Variable         | Used by         | Default      | Function                                              |
+|------------------|-----------------|--------------|-------------------------------------------------------|
+| `VITE_PROXY_URL` | The application | `/api/proxy` | Address of the proxy, for example the Cloudflare Worker. |
+| `BASE_PATH`      | The build       | `/`          | Public path of the site (`/<repository>/` on GitHub Pages). |
+| `ALLOWED_ORIGINS`| The Worker      | none         | Sites allowed to call the Worker ([CORS proxy](proxy.md#5-the-cloudflare-worker)). |
+| `PW_CHANNEL`     | Playwright      | none         | `chrome` to use the installed Chrome.                 |
+
+**TypeScript projects.** `tsconfig.app.json` (browser code: `src`), `tsconfig.node.json` (Node.js
+code: configuration files, `proxy`, `scripts`) and `tsconfig.e2e.json` (the e2e tests).
+
+## 4. Checks
+
+Run them before every pull request:
+
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npm run test:e2e   # for changes of the interface
+```
+
+**Continuous integration** (`.github/workflows/ci.yml`) runs on every push to `main` and every pull
+request, in two jobs:
+
+| Job     | Steps                                                                                  |
+|---------|----------------------------------------------------------------------------------------|
+| `check` | `npm ci`, type check, lint, unit tests with the coverage thresholds (`npm run test:coverage`), build. |
+| `e2e`   | `npm ci`, Chromium of Playwright, end-to-end tests. The Playwright report is kept 7 days when they fail. |
+
+Neither job reaches a store: the unit tests read fixtures and the end-to-end tests answer with a
+fake of the stores.
+
+**Dependabot** (`.github/dependabot.yml`) opens weekly pull requests for npm packages (minor and
+patch updates grouped) and for GitHub Actions. fflate is pinned to an exact version: update it on
+purpose, and check the export.
+
+## 5. Tests
+
+### 5.1 Unit tests
+
+Vitest runs in Node.js (no DOM), in five projects that follow the layers (`vitest.config.ts`):
+
+| Project          | Files                                                     | What they test                                       |
+|------------------|-----------------------------------------------------------|------------------------------------------------------|
+| `core`           | `src/core/**/*.test.ts`                                   | Domain, services, naming and algorithms.             |
+| `providers`      | `src/providers/**/*.test.ts`                              | Parsers with fixtures of real pages, providers with fake HTTP clients. |
+| `infrastructure` | `src/infrastructure/**/*.test.ts`                         | HTTP client, archive pace, ZIP writer, inspection cache in memory. |
+| `ui`             | `src/features`, `src/shared`, `src/i18n` (`*.test.ts`)    | Reducers, selection, sections, groups, labels, preferences, catalogues. |
+| `proxy`          | `proxy/**/*.test.ts`                                      | Handler, host policy, Node.js client, Worker.       |
+
+Run one project with `npx vitest run --project providers`.
+
+**Fakes** (`src/testing/fakes.ts`): fakes of the ports, such as `FakeHttpClient`, which answers by
+address and records the requests; `framedArt.ts` draws synthetic pictures for the analysis. Never reach a
+real site in a unit test.
+
+**Fixtures.** Parsers are tested with copies of real pages, trimmed and without personal data, next
+to the tests (`src/providers/<site>/__fixtures__`). When a site changes its pages, add a new fixture and
+keep the old one while the old format can still be met (archived pages).
+
+**Coverage.** `npm run test:coverage` fails below 80 % of statements and lines, 75 % of branches and
+functions. Code that needs a browser (canvas, IndexedDB, downloads, clipboard) and the React hooks
+are not covered by unit tests.
+
+### 5.2 End-to-end tests
+
+Playwright (`e2e/`, `playwright.config.ts`) starts a development server on port 5174 whose
+application calls a proxy address that does not exist; `e2e/support/fixtures.ts` answers those
+requests with a fake Steam store (`steamStore.ts`) and generated PNG files (`png.ts`). The tests
+never reach a real store.
+
+| File               | Covers                                                                |
+|--------------------|-----------------------------------------------------------------------|
+| `home.spec.ts`     | Start page, "Try an example", invalid and unsupported links (without any request). |
+| `search.spec.ts`   | A search with DLC, no request to other stores or the archive until asked, the address bar, shared links, errors of the store. |
+| `gallery.spec.ts`  | Selection, copies, sort, index, folded sections; preview: moving, zoom, leaving an image out. |
+| `export.spec.ts`   | ZIP file with and without `sources.txt`, single download, nothing selected. |
+| `settings.spec.ts` | Preferences, theme and interface language.                            |
+| `errors.spec.ts`   | The error page when the interface cannot start (the catalogues are blocked), and its reload. |
+
+Only the Steam provider is driven end to end; the other providers are covered by unit tests.
+
+## 6. Build and deployment
+
+### 6.1 Build
+
+`npm run build` writes a static site to `dist/`: the main bundle, one chunk per interface language,
+the CSS and the font. Serve it from any static host, with a proxy (`VITE_PROXY_URL`) on another
+address.
+
+### 6.2 Publish on GitHub Pages
+
+1. **Deploy the proxy.** Set `ALLOWED_ORIGINS` in `proxy/wrangler.toml` to the address of the site
+   (`https://<user>.github.io`), then run:
+
+   ```bash
+   npx wrangler deploy --config proxy/wrangler.toml
+   ```
+
+   Wrangler 4.69 or later is needed for Workers Caching. Note the address of the Worker.
+2. **Configure the repository.** Settings → Pages → Source: "GitHub Actions". Settings → Secrets and
+   variables → Actions → Variables: `VITE_PROXY_URL` = the address of the Worker.
+3. **Publish.** Actions → "Deploy to GitHub Pages" → Run workflow
+   (`.github/workflows/deploy-pages.yml`). It runs lint, the unit tests and the build with
+   `BASE_PATH=/<repository>/`, and publishes `dist/`.
+
+The workflow only runs when launched by hand, and the Worker is deployed by hand.
+
+## 7. Screenshots of the README
+
+`scripts/capture-readme-screenshots.mjs` takes the screenshots of `docs/images/` from a running
+development server, with Playwright and the installed Chrome:
+
+```bash
+npm run dev
+node scripts/capture-readme-screenshots.mjs                    # every scene
+node scripts/capture-readme-screenshots.mjs results preview    # some scenes
+```
+
+It uses a 1440 × 900 window at 1.25 × (dark theme, English, reduced motion) and writes WebP files.
+The scenes search one PlayStation Store page in the real stores (HELLDIVERS 2), so they make real
+requests, and `older-art` reads the Internet Archive, which can take many minutes. Take them again
+when the interface changes visibly. Set `APP_URL` for another server and `PW_CHANNEL` for another
+browser channel.
+
+## 8. Troubleshooting
+
+| Problem                                                     | Cause and solution                                                  |
+|-------------------------------------------------------------|---------------------------------------------------------------------|
+| "Couldn’t connect to the proxy" for every search            | The proxy is not answering. Run the application with `npm run dev` or `npm run preview`, or check `VITE_PROXY_URL`. |
+| `403 origin_not_allowed` from the Worker                    | The site is not in `ALLOWED_ORIGINS`.                               |
+| `403 host_not_allowed`                                      | No provider declares the host. Add it to `pageHosts` or `assetHosts`. |
+| "…is refusing the requests of this app for now (error 403)" | The store blocked the address after many requests. Wait some hours ([KI-5](known-issues.md#ki-5-the-playstation-store-blocks-an-address-that-sends-too-many-requests)). |
+| The older-art search waits and retries                      | The Internet Archive is overloaded. Wait, or stop and search what is missing later ([KI-19](known-issues.md#ki-19-the-internet-archive-is-slow-and-limits-its-clients)). |
+| `ReferenceError: … is not defined` after an edit             | Hot reload kept an old module. Restart the development server ([KI-13](known-issues.md#ki-13-the-development-server-keeps-old-modules-after-some-changes)). |
+| An old inspection after a change of the analysis            | Increase `INSPECTION_VERSION`, or delete the IndexedDB database `game-art-downloader` in the developer tools. |
+| The end-to-end tests cannot start the browser               | Run `npx playwright install chromium`, or set `PW_CHANNEL=chrome`.  |

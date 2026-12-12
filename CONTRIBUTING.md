@@ -24,9 +24,9 @@ merged quickly.
 | Report art that is missing or wrong | Open a **Bug report** issue with the link of the game page.               |
 | Ask for a new site                 | Open a **New site** issue with an example link.                           |
 | Propose an idea                    | Open a **Feature request** issue before you write code.                   |
-| Correct a problem                  | Look at the [known issues](docs/KNOWN_ISSUES.md) and the open issues.     |
-| Translate the interface            | Follow [Add a language](docs/TECHNICAL.md#142-add-a-language).            |
-| Support a new store                | Follow [Add a provider](docs/TECHNICAL.md#141-add-a-provider).            |
+| Correct a problem                  | Look at the [known issues](docs/known-issues.md) and the open issues.     |
+| Translate the interface            | Follow [Add a language](docs/interface.md#8-add-a-language).              |
+| Support a new store                | Follow [Add a provider](docs/providers.md#8-add-a-provider).              |
 
 For a large change (a new site, a new panel, a change of the proxy), open an issue first and
 describe your plan. It prevents work that cannot be merged.
@@ -45,9 +45,9 @@ You need [Node.js](https://nodejs.org) 20.19 or later and Git.
 
 3. Open <http://localhost:5173>.
 
-The [technical documentation](docs/TECHNICAL.md) explains the architecture. Read
-[Code organization](docs/TECHNICAL.md#3-code-organization) before you change the structure of
-`src/`.
+The [documentation](docs/README.md) explains the design. Read
+[Code organization](docs/architecture.md#2-code-organization) before you change the structure of
+`src/`, and [Development](docs/development.md) for the checks and the tests.
 
 ## 3. Branches
 
@@ -107,7 +107,7 @@ npm run test:e2e
 
 The tests do not use the network: the unit tests read fixtures, and the end-to-end tests answer
 the requests of the application with a fake of the stores. Test a provider with a fixture of a
-real page (see [Tests](docs/TECHNICAL.md#13-tests)).
+real page (see [Tests](docs/development.md#5-tests)).
 
 ## 6. Pull requests
 

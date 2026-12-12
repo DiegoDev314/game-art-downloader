@@ -22,4 +22,4 @@ These problems are the most important ones:
 - A store page or an image runs script in the application (cross-site scripting).
 - The application sends personal data or cookies to a store or to the proxy.
 
-See [CORS proxy](docs/TECHNICAL.md#10-cors-proxy) for the rules that the proxy must follow.
+See [CORS proxy](docs/proxy.md#3-security-rules) for the rules that the proxy must follow.
