@@ -45,7 +45,7 @@ describe('CategoryFolderNamingStrategy', () => {
 
 	it('places images in one folder per category', () => {
 		const [asset] = naming.assignStems([makeImage({id: 'a', category: 'logo'})]);
-		expect(asset && naming.archivePath(asset, 'png')).toBe('logos/logo-01.png');
+		expect(asset && naming.archiveLayout([asset])(asset, 'png')).toBe('logos/logo-01.png');
 	});
 
 	it('prefixes standalone files with the game title', () => {
@@ -64,10 +64,30 @@ describe('CategoryFolderNamingStrategy', () => {
 			makeImage({id: 'd', category: 'screenshot', addOn: expansion}),
 		]);
 		expect(assets.map(({fileStem}) => fileStem)).toEqual(['cover-square-01', 'cover-square-01', 'cover-square-01', 'screenshot-01']);
-		expect(naming.archivePath(assets[0], 'png')).toBe('covers/cover-square-01.png');
-		expect(naming.archivePath(assets[1], 'png')).toBe('dlc/Shadow Expansion/cover-square-01.png');
-		expect(naming.archivePath(assets[3], 'jpg')).toBe('dlc/Shadow Expansion/screenshot-01.jpg');
+		const archivePath = naming.archiveLayout(assets);
+		expect(archivePath(assets[0], 'png')).toBe('covers/cover-square-01.png');
+		expect(archivePath(assets[1], 'png')).toBe('dlc/Shadow Expansion/cover-square-01.png');
+		expect(archivePath(assets[3], 'jpg')).toBe('dlc/Shadow Expansion/screenshot-01.jpg');
 		expect(naming.standaloneFileName(assets[2], 'png', 'Game')).toBe('Costume Pack - cover-square-01.png');
+	});
+
+	it('gives a folder of its own to each add-on whose name gives the same folder as another one', () => {
+		const first = {id: 'dlc:1', name: 'Season Pass'};
+		const second = {id: 'dlc:2', name: 'Season Pass'};
+		const third = {id: 'dlc:3', name: 'SEASON PASS?'};
+		const assets = naming.assignStems([
+			makeImage({id: 'a', category: 'cover', variant: 'square', addOn: first}),
+			makeImage({id: 'b', category: 'cover', variant: 'square', addOn: second}),
+			makeImage({id: 'c', category: 'cover', variant: 'square', addOn: third}),
+			makeImage({id: 'd', category: 'screenshot', addOn: second}),
+		]);
+		const archivePath = naming.archiveLayout(assets);
+		expect(assets.map((asset) => archivePath(asset, 'jpg'))).toEqual([
+			'dlc/Season Pass/cover-square-01.jpg',
+			'dlc/Season Pass (2)/cover-square-01.jpg',
+			'dlc/SEASON PASS (3)/cover-square-01.jpg',
+			'dlc/Season Pass (2)/screenshot-01.jpg',
+		]);
 	});
 
 	it('names the archive after the game, with a fallback', () => {

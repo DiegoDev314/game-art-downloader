@@ -109,6 +109,7 @@ export class ZipExportService {
 		const archive = this.#createArchive();
 		const failures: ExportFailure[] = [];
 		const sourceLines: string[] = [];
+		const archivePath = this.#naming.archiveLayout(assets);
 
 		// Downloads finish in any order; the archive takes them in display order. Writes run one
 		// after another, and the first error is kept to be thrown once the downloads are over.
@@ -129,7 +130,7 @@ export class ZipExportService {
 				}
 				try {
 					const data = new Uint8Array(await outcome.blob.arrayBuffer());
-					const path = this.#naming.archivePath(asset, outcome.extension);
+					const path = archivePath(asset, outcome.extension);
 					archive.add(path, data);
 					sourceLines.push(`${path}	${asset.downloadUrl}`);
 				} catch (error) {

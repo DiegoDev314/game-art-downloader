@@ -53,6 +53,16 @@ describe('ZipExportService', () => {
 		expect(sources).toContain(`covers/cover-square-01.png\t${cover.downloadUrl}`);
 	});
 
+	it('puts two add-ons with the same name in two folders', async () => {
+		const first = makeAsset({id: 'https://cdn.example.com/a', category: 'cover', fileStem: 'cover-01', addOn: {id: 'dlc:1', name: 'Season Pass'}});
+		const second = makeAsset({id: 'https://cdn.example.com/b', category: 'cover', fileStem: 'cover-01', addOn: {id: 'dlc:2', name: 'Season Pass'}});
+		const {archive, service} = setup({[first.downloadUrl]: jpeg(10), [second.downloadUrl]: jpeg(10)});
+
+		await service.export([first, second], {title: 'Game', includeSourceList: false});
+
+		expect([...archive.files.keys()]).toEqual(['dlc/Season Pass/cover-01.jpg', 'dlc/Season Pass (2)/cover-01.jpg']);
+	});
+
 	it('skips images that fail and reports them', async () => {
 		const {archive, service} = setup({
 			[cover.downloadUrl]: png(10),

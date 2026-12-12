@@ -1,5 +1,12 @@
 import type {DiscoveredImage, ImageAsset} from '../domain/ImageAsset.ts';
 
+/**
+ * Path of an image inside a ZIP archive.
+ * @param asset - Image to place in the archive.
+ * @param extension - File extension without the dot.
+ */
+export type ArchiveLayout = (asset: ImageAsset, extension: string) => string;
+
 /** Decides how downloaded files are named (Strategy pattern). */
 export interface FileNamingStrategy {
 	/**
@@ -9,11 +16,11 @@ export interface FileNamingStrategy {
 	assignStems(images: readonly DiscoveredImage[]): ImageAsset[];
 
 	/**
-	 * Path of an image inside the ZIP archive, e.g. `screenshots/screenshot-03.jpg`.
-	 * @param asset - Image to place in the archive.
-	 * @param extension - File extension without the dot.
+	 * Places the images of one ZIP archive: every path it gives is unique in that archive.
+	 * @param assets - Every image that the archive may hold, in display order.
+	 * @returns The path of an image inside the archive, e.g. `screenshots/screenshot-03.jpg`.
 	 */
-	archivePath(asset: ImageAsset, extension: string): string;
+	archiveLayout(assets: readonly ImageAsset[]): ArchiveLayout;
 
 	/**
 	 * Name of an image downloaded on its own.
