@@ -11,7 +11,7 @@ articles, videos, collections or wallpapers.
 It runs in your browser. The only server it needs is a small proxy that relays its requests to the
 supported sites, because browsers cannot read store pages directly.
 
-![The results of a search: covers in their real proportions with their resolution, an index of sections and the download bar](docs/images/results.webp)
+![Three searches of Persona 3 Reload, on the PlayStation Store, Steam and Nintendo.com: each link gives its covers, screenshots, artwork, logos and DLC at their original resolution](docs/images/demo.webp)
 
 ## How to use it
 
@@ -54,6 +54,8 @@ Category, news and search pages do not work: open the game and copy that link.
   country publishes them, so a few other stores are checked when the page lacks them.
 - An index takes you to any section. Checkboxes select a section, the whole game or every
   add-on; Shift + click selects a range.
+
+![The results of a search: covers in their real proportions with their resolution, an index of sections and the download bar](docs/images/results.webp)
 
 ![The preview of a cover, with zoom, its link and a download button](docs/images/preview.webp)
 

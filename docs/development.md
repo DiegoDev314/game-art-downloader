@@ -8,7 +8,7 @@
 4. [Checks](#4-checks)
 5. [Tests](#5-tests)
 6. [Build and deployment](#6-build-and-deployment)
-7. [Screenshots of the README](#7-screenshots-of-the-readme)
+7. [Screenshots and demo of the README](#7-screenshots-and-demo-of-the-readme)
 8. [Troubleshooting](#8-troubleshooting)
 
 ---
@@ -160,7 +160,7 @@ address.
 
 The workflow only runs when launched by hand, and the Worker is deployed by hand.
 
-## 7. Screenshots of the README
+## 7. Screenshots and demo of the README
 
 `scripts/capture-readme-screenshots.mjs` takes the screenshots of `docs/images/` from a running
 development server, with Playwright and the installed Chrome:
@@ -176,6 +176,20 @@ The scenes search one PlayStation Store page in the real stores (HELLDIVERS 2), 
 requests, and `older-art` reads the Internet Archive, which can take many minutes. Take them again
 when the interface changes visibly. Set `APP_URL` for another server and `PW_CHANNEL` for another
 browser channel.
+
+The animation at the top of the README, `docs/images/demo.webp`, is made in two steps. The first
+needs the development server; the second needs Python 3 with Pillow:
+
+```bash
+node scripts/record-readme-demo.mjs     # frames of the demo, in test-results/demo-frames
+py scripts/frames-to-webp.py             # docs/images/demo.webp (1280 pixels, 30 frames a second)
+```
+
+The recorder searches Persona 3 Reload on the PlayStation Store (United States), Steam and
+Nintendo.com, scrolls through each result and saves the frames that Chrome paints (about 60 a
+second), with a drawn pointer. The assembler plays each wait for the stores in 2 seconds at most
+and writes an animated WebP: full colour, unlike a GIF, and smaller. Arguments change the width,
+the frames per second and the quality (75 by default). Encoding takes a few minutes.
 
 ## 8. Troubleshooting
 
