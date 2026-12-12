@@ -354,7 +354,7 @@ in another one is no longer pointed out.
 **Symptom.** Unit tests cover the domain, the providers, the proxy and the pure functions of the
 interface, but not the React hooks (`useImageSearch`, `useZipExport`, most of `useImageAnalysis`)
 nor the browser adapters (`CanvasImageInspector`, `IndexedDbInspectionCache`, `AnchorFileSaver`,
-`NavigatorClipboard`). The end-to-end tests (28 on 2026-12-12, run by continuous integration since
+`NavigatorClipboard`). The end-to-end tests (31 on 2026-12-12, 3 of them API tests of the proxy, run by continuous integration since
 [KI-29](#ki-29-continuous-integration-does-not-run-the-end-to-end-tests-or-the-coverage-thresholds))
 drive the whole interface, but only with the Steam provider.
 

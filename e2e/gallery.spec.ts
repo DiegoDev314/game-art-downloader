@@ -1,23 +1,22 @@
 import {expect, test} from './support/fixtures.ts';
-import {searchSteamGame, toggle} from './support/search.ts';
 
 test.describe('gallery', () => {
-	test.beforeEach(async ({page}) => {
-		await searchSteamGame(page);
+	test.beforeEach(async ({searchPage}) => {
+		await searchPage.searchSteamGame();
 	});
 
-	test('selects the images of the ZIP one by one, by section or with the DLC', async ({page}) => {
-		const logo = page.getByRole('checkbox', {name: 'Include Logo in the ZIP'});
-		await toggle(logo);
+	test('selects the images of the ZIP one by one, by section or with the DLC', async ({page, searchPage}) => {
+		const logo = searchPage.checkbox('Include Logo in the ZIP');
+		await searchPage.toggle(logo);
 		await expect(logo).not.toBeChecked();
 		await expect(page.getByText('13 of 23 selected')).toBeVisible();
 
-		await toggle(page.getByRole('checkbox', {name: 'Select all the images of Screenshots'}));
+		await searchPage.toggle('Select all the images of Screenshots');
 		await expect(page.getByText('10 of 23 selected')).toBeVisible();
-		await expect(page.getByRole('checkbox', {name: 'Game 10/14'})).toBeVisible();
+		await expect(searchPage.checkbox('Game 10/14')).toBeVisible();
 
-		await toggle(page.getByRole('checkbox', {name: 'DLC 0/9'}));
-		await expect(page.getByRole('checkbox', {name: 'DLC 9/9'})).toBeChecked();
+		await searchPage.toggle('DLC 0/9');
+		await expect(searchPage.checkbox('DLC 9/9')).toBeChecked();
 		await expect(page.getByText('19 of 23 selected')).toBeVisible();
 	});
 
@@ -53,8 +52,8 @@ test.describe('gallery', () => {
 });
 
 test.describe('preview', () => {
-	test.beforeEach(async ({page}) => {
-		await searchSteamGame(page);
+	test.beforeEach(async ({page, searchPage}) => {
+		await searchPage.searchSteamGame();
 		await page.getByRole('button', {name: 'Enlarge: Screenshot 1'}).first().click();
 	});
 
