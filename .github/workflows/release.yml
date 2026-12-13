@@ -1,0 +1,110 @@
+# Publishes a version by itself: when CI and Installers have passed on a commit of `main` whose
+# version in package.json has no tag yet, it creates the tag and the release with the very installers
+# that were tested. Any other commit ends in "Nothing to publish".
+#
+# Installed copies update themselves to what is published here, so a broken version must not get out:
+# the release is a draft, which nobody sees, until its files are downloaded and checked again; and if
+# the public ones fail, it goes back to a draft.
+name: Release
+
+on:
+  workflow_run:
+    workflows: [CI, Installers]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Both workflows can end at once: the second run waits, and then finds the tag.
+concurrency:
+  group: release-${{ github.event.workflow_run.head_sha }}
+
+jobs:
+  release:
+    name: Publish if the version is new
+    # Never a pull request: it can come from a branch of another repository that is also named `main`.
+    if: >-
+      contains(fromJSON('["push", "workflow_dispatch"]'), github.event.workflow_run.event) &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      release: ${{ steps.plan.outputs.release }}
+      tag: ${{ steps.plan.outputs.tag }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      COMMIT_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Decide
+        id: plan
+        run: node scripts/release/plan.ts
+      - name: Get the tested installers
+        if: steps.plan.outputs.release == 'true'
+        uses: actions/download-artifact@v6
+        with:
+          run-id: ${{ steps.plan.outputs.installersRunId }}
+          github-token: ${{ github.token }}
+          pattern: installers-*
+          merge-multiple: true
+          path: installers
+      - name: Publish
+        if: steps.plan.outputs.release == 'true'
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+          TAG: ${{ steps.plan.outputs.tag }}
+          PRERELEASE: ${{ steps.plan.outputs.prerelease }}
+        run: |
+          node scripts/release/check-installers.ts "$VERSION" installers
+          (cd installers && sha256sum -- *.exe *.deb *.AppImage > SHA256SUMS.txt)
+          # The tag does not exist yet, so a release with its name is the draft of a failed attempt.
+          gh release delete "$TAG" --yes 2>/dev/null || true
+          gh release create "$TAG" installers/* --draft --target "$COMMIT_SHA" --title "Game Art Downloader $TAG" \
+            --notes-file .github/release-notes.md --generate-notes --prerelease="$PRERELEASE"
+          gh release download "$TAG" --dir uploaded
+          diff -r installers uploaded
+          gh release edit "$TAG" --draft=false
+
+  verify:
+    name: Check the published files
+    needs: release
+    if: needs.release.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Download them as a visitor and install the .deb
+        env:
+          URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ needs.release.outputs.tag }}
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors -O "$URL/SHA256SUMS.txt"
+          while read -r _ file; do curl -fsSL --retry 5 --retry-all-errors -O "$URL/$file"; done < SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          sudo apt-get update
+          sudo apt-get install -y ./*.deb
+          command -v game-art-downloader
+
+  withdraw:
+    name: Withdraw a release that fails
+    needs: [release, verify]
+    if: always() && needs.release.outputs.release == 'true' && needs.release.result == 'success' && needs.verify.result != 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          gh release edit "$TAG" --draft=true
+          echo "::error::$TAG was withdrawn: its public files are wrong. Correct it and publish a new version."
+          exit 1
