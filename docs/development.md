@@ -165,6 +165,60 @@ address.
 
 The workflow only runs when launched by hand, and the Worker is deployed by hand.
 
+### 6.3 Desktop application and installers
+
+`desktop/` is a separate npm package (so the web application does not depend on Electron) that shows
+`dist/` in a window. The main process (`desktop/src/main.ts`) serves the site and the proxy, the
+same `createProxyHandler`, on the private scheme `app://`: no port is opened, so other programs and
+web pages cannot reach the proxy. The page runs in the sandbox, without access to Node.
+
+It needs Node.js 22.12 or later:
+
+```bash
+npm ci && npm run build            # the site
+cd desktop && npm ci
+npm start                          # opens the application without packaging it
+npm run dist                       # installers of this system, in desktop/release/
+```
+
+On Linux, the `.deb` also needs `ar` (package `binutils`). The version comes from the main
+`package.json`.
+
+`npm run test:installed -- <executable>` drives an installed copy with the fake store of the
+end-to-end tests; `--online` uses the real one. The workflow `.github/workflows/installers.yml` builds the
+installers on every change, installs them on clean machines, runs that test and removes them. It also
+installs the `.deb` on minimal Debian and Ubuntu images, where a missing dependency shows.
+
+### 6.4 Publish a version
+
+Actions → [New version](https://github.com/DiegoDev314/game-art-downloader/actions/workflows/new-version.yml)
+→ **Run workflow**, and choose what changes. The rest is automatic: the version rises on `main`, the
+checks start, and when they pass `release.yml` publishes the release (about 10 minutes).
+**rehearsal** runs the same checks and publishes nothing.
+
+It can also be done by hand: `npm version minor --no-git-tag-version`, commit and push to `main`.
+
+Installed copies update themselves to what is published, so a broken version must not get out:
+
+| What could go wrong                        | What stops it                                                           |
+|--------------------------------------------|-------------------------------------------------------------------------|
+| The code has an error                      | Types, lint, unit tests and end-to-end tests (CI).                      |
+| It installs but does not open or work      | Each installer is installed on a clean machine; the installed copy opens, searches a game, exports its ZIP file and is removed (Installers). |
+| It works only with the fake store          | The same search in the real Steam, up to three attempts. Not in pull requests. |
+| A library is not declared in the `.deb`    | It is installed on minimal Debian and Ubuntu images.                    |
+| Installed copies cannot update to it       | An old version updates itself to it, on Windows and with the AppImage.  |
+| A check is skipped or deleted              | `REQUIRED_JOBS`: each one must have passed on that very commit.         |
+| The wrong files are published              | One installer of each kind, of that version, matching the hashes of the update files. |
+| The upload is damaged                      | The release is a draft until its files are downloaded and compared. If the public ones fail later, it is withdrawn. |
+
+When something fails, nothing is published: correct it on `main`, and the first commit that passes
+publishes the version. If a published version turns out to be bad, edit its release and mark it as a
+draft, so that nobody else gets it, and publish a new one: applications never go back to a lower
+version.
+
+A version with a suffix (`-beta.1`) is a pre-release, and only other pre-releases update to it. The
+decision is in `scripts/release/releasePlan.ts`, with its tests (`npm test -- --project release`).
+
 ## 7. Screenshots and demo of the README
 
 `scripts/capture-readme-screenshots.mjs` takes the screenshots of `docs/images/` from a running
