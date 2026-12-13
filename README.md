@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/DiegoDev314/game-art-downloader/actions/workflows/ci.yml/badge.svg)](https://github.com/DiegoDev314/game-art-downloader/actions/workflows/ci.yml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
-[![Node.js >= 20.19](https://img.shields.io/badge/node-%3E%3D20.19-339933?logo=nodedotjs&logoColor=white)](#run-it-on-your-computer)
+[![Node.js >= 20.19](https://img.shields.io/badge/node-%3E%3D20.19-339933?logo=nodedotjs&logoColor=white)](#run-it-from-the-source-code)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](tsconfig.app.json)
 
 Get the official art of a PlayStation, Nintendo or Steam game (covers, screenshots, artwork and
@@ -147,7 +147,8 @@ HELLDIVERS™ 2.zip
 The application has no accounts, no analytics and no cookies. Preferences, the theme, the
 language and the results of the image analysis are kept in your browser. Pages, APIs and downloads
 go through the proxy, which forwards no cookies to the stores; the gallery loads its previews
-straight from the image servers of the stores, without sending the address of the application.
+straight from the image servers of the stores, without sending the address of the application. The
+desktop application also asks GitHub, when it opens, whether there is a newer version.
 
 ## How it works
 
@@ -176,7 +177,25 @@ It is a React 19 and TypeScript application built with Vite, translated into 9 l
 checked by about 2,400 unit tests and end-to-end tests with Playwright on every change. The
 [documentation](docs/README.md) explains each part in detail.
 
-## Run it on your computer
+## Install it on your computer
+
+The desktop application is the same one in its own window, with the proxy inside: it needs neither
+Node.js nor a browser. **[Download the latest version](https://github.com/DiegoDev314/game-art-downloader/releases/latest)**:
+
+| System                  | File        | How to install it                                                        |
+|-------------------------|-------------|--------------------------------------------------------------------------|
+| Windows 10 or later     | `.exe`      | Open it. It asks for no administrator password.                          |
+| Debian, Ubuntu and Mint | `.deb`      | `sudo apt install ./game-art-downloader-*.deb`                           |
+| Other Linux systems     | `.AppImage` | Make it executable (`chmod +x`) and open it. Nothing is installed.       |
+
+The Windows installer is not signed, so SmartScreen warns about it: select **More info** and
+**Run anyway**.
+
+It keeps itself up to date: when it opens, it asks GitHub for a newer version. On Windows and with the
+AppImage it downloads it and offers to restart, or installs it when you close the application. With the
+`.deb`, which only an administrator can install, it tells you and opens the download page.
+
+## Run it from the source code
 
 You need [Node.js](https://nodejs.org) 20.19 or later.
 
