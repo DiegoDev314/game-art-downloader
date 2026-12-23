@@ -25,7 +25,9 @@
   },
   "include": [
     "vite.config.ts",
+    "vite.desktop.config.ts",
     "vitest.config.ts",
+    "desktop/**/*.ts",
     "proxy/**/*.ts"
   ]
 }

@@ -28,7 +28,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run test:coverage
-      - run: npm run build
+      - run: npm run desktop:build # the interface and the main process of the desktop application
 
   e2e:
     name: End-to-end tests

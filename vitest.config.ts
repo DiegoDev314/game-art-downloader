@@ -21,12 +21,13 @@ export default defineConfig({
 				test: {name: 'ui', include: ['src/features/**/*.test.ts', 'src/shared/**/*.test.ts', 'src/i18n/**/*.test.ts']},
 			},
 			{extends: true, test: {name: 'proxy', include: ['proxy/**/*.test.ts']}},
+			{extends: true, test: {name: 'desktop', include: ['desktop/**/*.test.ts']}},
 		],
 		coverage: {
 			provider: 'v8',
 			// The TypeScript modules; the end-to-end tests cover the React components (*.tsx).
-			include: ['src/**/*.ts', 'proxy/**/*.ts'],
-			exclude: ['**/*.test.ts', '**/__fixtures__/**', 'src/testing/**', '**/*.d.ts'],
+			include: ['src/**/*.ts', 'proxy/**/*.ts', 'desktop/**/*.ts'],
+			exclude: ['**/*.test.ts', '**/__fixtures__/**', 'src/testing/**', 'desktop/main.ts', '**/*.d.ts'],
 			reporter: ['text-summary', 'html'],
 			reportsDirectory: 'coverage',
 			// A little under the coverage of December 2026 (81 % of statements): a change may not lower it much.

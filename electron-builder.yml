@@ -1,0 +1,36 @@
+# Packages of the desktop application (docs/desktop.md).
+appId: io.github.diegodev314.game-art-downloader
+productName: Game Art Downloader
+copyright: Copyright © DiegoDev314. GPL-3.0-or-later.
+directories:
+  output: release
+  buildResources: desktop/resources
+# Vite has already bundled the dependencies.
+files:
+  - dist/**
+  - dist-desktop/**
+  - package.json
+  - "!node_modules/**"
+extraResources:
+  - from: LICENSE
+    to: LICENSE.txt
+# Languages of the interface; the page brings its own texts.
+electronLanguages: [en-GB, en-US, es, de, pt-BR, ru, fr, ja, zh-CN]
+# The program runs only its own code: not as Node.js, without a debugger, and only from its archive.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+publish: null
+win:
+  target:
+    - target: nsis
+      arch: x64
+    - target: portable
+      arch: x64
+nsis:
+  artifactName: Game-Art-Downloader-Setup-${version}.${ext}
+portable:
+  artifactName: Game-Art-Downloader-Portable-${version}.${ext}
