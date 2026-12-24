@@ -28,7 +28,7 @@ npm run dev
 Open `http://localhost:5173`. The development server includes the proxy; nothing else is needed.
 
 **Stack.** React 19, TypeScript 7 (`strict`, `erasableSyntaxOnly`: no enums, namespaces or
-parameter properties), Vite 8, CSS Modules, react-intl 12, fflate 0.8 (pinned version), Vitest 5,
+parameter properties), Vite 8, CSS Modules, react-intl 13, fflate 0.8 (pinned version), Vitest 5,
 Playwright, oxlint.
 
 ## 2. Scripts
