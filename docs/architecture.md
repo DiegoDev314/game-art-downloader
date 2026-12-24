@@ -34,7 +34,7 @@ The system has two parts:
 ```mermaid
 flowchart LR
     User([User]) --> UI[Web application<br/>React, in the browser]
-    UI -- "GET/HEAD …/api/proxy?url=…" --> Proxy[CORS proxy<br/>Vite plugin or Cloudflare Worker]
+    UI -- "GET/HEAD …/api/proxy?url=…" --> Proxy[CORS proxy<br/>Vite plugin, desktop application<br/>or Cloudflare Worker]
     Proxy -- HTTPS --> PS[PlayStation<br/>store.playstation.com, www.playstation.com]
     Proxy -- HTTPS --> NIN[Nintendo<br/>nintendo.com, store.nintendo.com, store-jp.nintendo.com,<br/>ec.nintendo.com, search APIs]
     Proxy -- HTTPS --> ST[Steam<br/>api.steampowered.com, store.steampowered.com/api]
@@ -47,6 +47,7 @@ flowchart LR
 | `npm run dev`     | Vite development server | Vite plugin at `/api/proxy`                  |
 | `npm run preview` | Vite preview server     | Vite plugin at `/api/proxy`                  |
 | Static host       | Files of `dist/`        | Cloudflare Worker, named by `VITE_PROXY_URL` |
+| Desktop application | Files of `dist/`      | Main process of Electron, at `/api/proxy` ([Desktop application](desktop.md)) |
 
 ### What a search does
 
@@ -91,6 +92,7 @@ nor the browser, nor any store.
 | `src/styles`         | Presentation | Design tokens (`tokens.css`) and global styles.                             |
 | `src/testing`        | Tests        | Fakes of the ports and synthetic pictures.                                  |
 | `proxy`              | Server       | The proxy handler, its host policy and its adapters.                        |
+| `desktop`            | Desktop      | Main process of the Windows application: window, files, proxy and notice of a new version. |
 | `e2e`                | Tests        | End-to-end tests (Playwright) and their fake stores.                        |
 | `scripts`            | Tooling      | Screenshots and demo of the README (`capture-readme-screenshots.mjs`, `record-readme-demo.mjs`, `frames-to-webp.py`). |
 
@@ -106,6 +108,9 @@ Dependencies point inwards:
 - `src/features` reaches the use cases only through `useServices()`.
 - `proxy` imports `src/providers/index.ts` (the host list) and `src/core/utils/archive.ts` (the
   rules for Wayback Machine addresses), nothing else of the application.
+
+- `desktop` imports the proxy, `src/providers/index.ts` (the host list), the path of the proxy in
+  `src/config` and the language helpers of `src/i18n`, nothing else of the application.
 
 oxlint rejects import cycles (`import/no-cycle`).
 

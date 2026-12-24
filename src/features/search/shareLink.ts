@@ -12,12 +12,14 @@ export function readSharedPageUrl(location: Pick<Location, 'search'> | undefined
 }
 
 /**
- * Link that opens the app on a given page.
+ * Link that opens the app on a given page. The desktop application has no web address that someone
+ * else could open: there, it is the link of the page itself.
  * @param pageUrl - Page to search.
  * @param current - Current address of the app; its path and other parameters are kept.
  */
 export function buildShareUrl(pageUrl: string, current: string = globalThis.location.href): string {
 	const url = new URL(current);
+	if (url.protocol !== 'https:' && url.protocol !== 'http:') return pageUrl;
 	url.hash = '';
 	url.searchParams.set(PAGE_PARAMETER, pageUrl);
 	return url.href;

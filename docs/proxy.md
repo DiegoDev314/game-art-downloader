@@ -52,6 +52,7 @@ Any other status is the status of the site itself.
 | `proxy/adapters/vitePlugin.ts`       | Mounts the handler on the Vite development and preview servers. |
 | `proxy/adapters/nodeFetch.ts`        | Upstream HTTP/1.1 client of the Vite plugin, on `node:https`.  |
 | `proxy/adapters/cloudflareWorker.ts` | Entry point of the Worker, with the origin check and the edge cache. |
+| `desktop/appHandler.ts`              | Mounts the handler in the [desktop application](desktop.md), with the same client as the Vite plugin. |
 | `proxy/wrangler.toml`                | Configuration of the Worker.                                   |
 
 The allowed hosts are the `pageHosts` and `assetHosts` of the registered providers

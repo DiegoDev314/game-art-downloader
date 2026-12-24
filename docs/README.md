@@ -9,6 +9,7 @@ repository explains what the application does and how to use it.
 | [Providers](providers.md)                 | Learn how each site is read, how other regions and older art are searched, and how to add a site. |
 | [Image analysis and export](image-analysis.md) | Learn how resolutions and copies are found, how images are sorted and grouped, and how files are named. |
 | [CORS proxy](proxy.md)                    | Change or deploy the proxy, and know its security rules.                    |
+| [Desktop application](desktop.md)         | Run, package and publish the Windows application, and know its security rules. |
 | [User interface](interface.md)            | Change the interface: state, gallery, panels, preferences, languages, theme. |
 | [Development](development.md)             | Set up the project, run the checks and tests, publish the site, solve common problems. |
 | [Known issues](known-issues.md)           | Check the current problems and limits before you report or correct one.     |

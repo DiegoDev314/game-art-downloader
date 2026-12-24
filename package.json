@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "description": "Find, preview and download the official art of a PlayStation, Nintendo or Steam game at its original resolution, without duplicates.",
   "license": "GPL-3.0-or-later",
+  "author": "DiegoDev314",
   "homepage": "https://github.com/DiegoDev314/game-art-downloader#readme",
   "repository": {
     "type": "git",
@@ -13,6 +14,7 @@
     "url": "https://github.com/DiegoDev314/game-art-downloader/issues"
   },
   "type": "module",
+  "main": "dist-desktop/main.js",
   "engines": {
     "node": ">=20.19"
   },
@@ -26,7 +28,10 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e:ui": "playwright test --ui",
+    "desktop:build": "npm run build && vite build --config vite.desktop.config.ts",
+    "desktop:start": "npm run desktop:build && electron .",
+    "desktop:package": "npm run desktop:build && electron-builder --win"
   },
   "dependencies": {
     "@fontsource-variable/unbounded": "^5.3.0",
@@ -43,6 +48,8 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
     "@vitest/coverage-v8": "^5.1.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "oxlint": "^1.90.0",
     "typescript": "~7.0.2",
     "vite": "^8.3.6",

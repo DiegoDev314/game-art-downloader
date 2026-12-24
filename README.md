@@ -18,6 +18,16 @@ supported sites, because browsers cannot read store pages directly.
 
 ![Three searches of Persona 3 Reload, on the PlayStation Store, Steam and Nintendo.com: each link gives its covers, screenshots, artwork, logos and DLC at their original resolution](docs/images/demo.webp)
 
+## Get it
+
+**On Windows**, download the application from the
+[releases](https://github.com/DiegoDev314/game-art-downloader/releases): the *Setup* file installs
+it, the *Portable* file runs without installing. The files are not signed, so Windows can show
+"Windows protected your PC" the first time: select **More info → Run anyway**. The release lists
+the checksums of the files.
+
+**On any system**, [run it with Node.js](#run-it-on-your-computer) in your browser.
+
 ## How to use it
 
 1. Open the page of a game on a supported site and copy its link.
@@ -149,6 +159,9 @@ language and the results of the image analysis are kept in your browser. Pages, 
 go through the proxy, which forwards no cookies to the stores; the gallery loads its previews
 straight from the image servers of the stores, without sending the address of the application.
 
+The Windows application includes the proxy, so nothing goes through another server. When it starts,
+it asks GitHub whether there is a newer version, its only request outside the supported sites.
+
 ## How it works
 
 What happens behind each search, and why you can trust the result:
@@ -191,6 +204,9 @@ supported sites.
 For an optimized build, run `npm run build` and `npm run preview` (<http://localhost:4173>). To
 publish it on GitHub Pages or another static host, deploy the proxy as a Cloudflare Worker: see
 [Build and deployment](docs/development.md#6-build-and-deployment).
+
+The Windows application is built from the same code: `npm run desktop:start` opens it and
+`npm run desktop:package` builds its files. See [Desktop application](docs/desktop.md).
 
 ## For developers
 

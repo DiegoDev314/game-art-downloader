@@ -45,6 +45,7 @@ Playwright, oxlint.
 | `npm run test:coverage` | Unit tests with a coverage report in `coverage/`, and minimum thresholds. |
 | `npm run test:e2e`      | End-to-end tests (Playwright).                                       |
 | `npm run test:e2e:ui`   | End-to-end tests in the Playwright interface.                        |
+| `npm run desktop:build`, `desktop:start`, `desktop:package` | Windows application ([Desktop application](desktop.md#4-run-and-package)). |
 
 ## 3. Configuration
 
@@ -59,7 +60,7 @@ them.
 | `PW_CHANNEL`     | Playwright      | none         | `chrome` to use the installed Chrome.                 |
 
 **TypeScript projects.** `tsconfig.app.json` (browser code: `src`), `tsconfig.node.json` (Node.js
-code: configuration files, `proxy`, `scripts`) and `tsconfig.e2e.json` (the e2e tests).
+code: configuration files, `proxy`, `desktop`, `scripts`) and `tsconfig.e2e.json` (the e2e tests).
 
 ## 4. Checks
 
@@ -92,7 +93,7 @@ purpose, and check the export.
 
 ### 5.1 Unit tests
 
-Vitest runs in Node.js (no DOM), in five projects that follow the layers (`vitest.config.ts`):
+Vitest runs in Node.js (no DOM), in six projects that follow the layers (`vitest.config.ts`):
 
 | Project          | Files                                                     | What they test                                       |
 |------------------|-----------------------------------------------------------|------------------------------------------------------|
@@ -101,6 +102,7 @@ Vitest runs in Node.js (no DOM), in five projects that follow the layers (`vites
 | `infrastructure` | `src/infrastructure/**/*.test.ts`                         | HTTP client, archive pace, ZIP writer, inspection cache in memory. |
 | `ui`             | `src/features`, `src/shared`, `src/i18n` (`*.test.ts`)    | Reducers, selection, sections, groups, labels, preferences, catalogues. |
 | `proxy`          | `proxy/**/*.test.ts`                                      | Handler, host policy, Node.js client, Worker.       |
+| `desktop`        | `desktop/**/*.test.ts`                                    | Files, security policy, proxy route, versions and texts of the desktop application. |
 
 Run one project with `npx vitest run --project providers`.
 
@@ -164,6 +166,11 @@ address.
    `BASE_PATH=/<repository>/`, and publishes `dist/`.
 
 The workflow only runs when launched by hand, and the Worker is deployed by hand.
+
+### 6.3 Desktop application
+
+See [Desktop application](desktop.md): `npm run desktop:package` builds the Windows files, and a tag
+`v<version>` prepares a draft release with them.
 
 ## 7. Screenshots and demo of the README
 

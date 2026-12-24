@@ -36,6 +36,8 @@
   },
   "ignorePatterns": [
     "dist",
+    "dist-desktop",
+    "release",
     "coverage"
   ]
 }

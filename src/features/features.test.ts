@@ -191,6 +191,10 @@ describe('shared links', () => {
 			'https://app.example/base/?lang=ja-JP&url=https%3A%2F%2Fstore.playstation.com%2Fx',
 		);
 	});
+
+	it('shares the link of the page itself in the desktop application', () => {
+		expect(buildShareUrl('https://store.playstation.com/x', 'app://game-art-downloader/')).toBe('https://store.playstation.com/x');
+	});
 });
 
 describe('preferences', () => {
