@@ -83,8 +83,8 @@ Do not set `VITE_PROXY_URL` for these builds: the security policy blocks any oth
 1. Set the version in `package.json` (`npm version <version> --no-git-tag-version`) and merge it
    into `main`.
 2. Tag that commit `v<version>` and push the tag. The workflow "Desktop application"
-   (`.github/workflows/release-desktop.yml`) builds the packages and prepares a **draft** release
-   with them and their checksums.
+   (`.github/workflows/release-desktop.yml`) builds the packages, installs and
+   opens them on a clean machine, and prepares a **draft** release with them and their checksums.
 3. Try the files of the draft, and publish it. From then on, the older versions announce it.
 
 To try the packages without a release, launch the workflow by hand and download its artifact.

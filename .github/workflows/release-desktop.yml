@@ -44,10 +44,54 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  install:
+    name: Install on a clean machine
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: windows
+          path: windows
+      # No store is reached: the page only has to load.
+      - name: Install, open and uninstall
+        shell: pwsh
+        run: |
+          function Test-Application($Program, $Port) {
+            Start-Process $Program -ArgumentList "--remote-debugging-port=$Port"
+            foreach ($second in 1..60) {
+              Start-Sleep 1
+              try { $pages = Invoke-RestMethod "http://127.0.0.1:$Port/json/list" } catch { continue }
+              $page = $pages | Where-Object { $_.url -like 'app://game-art-downloader/*' -and $_.title -like '*Game Art Downloader*' }
+              if ($page) {
+                "$Program opened after $second s: $($page.title)"
+                Get-Process 'Game Art Downloader' | Stop-Process -Force
+                return
+              }
+            }
+            throw "$Program did not open its page"
+          }
+          $setup = (Get-Item windows/*Setup*.exe).FullName
+          $process = Start-Process $setup -ArgumentList '/S' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "The installer ended with code $($process.ExitCode)" }
+          $entry = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' |
+            Where-Object DisplayName -like 'Game Art Downloader*'
+          if (-not $entry) { throw 'It is not in the list of installed programs' }
+          $uninstaller = [regex]::Match($entry.UninstallString, '^"([^"]+)"').Groups[1].Value
+          $program = Join-Path (Split-Path $uninstaller) 'Game Art Downloader.exe'
+          Test-Application $program 9333
+          Start-Sleep 3
+          Start-Process $uninstaller -ArgumentList '/S' -Wait
+          # The uninstaller goes on in a copy of itself, to delete its own file.
+          foreach ($second in 1..60) { if (-not (Test-Path $program)) { break }; Start-Sleep 1 }
+          if (Test-Path $program) { throw 'It is still installed' }
+          Test-Application (Get-Item windows/*Portable*.exe).FullName 9334
+
   release:
     name: Draft release
     if: startsWith(github.ref, 'refs/tags/')
-    needs: build
+    needs: [build, install]
     runs-on: ubuntu-latest
     permissions:
       contents: write
